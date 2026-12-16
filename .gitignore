@@ -1,0 +1,17 @@
+# ===================================
+# App5 - Ignore storage files
+# ===================================
+
+# Session files
+/storage/sessions/*
+
+# Temporary files
+/storage/tmp/*
+
+# Log files
+/storage/logs/*
+
+# Keep directory structure
+!/storage/sessions/.gitkeep
+!/storage/tmp/.gitkeep
+!/storage/logs/.gitkeep
