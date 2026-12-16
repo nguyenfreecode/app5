@@ -1,0 +1,68 @@
+<?php
+$perm = fn(string $a) => can($module . '.' . $func . '.' . $a);
+$cell = function (array $c, array $r): string {
+    $v = $r[$c['name'] ?? ''] ?? '';
+    switch ($c['type'] ?? 'text') {
+        case 'html':     return ($c['fn'])($r);
+        case 'date':     return e(fmt_date($v));
+        case 'datetime': return e(fmt_datetime($v));
+        case 'number':   return e(fmt_number($v));
+        case 'money':    return e(fmt_money($v));
+        case 'bool':     return $v ? '<i class="bi bi-check-circle-fill text-success"></i>' : '<i class="bi bi-dash-circle text-muted"></i>';
+        case 'status':
+            $cls = ['active' => 'success', 'inactive' => 'secondary', 'locked' => 'danger'][$v] ?? 'info';
+            return '<span class="badge text-bg-' . $cls . '">' . e(t('status.' . $v)) . '</span>';
+        default:         return e($v);
+    }
+};
+?>
+<div class="card">
+  <div class="card-header">
+    <form class="row g-2 align-items-center" method="get">
+      <?php if ($trash): ?><input type="hidden" name="trash" value="1"><?php endif; ?>
+      <div class="col-auto"><input type="search" name="q" value="<?= e($q) ?>" class="form-control form-control-sm" placeholder="<?= e(t('common.search')) ?>"></div>
+      <?= $filtersHtml ?? '' ?>
+      <div class="col-auto"><button class="btn btn-sm btn-outline-primary"><i class="bi bi-search"></i> <?= e(t('common.search')) ?></button></div>
+      <div class="col ms-auto text-end">
+        <?php if ($trash): ?>
+          <a href="<?= url($base) ?>" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i> <?= e(t('common.back')) ?></a>
+        <?php else: ?>
+          <?php if ($perm('delete')): ?><a href="<?= url($base) ?>?trash=1" class="btn btn-sm btn-outline-secondary"><i class="bi bi-trash"></i> <?= e(t('common.trash')) ?></a><?php endif; ?>
+          <?php if ($perm('add')): ?><a href="<?= url($base . '/create') ?>" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg"></i> <?= e(t('common.add')) ?></a><?php endif; ?>
+        <?php endif; ?>
+      </div>
+    </form>
+  </div>
+  <div class="card-body p-0 table-responsive">
+    <table class="table table-hover table-striped mb-0">
+      <thead><tr>
+        <?php foreach ($columns as $c): ?><th><?= e(t($c['label'])) ?></th><?php endforeach; ?>
+        <th class="text-end" style="width:1%"><?= e(t('common.actions')) ?></th>
+      </tr></thead>
+      <tbody>
+      <?php foreach ($pg['rows'] as $r): ?>
+        <tr>
+          <?php foreach ($columns as $c): ?><td><?= $cell($c, $r) ?></td><?php endforeach; ?>
+          <td class="text-nowrap text-end">
+            <?php if ($trash): ?>
+              <?php if ($perm('delete')): ?>
+              <form method="post" action="<?= url($base . '/restore') ?>" class="d-inline"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $r['id'] ?>">
+                <button class="btn btn-sm btn-outline-success"><i class="bi bi-arrow-counterclockwise"></i> <?= e(t('common.restore')) ?></button></form>
+              <?php endif; ?>
+            <?php else: ?>
+              <?= $rowActions($r) ?>
+              <?php if ($perm('edit')): ?><a href="<?= url($base . '/edit/' . (int) $r['id']) ?>" class="btn btn-sm btn-outline-primary" title="<?= e(t('common.edit')) ?>"><i class="bi bi-pencil"></i></a><?php endif; ?>
+              <?php if ($perm('delete')): ?>
+              <form method="post" action="<?= url($base . '/delete') ?>" class="d-inline" data-confirm="<?= e(t('msg.confirm_delete')) ?>"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $r['id'] ?>">
+                <button class="btn btn-sm btn-outline-danger" title="<?= e(t('common.delete')) ?>"><i class="bi bi-trash"></i></button></form>
+              <?php endif; ?>
+            <?php endif; ?>
+          </td>
+        </tr>
+      <?php endforeach; ?>
+      <?php if (!$pg['rows']): ?><tr><td colspan="<?= count($columns) + 1 ?>" class="text-center text-muted py-4"><?= e(t('common.no_data')) ?></td></tr><?php endif; ?>
+      </tbody>
+    </table>
+  </div>
+  <div class="card-footer"><?php $this->partial('partials/pager', ['pg' => $pg]); ?></div>
+</div>

@@ -1,0 +1,31 @@
+<?php foreach ($fields as $f):
+    $n = $f['name']; $type = $f['type'] ?? 'text';
+    $val = $values[$n] ?? ($f['default'] ?? '');
+    $err = $errors[$n] ?? null;
+    $ro = !empty($f['readonly']) && !empty($row);
+    $cls = 'form-control' . ($err ? ' is-invalid' : '');
+    if ($type === 'hidden') { echo '<input type="hidden" name="' . e($n) . '" value="' . e($val) . '">'; continue; }
+?>
+  <div class="mb-3 row">
+    <label class="col-sm-3 col-form-label" for="f_<?= e($n) ?>"><?= e(t($f['label'])) ?><?= !empty($f['required']) ? ' <span class="text-danger">*</span>' : '' ?></label>
+    <div class="col-sm-9">
+      <?php if ($type === 'textarea'): ?>
+        <textarea class="<?= $cls ?>" id="f_<?= e($n) ?>" name="<?= e($n) ?>" rows="3" <?= $ro ? 'disabled' : '' ?>><?= e($val) ?></textarea>
+      <?php elseif ($type === 'select'): ?>
+        <select class="form-select <?= $err ? 'is-invalid' : '' ?>" id="f_<?= e($n) ?>" name="<?= e($n) ?>" <?= $ro ? 'disabled' : '' ?>>
+          <?php if (empty($f['required'])): ?><option value="">—</option><?php endif; ?>
+          <?php foreach ($f['options'] as $ov => $ol): ?>
+            <option value="<?= e($ov) ?>" <?= (string) $val === (string) $ov ? 'selected' : '' ?>><?= e($ol) ?></option>
+          <?php endforeach; ?>
+        </select>
+      <?php elseif ($type === 'checkbox'): ?>
+        <div class="form-check form-switch pt-2"><input class="form-check-input" type="checkbox" id="f_<?= e($n) ?>" name="<?= e($n) ?>" value="1" <?= $val ? 'checked' : '' ?>></div>
+      <?php else: ?>
+        <input class="<?= $cls ?>" id="f_<?= e($n) ?>" name="<?= e($n) ?>" type="<?= e(in_array($type, ['email', 'password', 'number', 'date'], true) ? $type : 'text') ?>"
+               value="<?= $type === 'password' ? '' : e($val) ?>" <?= $ro ? 'readonly' : '' ?> <?= $type === 'password' ? 'autocomplete="new-password"' : '' ?>>
+      <?php endif; ?>
+      <?php if ($err): ?><div class="invalid-feedback d-block"><?= e($err) ?></div><?php endif; ?>
+      <?php if (!empty($f['help'])): ?><div class="form-text"><?= e(t($f['help'])) ?></div><?php endif; ?>
+    </div>
+  </div>
+<?php endforeach; ?>

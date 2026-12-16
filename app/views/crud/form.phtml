@@ -1,0 +1,16 @@
+<?php $isNew = empty($row); ?>
+<div class="card">
+  <form method="post" action="<?= url($base . '/save') ?>" autocomplete="off">
+    <?= csrf_field() ?>
+    <?php if (!$isNew): ?><input type="hidden" name="id" value="<?= (int) $row['id'] ?>"><?php endif; ?>
+    <div class="card-body">
+      <?php if (!empty($errors['_'])): ?><div class="alert alert-danger"><?= e($errors['_']) ?></div><?php endif; ?>
+      <?php $this->partial('crud/fields', ['fields' => $fields, 'values' => $values, 'errors' => $errors, 'row' => $row]); ?>
+      <?php if (!empty($extraFormHtml)) { echo $extraFormHtml; } ?>
+    </div>
+    <div class="card-footer">
+      <button class="btn btn-primary"><i class="bi bi-check-lg"></i> <?= e(t('common.save')) ?></button>
+      <a href="<?= url($base) ?>" class="btn btn-outline-secondary"><?= e(t('common.cancel')) ?></a>
+    </div>
+  </form>
+</div>

@@ -1,0 +1,27 @@
+<div class="card">
+  <div class="card-header">
+    <form class="row g-2" method="get">
+      <div class="col-auto"><select class="form-select form-select-sm" name="table"><option value=""><?= e(t('field.table')) ?></option>
+        <?php foreach ($tables as $tb): ?><option value="<?= e($tb) ?>" <?= ($f['table'] ?? '') === $tb ? 'selected' : '' ?>><?= e($tb) ?></option><?php endforeach; ?></select></div>
+      <div class="col-auto"><input class="form-control form-control-sm" name="record" value="<?= e($f['record'] ?? '') ?>" placeholder="<?= e(t('field.record_id')) ?>" style="width:110px"></div>
+      <div class="col-auto"><select class="form-select form-select-sm" name="action"><option value=""><?= e(t('field.action')) ?></option>
+        <?php foreach (['insert', 'update', 'delete', 'restore'] as $a): ?><option value="<?= $a ?>" <?= ($f['action'] ?? '') === $a ? 'selected' : '' ?>><?= $a ?></option><?php endforeach; ?></select></div>
+      <div class="col-auto"><input class="form-control form-control-sm" name="user" value="<?= e($f['user'] ?? '') ?>" placeholder="<?= e(t('field.username')) ?>"></div>
+      <div class="col-auto"><input class="form-control form-control-sm" name="q" value="<?= e($f['q'] ?? '') ?>" placeholder="<?= e(t('common.search')) ?>"></div>
+      <div class="col-auto"><input type="date" class="form-control form-control-sm" name="from" value="<?= e($f['from'] ?? '') ?>"></div>
+      <div class="col-auto"><input type="date" class="form-control form-control-sm" name="to" value="<?= e($f['to'] ?? '') ?>"></div>
+      <div class="col-auto"><button class="btn btn-sm btn-outline-primary"><i class="bi bi-funnel"></i> <?= e(t('common.search')) ?></button></div>
+    </form>
+  </div>
+  <div class="card-body p-0 table-responsive"><table class="table table-sm table-striped table-hover mb-0">
+    <thead><tr><th>#</th><th><?= e(t('field.time')) ?></th><th><?= e(t('field.username')) ?></th><th><?= e(t('field.table')) ?></th><th><?= e(t('field.record_id')) ?></th><th><?= e(t('field.action')) ?></th><th><?= e(t('field.changed_fields')) ?></th><th>IP</th><th></th></tr></thead>
+    <tbody>
+    <?php foreach ($pg['rows'] as $r): ?>
+      <tr><td><?= (int) $r['id'] ?></td><td class="text-nowrap"><?= e(fmt_datetime($r['created_at'])) ?></td><td><?= e($r['username']) ?></td><td><code><?= e($r['table_name']) ?></code></td><td><?= e($r['record_id']) ?></td>
+        <td><span class="badge text-bg-secondary"><?= e($r['action']) ?></span></td><td class="small"><?= e($r['changed_fields']) ?></td><td><?= e($r['ip']) ?></td>
+        <td class="text-end"><a class="btn btn-sm btn-outline-secondary" href="<?= url('sys005/datalogs/view/' . (int) $r['id']) ?>"><i class="bi bi-eye"></i></a></td></tr>
+    <?php endforeach; ?>
+    <?php if (!$pg['rows']): ?><tr><td colspan="9" class="text-center text-muted py-4"><?= e(t('common.no_data')) ?></td></tr><?php endif; ?>
+    </tbody></table></div>
+  <div class="card-footer"><?php $this->partial('partials/pager', ['pg' => $pg]); ?></div>
+</div>

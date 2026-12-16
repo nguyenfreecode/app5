@@ -1,0 +1,19 @@
+<div class="alert alert-light border"><?= e(t('home.welcome', ['name' => $user['full_name']])) ?></div>
+<div class="row">
+  <?php foreach ($stats as $s): ?>
+    <div class="col-md-3 col-6 mb-3">
+      <a href="<?= url($s['url']) ?>" class="text-decoration-none">
+        <div class="info-box"><span class="info-box-icon text-bg-<?= e($s['color']) ?>"><i class="bi <?= e($s['icon']) ?>"></i></span>
+          <div class="info-box-content"><span class="info-box-text"><?= e(t($s['label'])) ?></span><span class="info-box-number"><?= e(fmt_number($s['value'])) ?></span></div></div>
+      </a>
+    </div>
+  <?php endforeach; ?>
+</div>
+<?php if ($recent): ?>
+<div class="card"><div class="card-header"><h3 class="card-title"><?= e(t('home.recent_activity')) ?></h3></div>
+  <div class="card-body p-0"><table class="table table-sm mb-0"><tbody>
+    <?php foreach ($recent as $r): ?>
+      <tr><td class="text-nowrap"><?= e(fmt_datetime($r['created_at'])) ?></td><td><?= e($r['username']) ?></td><td><span class="badge text-bg-secondary"><?= e($r['operation_type']) ?></span></td><td><?= e($r['description']) ?></td><td><?= e($r['ip']) ?></td></tr>
+    <?php endforeach; ?>
+  </tbody></table></div></div>
+<?php endif; ?>

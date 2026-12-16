@@ -1,0 +1,163 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Core;
+
+use Phalcon\Di\Di;
+
+/** Xac thuc: phien dang nhap luu o sys003sessions (co han, co the thu hoi), chinh sach LAN/Internet theo tai khoan. */
+final class Auth
+{
+    private ?array $user = null;
+    private bool $checked = false;
+    public string $denyReason = '';
+
+    public static function setting(string $key, string $default = ''): string
+    {
+        static $cache = null;
+        if ($cache === null) {
+            $cache = [];
+            try {
+                foreach (Repo::all('SELECT setting_key, setting_value FROM sys003settings') as $r) {
+                    $cache[$r['setting_key']] = $r['setting_value'];
+                }
+            } catch (\Throwable $e) {
+            }
+        }
+        return $cache[$key] ?? $default;
+    }
+
+    public static function clientIp(): string
+    {
+        $ip = $_SERVER['REMOTE_ADDR'] ?? '';
+        $trusted = Di::getDefault()->getShared('config')['trusted_proxies'] ?? [];
+        if ($trusted && in_array($ip, $trusted, true) && !empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
+            $first = trim(explode(',', $_SERVER['HTTP_X_FORWARDED_FOR'])[0]);
+            if (filter_var($first, FILTER_VALIDATE_IP)) {
+                return $first;
+            }
+        }
+        return $ip;
+    }
+
+    /** true neu IP thuoc mang noi bo / loopback. */
+    public static function isLan(string $ip): bool
+    {
+        if (!filter_var($ip, FILTER_VALIDATE_IP)) {
+            return false;
+        }
+        return filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false;
+    }
+
+    public function id(): ?int
+    {
+        $u = $this->user();
+        return $u ? (int) $u['id'] : null;
+    }
+
+    public function user(): ?array
+    {
+        if (!$this->checked) {
+            $this->check();
+        }
+        return $this->user;
+    }
+
+    /** Kiem tra phien hien tai con hieu luc khong (cache theo request). */
+    public function check(): bool
+    {
+        if ($this->checked) {
+            return $this->user !== null;
+        }
+        $this->checked = true;
+        $session = Di::getDefault()->getShared('session');
+        $token = (string) $session->get('auth_token', '');
+        if ($token === '') {
+            return false;
+        }
+        try {
+            $s = Repo::one('SELECT * FROM sys003sessions WHERE session_token = ?', [$token]);
+        } catch (\Throwable $e) {
+            return false;
+        }
+        $now = Repo::now();
+        if (!$s || $s['revoked_at'] !== null || $s['expires_at'] < $now) {
+            $this->denyReason = $s && $s['revoked_at'] !== null ? 'revoked' : 'expired';
+            $session->remove('auth_token');
+            return false;
+        }
+        $u = Repo::one('SELECT * FROM sys003users WHERE id = ? AND deleted_at IS NULL', [$s['user_id']]);
+        if (!$u || $u['status'] !== 'active') {
+            $this->denyReason = 'locked';
+            $session->remove('auth_token');
+            return false;
+        }
+        if (!(int) $u['allow_internet'] && !self::isLan(self::clientIp())) {
+            $this->denyReason = 'internet';
+            return false;
+        }
+        $this->user = $u;
+        // gia han phien (sliding), ghi toi da 1 lan/phut
+        if (strtotime($now) - strtotime($s['last_activity']) > 60) {
+            $minutes = max(5, (int) self::setting('session_lifetime_minutes', '120'));
+            Repo::exec('UPDATE sys003sessions SET last_activity = ?, expires_at = ? WHERE id = ?',
+                [$now, date('Y-m-d H:i:s', time() + $minutes * 60), $s['id']]);
+        }
+        return true;
+    }
+
+    /** Thiet lap phien sau khi xac thuc thanh cong. */
+    public function login(array $user): void
+    {
+        $session = Di::getDefault()->getShared('session');
+        $session->regenerateId();
+        $token = bin2hex(random_bytes(32));
+        $minutes = max(5, (int) self::setting('session_lifetime_minutes', '120'));
+        $now = Repo::now();
+        Repo::insert('sys003sessions', [
+            'user_id' => $user['id'], 'session_token' => $token, 'ip' => self::clientIp(),
+            'user_agent' => mb_substr((string) ($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 255),
+            'created_at' => $now, 'last_activity' => $now,
+            'expires_at' => date('Y-m-d H:i:s', time() + $minutes * 60),
+        ], false, false);
+        $session->set('auth_token', $token);
+        $session->set('acl_cache', null);
+        $this->user = $user;
+        $this->checked = true;
+    }
+
+    public function logout(): void
+    {
+        $session = Di::getDefault()->getShared('session');
+        $token = (string) $session->get('auth_token', '');
+        if ($token !== '') {
+            Repo::exec('UPDATE sys003sessions SET revoked_at = ?, revoked_by = ? WHERE session_token = ? AND revoked_at IS NULL',
+                [Repo::now(), $this->id(), $token]);
+        }
+        $lang = $session->get('lang');
+        $session->destroy();
+        $session->start();
+        if ($lang) {
+            $session->set('lang', $lang);
+        }
+        $this->user = null;
+    }
+
+    public static function hashPassword(string $plain): string
+    {
+        return password_hash($plain, PASSWORD_BCRYPT, ['cost' => 10]);
+    }
+
+    /** Kiem tra do manh mat khau theo cau hinh; tra ve ma loi dich hoac null neu hop le. */
+    public static function passwordError(string $plain): ?string
+    {
+        $min = max(6, (int) self::setting('password_min_length', '8'));
+        if (mb_strlen($plain) < $min) {
+            return t('msg.password_too_short', ['min' => $min]);
+        }
+        if (!preg_match('/[A-Za-z]/', $plain) || !preg_match('/\d/', $plain)) {
+            return t('msg.password_weak');
+        }
+        return null;
+    }
+}

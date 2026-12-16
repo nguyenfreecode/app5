@@ -1,0 +1,20 @@
+<div class="card">
+  <div class="card-header">
+    <a class="btn btn-sm <?= $all ? 'btn-outline-primary' : 'btn-primary' ?>" href="<?= url('sys003/sessions') ?>"><?= e(t('common.active_only')) ?></a>
+    <a class="btn btn-sm <?= $all ? 'btn-primary' : 'btn-outline-primary' ?>" href="<?= url('sys003/sessions?all=1') ?>"><?= e(t('common.all')) ?></a>
+  </div>
+  <div class="card-body p-0 table-responsive"><table class="table table-sm table-striped mb-0">
+    <thead><tr><th><?= e(t('field.username')) ?></th><th>IP</th><th><?= e(t('field.started')) ?></th><th><?= e(t('field.last_activity')) ?></th><th><?= e(t('field.expires')) ?></th><th><?= e(t('field.status')) ?></th><th></th></tr></thead>
+    <tbody>
+    <?php foreach ($pg['rows'] as $r):
+        $active = $r['revoked_at'] === null && $r['expires_at'] > date('Y-m-d H:i:s'); ?>
+      <tr><td><?= e($r['username']) ?> <small class="text-muted"><?= e($r['full_name']) ?></small><?= $r['session_token'] === $current ? ' <span class="badge text-bg-info">' . e(t('common.current')) . '</span>' : '' ?></td>
+        <td><?= e($r['ip']) ?></td><td><?= e(fmt_datetime($r['created_at'])) ?></td><td><?= e(fmt_datetime($r['last_activity'])) ?></td><td><?= e(fmt_datetime($r['expires_at'])) ?></td>
+        <td><?= $r['revoked_at'] !== null ? '<span class="badge text-bg-danger">' . e(t('common.revoked')) . '</span>' : ($active ? '<span class="badge text-bg-success">' . e(t('status.active')) . '</span>' : '<span class="badge text-bg-secondary">' . e(t('common.expired')) . '</span>') ?></td>
+        <td class="text-end"><?php if ($active && can('sys003.sessions.delete')): ?>
+          <form method="post" action="<?= url('sys003/sessions/revoke') ?>" class="d-inline" data-confirm="<?= e(t('msg.confirm_revoke')) ?>"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $r['id'] ?>"><button class="btn btn-sm btn-outline-danger"><i class="bi bi-power"></i> <?= e(t('common.revoke')) ?></button></form><?php endif; ?></td></tr>
+    <?php endforeach; ?>
+    <?php if (!$pg['rows']): ?><tr><td colspan="7" class="text-center text-muted py-4"><?= e(t('common.no_data')) ?></td></tr><?php endif; ?>
+    </tbody></table></div>
+  <div class="card-footer"><?php $this->partial('partials/pager', ['pg' => $pg]); ?></div>
+</div>

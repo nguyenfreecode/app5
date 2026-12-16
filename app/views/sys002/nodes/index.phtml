@@ -1,0 +1,38 @@
+<?php $perm = fn(string $a) => can('sys002.nodes.' . $a);
+$badge = ['company' => 'primary', 'branch' => 'info', 'department' => 'success', 'group' => 'secondary']; ?>
+<div class="card">
+  <div class="card-header">
+    <form class="row g-2 align-items-center" method="get">
+      <div class="col-auto"><input type="search" name="q" value="<?= e($q) ?>" class="form-control form-control-sm" placeholder="<?= e(t('common.search')) ?>"></div>
+      <div class="col-auto"><button class="btn btn-sm btn-outline-primary"><i class="bi bi-search"></i> <?= e(t('common.search')) ?></button></div>
+      <div class="col ms-auto text-end">
+        <?php if ($perm('delete')): ?><a href="<?= url('sys002/nodes?trash=1') ?>" class="btn btn-sm btn-outline-secondary"><i class="bi bi-trash"></i> <?= e(t('common.trash')) ?></a><?php endif; ?>
+        <?php if ($perm('add')): ?><a href="<?= url('sys002/nodes/create') ?>" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg"></i> <?= e(t('common.add')) ?></a><?php endif; ?>
+      </div>
+    </form>
+  </div>
+  <div class="card-body p-0 table-responsive">
+    <table class="table table-hover mb-0">
+      <thead><tr><th><?= e(t('field.name')) ?></th><th><?= e(t('field.code')) ?></th><th><?= e(t('field.type')) ?></th><th><?= e(t('field.users')) ?></th><th><?= e(t('field.status')) ?></th><th class="text-end"><?= e(t('common.actions')) ?></th></tr></thead>
+      <tbody>
+      <?php foreach ($nodes as $n): ?>
+        <tr class="<?= $n['status'] === 'inactive' ? 'text-muted' : '' ?>">
+          <td><span class="node-indent" style="width:<?= (int) $n['depth'] * 22 ?>px"></span><?= $n['depth'] ? '<i class="bi bi-arrow-return-right text-muted"></i> ' : '' ?><strong><?= e($n['name']) ?></strong></td>
+          <td><code><?= e($n['code']) ?></code></td>
+          <td><span class="badge text-bg-<?= $badge[$n['node_type']] ?>"><?= e(t('node.' . $n['node_type'])) ?></span></td>
+          <td><?= (int) $n['user_count'] ?></td>
+          <td><span class="badge text-bg-<?= $n['status'] === 'active' ? 'success' : 'secondary' ?>"><?= e(t('status.' . $n['status'])) ?></span></td>
+          <td class="text-end text-nowrap">
+            <?php if ($perm('add') && isset($childType[$n['node_type']])): ?><a class="btn btn-sm btn-outline-success" href="<?= url('sys002/nodes/create?parent=' . (int) $n['id']) ?>" title="<?= e(t('node.add_child')) ?>"><i class="bi bi-node-plus"></i></a><?php endif; ?>
+            <?php if ($perm('edit')): ?><a class="btn btn-sm btn-outline-primary" href="<?= url('sys002/nodes/edit/' . (int) $n['id']) ?>"><i class="bi bi-pencil"></i></a><?php endif; ?>
+            <?php if ($perm('delete')): ?>
+              <form method="post" action="<?= url('sys002/nodes/delete') ?>" class="d-inline" data-confirm="<?= e(t('msg.confirm_delete')) ?>"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $n['id'] ?>"><button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button></form>
+            <?php endif; ?>
+          </td>
+        </tr>
+      <?php endforeach; ?>
+      <?php if (!$nodes): ?><tr><td colspan="6" class="text-center text-muted py-4"><?= e(t('common.no_data')) ?></td></tr><?php endif; ?>
+      </tbody>
+    </table>
+  </div>
+</div>

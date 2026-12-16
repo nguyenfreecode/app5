@@ -1,0 +1,103 @@
+<?php
+$d = di('dispatcher');
+$curMod = $d->getModuleName();
+$curCtl = $d->getControllerName();
+$user = di('auth')->user();
+$lang = di('lang');
+$flash = (array) di('session')->get('flash', []);
+di('session')->remove('flash');
+$appName = di('config')['app_name'];
+?><!doctype html>
+<html lang="<?= e($lang->code()) ?>">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><?= e(($title ?? '') !== '' ? $title . ' | ' : '') . e($appName) ?></title>
+  <link rel="stylesheet" href="<?= asset('bootstrap/css/bootstrap.min.css') ?>">
+  <link rel="stylesheet" href="<?= asset('bootstrap-icons/bootstrap-icons.min.css') ?>">
+  <link rel="stylesheet" href="<?= asset('adminlte/css/adminlte.min.css') ?>">
+  <link rel="stylesheet" href="<?= asset('app.css') ?>">
+</head>
+<body class="layout-fixed sidebar-expand-lg bg-body-tertiary">
+<div class="app-wrapper">
+  <nav class="app-header navbar navbar-expand bg-body">
+    <div class="container-fluid">
+      <ul class="navbar-nav">
+        <li class="nav-item"><a class="nav-link" data-lte-toggle="sidebar" href="#" role="button"><i class="bi bi-list"></i></a></li>
+        <li class="nav-item d-none d-md-block"><a href="<?= url('') ?>" class="nav-link"><?= e(t('menu.home')) ?></a></li>
+      </ul>
+      <ul class="navbar-nav ms-auto">
+        <li class="nav-item dropdown">
+          <a class="nav-link" data-bs-toggle="dropdown" href="#"><i class="bi bi-translate"></i> <?= e(strtoupper($lang->code())) ?></a>
+          <div class="dropdown-menu dropdown-menu-end">
+            <?php foreach ($lang->languages() as $l): ?>
+              <a class="dropdown-item <?= $l['code'] === $lang->code() ? 'active' : '' ?>" href="<?= url('sys003/profile/lang/' . $l['code']) ?>"><?= e($l['native_name']) ?></a>
+            <?php endforeach; ?>
+          </div>
+        </li>
+        <li class="nav-item dropdown user-menu">
+          <a href="#" class="nav-link dropdown-toggle" data-bs-toggle="dropdown"><i class="bi bi-person-circle"></i> <span class="d-none d-md-inline"><?= e($user['full_name'] ?? '') ?></span></a>
+          <ul class="dropdown-menu dropdown-menu-end">
+            <li><a class="dropdown-item" href="<?= url('sys003/profile') ?>"><i class="bi bi-person"></i> <?= e(t('menu.profile')) ?></a></li>
+            <li><a class="dropdown-item" href="<?= url('sys003/profile/password') ?>"><i class="bi bi-key"></i> <?= e(t('menu.change_password')) ?></a></li>
+            <li><hr class="dropdown-divider"></li>
+            <li>
+              <form method="post" action="<?= url('sys003/auth/logout') ?>" class="px-3"><?= csrf_field() ?>
+                <button class="btn btn-link p-0 text-decoration-none"><i class="bi bi-box-arrow-right"></i> <?= e(t('menu.logout')) ?></button>
+              </form>
+            </li>
+          </ul>
+        </li>
+      </ul>
+    </div>
+  </nav>
+
+  <aside class="app-sidebar bg-body-secondary shadow" data-bs-theme="dark">
+    <div class="sidebar-brand"><a href="<?= url('') ?>" class="brand-link"><span class="brand-text fw-light"><?= e($appName) ?></span></a></div>
+    <div class="sidebar-wrapper">
+      <nav class="mt-2">
+        <ul class="nav sidebar-menu flex-column" data-lte-toggle="treeview" role="menu" data-accordion="false">
+          <li class="nav-item"><a href="<?= url('') ?>" class="nav-link <?= $curCtl === 'home' ? 'active' : '' ?>"><i class="nav-icon bi bi-speedometer2"></i><p><?= e(t('menu.dashboard')) ?></p></a></li>
+          <?php foreach (di('menu') as $modName => $mod):
+              $items = array_filter($mod['items'], fn($i) => can($modName . '.' . $i['func'] . '.view'));
+              if (!$items) { continue; }
+              $open = $curMod === $modName; ?>
+            <li class="nav-item <?= $open ? 'menu-open' : '' ?>">
+              <a href="#" class="nav-link <?= $open ? 'active' : '' ?>"><i class="nav-icon bi <?= e($mod['icon']) ?>"></i><p><?= e(t($mod['label'])) ?> <i class="nav-arrow bi bi-chevron-right"></i></p></a>
+              <ul class="nav nav-treeview">
+                <?php foreach ($items as $i): $act = $open && strtolower(explode('/', $i['url'])[1]) === $curCtl; ?>
+                  <li class="nav-item"><a href="<?= url($i['url']) ?>" class="nav-link <?= $act ? 'active' : '' ?>"><i class="nav-icon bi <?= e($i['icon'] ?? 'bi-circle') ?>"></i><p><?= e(t($i['label'])) ?></p></a></li>
+                <?php endforeach; ?>
+              </ul>
+            </li>
+          <?php endforeach; ?>
+        </ul>
+      </nav>
+    </div>
+  </aside>
+
+  <main class="app-main">
+    <div class="app-content-header">
+      <div class="container-fluid"><div class="row"><div class="col-sm-12"><h3 class="mb-0"><?= e($title ?? '') ?></h3></div></div></div>
+    </div>
+    <div class="app-content">
+      <div class="container-fluid">
+        <?php foreach ($flash as $f): ?>
+          <div class="alert alert-<?= e($f['type']) ?> alert-dismissible fade show" role="alert"><?= e($f['msg']) ?><button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+        <?php endforeach; ?>
+        <?= $this->getContent() ?>
+      </div>
+    </div>
+  </main>
+  <footer class="app-footer"><div class="float-end d-none d-sm-inline"><?= e(fmt_datetime(date('Y-m-d H:i:s'))) ?> <?= perf_stats() ?></div><?= e($appName) ?></footer>
+</div>
+<script src="<?= asset('bootstrap/js/bootstrap.bundle.min.js') ?>"></script>
+<script src="<?= asset('adminlte/js/adminlte.min.js') ?>"></script>
+<script>
+document.querySelectorAll('form[data-confirm]').forEach(function (f) {
+  f.addEventListener('submit', function (ev) { if (!confirm(f.getAttribute('data-confirm'))) { ev.preventDefault(); } });
+});
+</script>
+<?= $extraJs ?? '' ?>
+</body>
+</html>

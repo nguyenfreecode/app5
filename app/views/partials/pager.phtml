@@ -1,0 +1,17 @@
+<?php /** @var array $pg */ if ($pg['pages'] > 1 || $pg['total'] > 0): ?>
+<div class="d-flex justify-content-between align-items-center mt-2">
+  <small class="text-muted"><?= e(t('common.total')) ?>: <?= (int) $pg['total'] ?></small>
+  <?php if ($pg['pages'] > 1):
+      $p = $pg['page']; $from = max(1, $p - 2); $to = min($pg['pages'], $p + 2); ?>
+    <ul class="pagination pagination-sm m-0">
+      <li class="page-item <?= $p <= 1 ? 'disabled' : '' ?>"><a class="page-link" href="?<?= e(qs(['page' => $p - 1])) ?>">&laquo;</a></li>
+      <?php if ($from > 1): ?><li class="page-item"><a class="page-link" href="?<?= e(qs(['page' => 1])) ?>">1</a></li><?php if ($from > 2): ?><li class="page-item disabled"><span class="page-link">…</span></li><?php endif; endif; ?>
+      <?php for ($i = $from; $i <= $to; $i++): ?>
+        <li class="page-item <?= $i === $p ? 'active' : '' ?>"><a class="page-link" href="?<?= e(qs(['page' => $i])) ?>"><?= $i ?></a></li>
+      <?php endfor; ?>
+      <?php if ($to < $pg['pages']): if ($to < $pg['pages'] - 1): ?><li class="page-item disabled"><span class="page-link">…</span></li><?php endif; ?><li class="page-item"><a class="page-link" href="?<?= e(qs(['page' => $pg['pages']])) ?>"><?= (int) $pg['pages'] ?></a></li><?php endif; ?>
+      <li class="page-item <?= $p >= $pg['pages'] ? 'disabled' : '' ?>"><a class="page-link" href="?<?= e(qs(['page' => $p + 1])) ?>">&raquo;</a></li>
+    </ul>
+  <?php endif; ?>
+</div>
+<?php endif; ?>

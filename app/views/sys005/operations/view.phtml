@@ -1,0 +1,12 @@
+<div class="card"><div class="card-header"><a href="<?= url('sys005/operations') ?>" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i> <?= e(t('common.back')) ?></a></div>
+<div class="card-body"><dl class="row mb-0">
+  <?php foreach (['created_at' => 'field.time', 'username' => 'field.username', 'operation_type' => 'field.type', 'description' => 'field.description', 'module' => 'field.module', 'controller' => 'Controller', 'action' => 'field.action', 'url' => 'URL', 'ip' => 'IP', 'user_agent' => 'User-Agent'] as $k => $lbl): ?>
+    <dt class="col-sm-3"><?= e(str_contains($lbl, '.') ? t($lbl) : $lbl) ?></dt><dd class="col-sm-9"><?= e($k === 'created_at' ? fmt_datetime($log[$k]) : $log[$k]) ?></dd>
+  <?php endforeach; ?></dl></div></div>
+<?php if ($changes): ?>
+<div class="card"><div class="card-header"><h3 class="card-title"><?= e(t('menu.datalogs')) ?></h3></div>
+<table class="table table-sm mb-0"><tbody>
+<?php foreach ($changes as $c): ?><tr><td><code><?= e($c['table_name']) ?></code> #<?= e($c['record_id']) ?></td><td><span class="badge text-bg-secondary"><?= e($c['action']) ?></span></td><td><?= e($c['changed_fields']) ?></td>
+  <td class="text-end"><a class="btn btn-sm btn-outline-secondary" href="<?= url('sys005/datalogs/view/' . (int) $c['id']) ?>"><i class="bi bi-eye"></i></a></td></tr><?php endforeach; ?>
+</tbody></table></div>
+<?php endif; ?>

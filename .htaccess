@@ -1,0 +1,6 @@
+# Chuyen moi request vao thu muc public (chay duoc tai http://localhost/app5)
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^$ public/ [L]
+    RewriteRule ^((?!public/).*)$ public/$1 [L]
+</IfModule>

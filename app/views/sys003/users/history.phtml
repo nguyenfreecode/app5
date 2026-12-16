@@ -1,0 +1,13 @@
+<div class="card">
+  <div class="card-header"><a href="<?= url($back) ?>" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i> <?= e(t('common.back')) ?></a></div>
+  <div class="card-body p-0 table-responsive"><table class="table table-sm table-striped mb-0">
+    <thead><tr><th><?= e(t('field.time')) ?></th><th><?= e(t('field.username')) ?></th><th>IP</th><th><?= e(t('field.result')) ?></th><th><?= e(t('field.reason')) ?></th><th>User-Agent</th></tr></thead>
+    <tbody>
+    <?php foreach ($pg['rows'] as $r): ?>
+      <tr><td class="text-nowrap"><?= e(fmt_datetime($r['created_at'])) ?></td><td><?= e($r['username']) ?></td><td><?= e($r['ip']) ?></td>
+        <td><?= $r['success'] ? '<span class="badge text-bg-success">OK</span>' : '<span class="badge text-bg-danger">FAIL</span>' ?></td><td><?= e($r['reason']) ?></td><td class="small text-muted"><?= e(mb_strimwidth((string) $r['user_agent'], 0, 60, '…')) ?></td></tr>
+    <?php endforeach; ?>
+    <?php if (!$pg['rows']): ?><tr><td colspan="6" class="text-center text-muted py-4"><?= e(t('common.no_data')) ?></td></tr><?php endif; ?>
+    </tbody></table></div>
+  <div class="card-footer"><?php $this->partial('partials/pager', ['pg' => $pg]); ?></div>
+</div>

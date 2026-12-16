@@ -1,0 +1,30 @@
+<div class="card">
+  <div class="card-header">
+    <form class="row g-2 align-items-end" method="get">
+      <div class="col-auto"><input class="form-control form-control-sm" name="q" value="<?= e($f['q'] ?? '') ?>" placeholder="<?= e(t('common.search')) ?>"></div>
+      <div class="col-auto"><input class="form-control form-control-sm" name="user" value="<?= e($f['user'] ?? '') ?>" placeholder="<?= e(t('field.username')) ?>"></div>
+      <div class="col-auto"><select class="form-select form-select-sm" name="type"><option value=""><?= e(t('field.type')) ?></option>
+        <?php foreach ($types as $tp): ?><option value="<?= e($tp) ?>" <?= ($f['type'] ?? '') === $tp ? 'selected' : '' ?>><?= e($tp) ?></option><?php endforeach; ?></select></div>
+      <div class="col-auto"><select class="form-select form-select-sm" name="module"><option value=""><?= e(t('field.module')) ?></option>
+        <?php foreach (array_keys(di('menu')) as $m): ?><option value="<?= e($m) ?>" <?= ($f['module'] ?? '') === $m ? 'selected' : '' ?>><?= e($m) ?></option><?php endforeach; ?></select></div>
+      <div class="col-auto"><input class="form-control form-control-sm" name="ip" value="<?= e($f['ip'] ?? '') ?>" placeholder="IP" style="width:130px"></div>
+      <div class="col-auto"><input type="date" class="form-control form-control-sm" name="from" value="<?= e($f['from'] ?? '') ?>" title="<?= e(t('field.from')) ?>"></div>
+      <div class="col-auto"><input type="date" class="form-control form-control-sm" name="to" value="<?= e($f['to'] ?? '') ?>" title="<?= e(t('field.to')) ?>"></div>
+      <div class="col-auto"><button class="btn btn-sm btn-outline-primary"><i class="bi bi-funnel"></i> <?= e(t('common.search')) ?></button>
+        <a class="btn btn-sm btn-outline-secondary" href="<?= url('sys005/operations/export') ?>?<?= e(qs(['page' => null])) ?>"><i class="bi bi-filetype-csv"></i> CSV</a></div>
+    </form>
+  </div>
+  <div class="card-body p-0 table-responsive"><table class="table table-sm table-striped table-hover mb-0">
+    <thead><tr><th>#</th><th><?= e(t('field.time')) ?></th><th><?= e(t('field.username')) ?></th><th><?= e(t('field.type')) ?></th><th><?= e(t('field.description')) ?></th><th>IP</th><th></th></tr></thead>
+    <tbody>
+    <?php $cls = ['login' => 'success', 'logout' => 'secondary', 'login_failed' => 'danger', 'create' => 'primary', 'update' => 'info', 'delete' => 'danger', 'restore' => 'warning', 'lock' => 'warning', 'unlock' => 'success', 'reset_password' => 'warning'];
+    foreach ($pg['rows'] as $r): ?>
+      <tr><td><?= (int) $r['id'] ?></td><td class="text-nowrap"><?= e(fmt_datetime($r['created_at'])) ?></td><td><?= e($r['username']) ?></td>
+        <td><span class="badge text-bg-<?= $cls[$r['operation_type']] ?? 'secondary' ?>"><?= e($r['operation_type']) ?></span></td>
+        <td><?= e($r['description']) ?> <small class="text-muted"><?= e(trim($r['module'] . '/' . $r['controller'] . '/' . $r['action'], '/')) ?></small></td><td><?= e($r['ip']) ?></td>
+        <td class="text-end"><a class="btn btn-sm btn-outline-secondary" href="<?= url('sys005/operations/view/' . (int) $r['id']) ?>"><i class="bi bi-eye"></i></a></td></tr>
+    <?php endforeach; ?>
+    <?php if (!$pg['rows']): ?><tr><td colspan="7" class="text-center text-muted py-4"><?= e(t('common.no_data')) ?></td></tr><?php endif; ?>
+    </tbody></table></div>
+  <div class="card-footer"><?php $this->partial('partials/pager', ['pg' => $pg]); ?></div>
+</div>

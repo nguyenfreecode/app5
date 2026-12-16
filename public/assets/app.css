@@ -1,0 +1,7 @@
+.sidebar-wrapper { overflow-y: auto; }
+.login-box { margin-top: 5vh; }
+.table td, .table th { vertical-align: middle; }
+.node-indent { display: inline-block; }
+pre.diff { white-space: pre-wrap; word-break: break-word; max-height: 360px; overflow: auto; }
+.perm-matrix th, .perm-matrix td { text-align: center; }
+.perm-matrix td:first-child, .perm-matrix th:first-child { text-align: left; }

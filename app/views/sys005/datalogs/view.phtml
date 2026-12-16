@@ -1,0 +1,12 @@
+<div class="card"><div class="card-header">
+  <a href="<?= url('sys005/datalogs') ?>" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i> <?= e(t('common.back')) ?></a>
+  <span class="ms-2"><code><?= e($log['table_name']) ?></code> #<?= e($log['record_id']) ?> · <span class="badge text-bg-secondary"><?= e($log['action']) ?></span> · <?= e($log['username']) ?> · <?= e(fmt_datetime($log['created_at'])) ?> · <?= e($log['ip']) ?></span></div>
+<div class="card-body p-0 table-responsive"><table class="table table-sm table-bordered mb-0">
+  <thead><tr><th style="width:22%"><?= e(t('field.column')) ?></th><th style="width:39%"><?= e(t('field.before')) ?></th><th style="width:39%"><?= e(t('field.after')) ?></th></tr></thead>
+  <tbody>
+  <?php foreach ($keys as $k):
+      $o = $old[$k] ?? null; $n = $new[$k] ?? null; $diff = ($o ?? '') != ($n ?? '') && !in_array($k, ['updated_at', 'updated_by'], true);
+      $fmt = fn($v) => is_array($v) ? json_encode($v, JSON_UNESCAPED_UNICODE) : (string) $v; ?>
+    <tr class="<?= $diff ? 'table-warning' : '' ?>"><td><code><?= e($k) ?></code></td><td class="<?= $diff ? 'text-danger' : '' ?>"><?= e($fmt($o)) ?></td><td class="<?= $diff ? 'text-success fw-bold' : '' ?>"><?= e($fmt($n)) ?></td></tr>
+  <?php endforeach; ?>
+  </tbody></table></div></div>
