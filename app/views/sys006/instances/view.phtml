@@ -1,0 +1,36 @@
+<?php $cls = ['running' => 'primary', 'completed' => 'success', 'rejected' => 'danger', 'cancelled' => 'secondary', 'revision' => 'warning', 'failed' => 'danger']; ?>
+<div class="card mb-3">
+  <div class="card-header d-flex flex-wrap gap-2 align-items-center">
+    <a href="<?= url('sys006/instances') ?>" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i> <?= e(t('common.back')) ?></a>
+    <strong><?= e($inst['title']) ?></strong> <span class="badge text-bg-<?= $cls[$inst['status']] ?? 'info' ?>"><?= e(t('status.' . $inst['status'])) ?></span>
+    <?php if (in_array($inst['status'], ['running', 'revision', 'failed'], true) && can('sys006.instances.delete')): ?>
+      <form method="post" action="<?= url('sys006/instances/cancel') ?>" class="ms-auto" data-confirm="<?= e(t('msg.confirm_cancel')) ?>"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $inst['id'] ?>">
+        <button class="btn btn-sm btn-outline-danger"><i class="bi bi-x-octagon"></i> <?= e(t('common.cancel_run')) ?></button></form>
+    <?php endif; ?>
+  </div>
+  <div class="card-body"><dl class="row mb-0">
+    <dt class="col-sm-3"><?= e(t('menu.workflows')) ?></dt><dd class="col-sm-9"><code><?= e($inst['wf_code']) ?></code> <?= e($inst['wf_name']) ?></dd>
+    <dt class="col-sm-3"><?= e(t('field.doc_type')) ?></dt><dd class="col-sm-9"><?= e($inst['doc_type']) ?> <?= (int) $inst['doc_id'] ? '#' . (int) $inst['doc_id'] : '' ?></dd>
+    <dt class="col-sm-3"><?= e(t('field.user')) ?></dt><dd class="col-sm-9"><?= e($inst['username']) ?> · <?= e(fmt_datetime($inst['created_at'])) ?></dd>
+    <?php if ($inst['finished_at']): ?><dt class="col-sm-3"><?= e(t('field.finished')) ?></dt><dd class="col-sm-9"><?= e(fmt_datetime($inst['finished_at'])) ?></dd><?php endif; ?>
+    <?php if ($inst['last_error']): ?><dt class="col-sm-3 text-danger"><?= e(t('field.error')) ?></dt><dd class="col-sm-9 text-danger"><?= e($inst['last_error']) ?></dd><?php endif; ?>
+    <dt class="col-sm-3">Payload</dt><dd class="col-sm-9"><pre class="mb-0 small"><?= e(json_encode(json_decode((string) $inst['payload'], true), JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT)) ?></pre></dd>
+    <?php if ($reqs): ?><dt class="col-sm-3"><?= e(t('menu.requests')) ?></dt><dd class="col-sm-9"><?php foreach ($reqs as $q): ?>
+      <a class="badge text-bg-light text-decoration-none" href="<?= url('sys007/requests/view/' . (int) $q['id']) ?>">#<?= (int) $q['id'] ?> · <?= e(t('status.' . $q['status'])) ?></a> <?php endforeach; ?></dd><?php endif; ?>
+  </dl></div>
+</div>
+<div class="row">
+  <div class="col-lg-6"><div class="card mb-3"><div class="card-header"><h3 class="card-title"><?= e(t('menu.tasks')) ?></h3></div>
+    <div class="card-body p-0"><table class="table table-sm mb-0"><tbody>
+      <?php foreach ($tasks as $tk): ?><tr><td><?= e($tk['step_name']) ?> <small class="text-muted"><?= e(t('wf.kind.' . $tk['kind'])) ?></small></td>
+        <td><?= $tk['assignee_type'] !== 'none' ? e($tk['assignee_type'] === 'requester' ? t('wf.assignee.requester') : \App\Core\Approvers::label($tk['assignee_type'], $tk['assignee_id'] ? (int) $tk['assignee_id'] : null)) : '' ?></td>
+        <td><span class="badge text-bg-<?= ['pending' => 'warning', 'done' => 'success', 'cancelled' => 'secondary'][$tk['status']] ?>"><?= e(t('status.' . $tk['status'])) ?></span> <?= e($tk['result'] ? '(' . $tk['result'] . ')' : '') ?></td>
+        <td class="small text-muted"><?= e($tk['acted_user']) ?> <?= e($tk['comment']) ?></td></tr><?php endforeach; ?>
+      <?php if (!$tasks): ?><tr><td class="text-center text-muted py-3"><?= e(t('common.no_data')) ?></td></tr><?php endif; ?>
+    </tbody></table></div></div></div>
+  <div class="col-lg-6"><div class="card mb-3"><div class="card-header"><h3 class="card-title"><?= e(t('wf.history')) ?></h3></div>
+    <div class="card-body p-0"><table class="table table-sm mb-0"><tbody>
+      <?php foreach ($hist as $h): ?><tr><td class="text-nowrap small"><?= e(fmt_datetime($h['created_at'])) ?></td><td><span class="badge text-bg-light"><?= e($h['event']) ?></span></td>
+        <td class="small"><?= e($h['step_name']) ?> <?= e($h['message']) ?></td><td class="small text-muted"><?= e($h['username']) ?></td></tr><?php endforeach; ?>
+    </tbody></table></div></div></div>
+</div>

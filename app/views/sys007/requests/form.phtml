@@ -1,0 +1,14 @@
+<div class="card" style="max-width:760px"><form method="post" action="<?= url('sys007/requests/submit') ?>"><?= csrf_field() ?>
+  <div class="card-body">
+    <?php if ($error): ?><div class="alert alert-danger"><?= e($error) ?></div><?php endif; ?>
+    <p class="text-muted small"><?= e(t('help.request_demo')) ?></p>
+    <div class="mb-3"><label class="form-label"><?= e(t('menu.policies')) ?></label>
+      <select class="form-select" name="policy_id" required><?php foreach ($policies as $id => $l): ?><option value="<?= (int) $id ?>" <?= (int) ($vals['policy_id'] ?? 0) === (int) $id ? 'selected' : '' ?>><?= e($l) ?></option><?php endforeach; ?></select></div>
+    <div class="mb-3"><label class="form-label"><?= e(t('field.title')) ?></label><input class="form-control" name="title" value="<?= e($vals['title'] ?? '') ?>" required></div>
+    <div class="row"><div class="col-md-6 mb-3"><label class="form-label"><?= e(t('field.amount')) ?></label><input class="form-control" name="amount" value="<?= e($vals['amount'] ?? '0') ?>"></div>
+      <div class="col-md-6 mb-3"><label class="form-label"><?= e(t('field.scope_node')) ?></label>
+        <select class="form-select" name="node_id" required><?php foreach ($nodes as $id => $l): ?><option value="<?= (int) $id ?>" <?= (int) ($vals['node_id'] ?? 0) === (int) $id ? 'selected' : '' ?>><?= e($l) ?></option><?php endforeach; ?></select></div></div>
+    <div class="mb-3"><label class="form-label"><?= e(t('field.note')) ?></label><textarea class="form-control" rows="3" name="note"><?= e($vals['note'] ?? '') ?></textarea></div>
+  </div>
+  <div class="card-footer"><button class="btn btn-primary"><i class="bi bi-send"></i> <?= e(t('ap.submit')) ?></button> <a class="btn btn-outline-secondary" href="<?= url('sys007/requests') ?>"><?= e(t('common.cancel')) ?></a></div>
+</form></div>

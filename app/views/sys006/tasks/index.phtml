@@ -1,0 +1,10 @@
+<div class="card"><div class="card-body p-0 table-responsive"><table class="table table-hover mb-0">
+  <thead><tr><th><?= e(t('field.title')) ?></th><th><?= e(t('wf.step')) ?></th><th><?= e(t('menu.workflows')) ?></th><th><?= e(t('field.time')) ?></th><th style="width:40%"><?= e(t('common.actions')) ?></th></tr></thead>
+  <tbody>
+  <?php foreach ($tasks as $tk): ?>
+    <tr><td><a href="<?= url('sys006/instances/view/' . (int) $tk['instance_id']) ?>"><?= e($tk['title']) ?></a></td><td><strong><?= e($tk['step_name']) ?></strong></td><td><?= e($tk['workflow_name']) ?></td><td class="text-nowrap"><?= e(fmt_datetime($tk['created_at'])) ?></td>
+      <td><?php if ($canEdit): ?><form method="post" action="<?= url('sys006/tasks/complete') ?>" class="d-flex gap-1"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $tk['id'] ?>">
+        <input class="form-control form-control-sm" name="comment" placeholder="<?= e(t('wf.comment')) ?>"><button class="btn btn-sm btn-success text-nowrap"><i class="bi bi-check2-circle"></i> <?= e(t('wf.complete')) ?></button></form><?php endif; ?></td></tr>
+  <?php endforeach; ?>
+  <?php if (!$tasks): ?><tr><td colspan="5" class="text-center text-muted py-4"><?= e(t('common.no_data')) ?></td></tr><?php endif; ?>
+  </tbody></table></div></div>

@@ -1,0 +1,42 @@
+<div class="card mb-3"><div class="card-header d-flex flex-wrap gap-2 align-items-center">
+  <a href="<?= url('sys007/policies') ?>" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i> <?= e(t('common.back')) ?></a>
+  <span><code><?= e($p['code']) ?></code> · <?= e($p['doc_type']) ?></span>
+  <?php if ((int) $p['allow_self_approve']): ?><span class="badge text-bg-warning"><?= e(t('field.allow_self_approve')) ?></span><?php endif; ?>
+  <small class="text-muted ms-auto"><?= e(t('help.levels_sequence')) ?></small></div></div>
+<div class="row">
+<div class="col-lg-7"><div class="card mb-3"><div class="card-body p-0 table-responsive"><table class="table table-sm table-hover mb-0">
+  <thead><tr><th><?= e(t('ap.level_no')) ?></th><th><?= e(t('field.name')) ?></th><th><?= e(t('ap.approver')) ?></th><th><?= e(t('ap.mode')) ?></th><th><?= e(t('ap.amount_min')) ?></th><th></th></tr></thead>
+  <tbody>
+  <?php foreach ($levels as $l): ?>
+    <tr class="<?= $edit && (int) $edit['id'] === (int) $l['id'] ? 'table-active' : '' ?>"><td><?= (int) $l['level_no'] ?></td><td><?= e($l['name']) ?></td>
+      <td><span class="badge text-bg-light"><?= e(t('wf.assignee.' . $l['approver_type'])) ?></span> <?= e(\App\Core\Approvers::label($l['approver_type'], (int) $l['approver_id'])) ?></td>
+      <td><?= e(t('ap.mode.' . $l['mode'])) ?></td><td><?= $l['amount_min'] !== null ? e(fmt_number($l['amount_min'])) : '—' ?></td>
+      <td class="text-end text-nowrap"><?php if ($canEdit): ?>
+        <a class="btn btn-sm btn-outline-primary" href="<?= url('sys007/policies/levels/' . (int) $p['id'] . '?level=' . (int) $l['id']) ?>"><i class="bi bi-pencil"></i></a>
+        <form method="post" action="<?= url('sys007/policies/delete-level') ?>" class="d-inline" data-confirm="<?= e(t('msg.confirm_delete')) ?>"><?= csrf_field() ?><input type="hidden" name="policy_id" value="<?= (int) $p['id'] ?>"><input type="hidden" name="id" value="<?= (int) $l['id'] ?>"><button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button></form>
+      <?php endif; ?></td></tr>
+  <?php endforeach; ?>
+  <?php if (!$levels): ?><tr><td colspan="6" class="text-center text-muted py-3"><?= e(t('ap.no_levels')) ?></td></tr><?php endif; ?>
+  </tbody></table></div></div></div>
+<?php if ($canEdit): ?><div class="col-lg-5"><div class="card mb-3"><div class="card-header"><h3 class="card-title"><?= e($edit ? t('ap.edit_level') : t('ap.add_level')) ?></h3></div>
+  <form method="post" action="<?= url('sys007/policies/save-level') ?>"><?= csrf_field() ?><input type="hidden" name="policy_id" value="<?= (int) $p['id'] ?>"><input type="hidden" name="id" value="<?= (int) ($edit['id'] ?? 0) ?>">
+  <div class="card-body"><div class="row g-2">
+    <div class="col-4"><label class="form-label"><?= e(t('ap.level_no')) ?></label><input type="number" min="1" class="form-control form-control-sm" name="level_no" value="<?= (int) ($edit['level_no'] ?? count($levels) + 1) ?>" required></div>
+    <div class="col-8"><label class="form-label"><?= e(t('field.name')) ?></label><input class="form-control form-control-sm" name="name" value="<?= e($edit['name'] ?? '') ?>" required></div>
+    <div class="col-12"><label class="form-label"><?= e(t('ap.approver')) ?></label>
+      <select class="form-select form-select-sm mb-1" name="approver_type" id="atype"><?php foreach (['role', 'user', 'node'] as $a): ?><option value="<?= $a ?>" <?= ($edit['approver_type'] ?? 'role') === $a ? 'selected' : '' ?>><?= e(t('wf.assignee.' . $a)) ?></option><?php endforeach; ?></select>
+      <?php foreach (['user', 'role', 'node'] as $a): ?><select class="form-select form-select-sm assignee-sel" data-for="<?= $a ?>" name="approver_<?= $a ?>">
+        <?php foreach ($opts[$a] as $oid => $ol): ?><option value="<?= (int) $oid ?>" <?= ($edit['approver_type'] ?? '') === $a && (int) ($edit['approver_id'] ?? 0) === (int) $oid ? 'selected' : '' ?>><?= e($ol) ?></option><?php endforeach; ?></select><?php endforeach; ?></div>
+    <div class="col-6"><label class="form-label"><?= e(t('ap.mode')) ?></label><select class="form-select form-select-sm" name="mode"><?php foreach (['any', 'all'] as $m): ?><option value="<?= $m ?>" <?= ($edit['mode'] ?? 'any') === $m ? 'selected' : '' ?>><?= e(t('ap.mode.' . $m)) ?></option><?php endforeach; ?></select></div>
+    <div class="col-6"><label class="form-label"><?= e(t('ap.amount_min')) ?></label><input class="form-control form-control-sm" name="amount_min" value="<?= e($edit['amount_min'] ?? '') ?>" placeholder="—"></div>
+  </div></div>
+  <div class="card-footer"><button class="btn btn-sm btn-primary"><i class="bi bi-check-lg"></i> <?= e(t('common.save')) ?></button>
+    <?php if ($edit): ?><a class="btn btn-sm btn-outline-secondary" href="<?= url('sys007/policies/levels/' . (int) $p['id']) ?>"><?= e(t('common.cancel')) ?></a><?php endif; ?></div></form></div></div><?php endif; ?>
+</div>
+<script>
+(function () {
+  var at = document.getElementById('atype'); if (!at) { return; }
+  function sync() { document.querySelectorAll('.assignee-sel').forEach(function (e) { var on = e.getAttribute('data-for') === at.value; e.style.display = on ? '' : 'none'; e.disabled = !on; }); }
+  at.addEventListener('change', sync); sync();
+})();
+</script>

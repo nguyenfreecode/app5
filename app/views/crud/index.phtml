@@ -10,7 +10,8 @@ $cell = function (array $c, array $r): string {
         case 'money':    return e(fmt_money($v));
         case 'bool':     return $v ? '<i class="bi bi-check-circle-fill text-success"></i>' : '<i class="bi bi-dash-circle text-muted"></i>';
         case 'status':
-            $cls = ['active' => 'success', 'inactive' => 'secondary', 'locked' => 'danger'][$v] ?? 'info';
+            $cls = ['active' => 'success', 'approved' => 'success', 'completed' => 'success', 'inactive' => 'secondary', 'cancelled' => 'secondary',
+                    'locked' => 'danger', 'rejected' => 'danger', 'failed' => 'danger', 'pending' => 'warning', 'revision' => 'warning', 'running' => 'primary'][$v] ?? 'info';
             return '<span class="badge text-bg-' . $cls . '">' . e(t('status.' . $v)) . '</span>';
         default:         return e($v);
     }

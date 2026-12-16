@@ -1,0 +1,60 @@
+<?php
+$cls = ['pending' => 'warning', 'approved' => 'success', 'rejected' => 'danger', 'revision' => 'info', 'cancelled' => 'secondary'];
+$lcls = ['waiting' => 'light', 'pending' => 'warning', 'approved' => 'success', 'rejected' => 'danger', 'revision' => 'info', 'cancelled' => 'secondary'];
+$acls = ['submit' => 'primary', 'resubmit' => 'primary', 'approve' => 'success', 'reject' => 'danger', 'revise' => 'info', 'cancel' => 'secondary', 'auto_approve' => 'success'];
+?>
+<div class="card mb-3">
+  <div class="card-header d-flex flex-wrap gap-2 align-items-center">
+    <a href="<?= url('sys007/requests') ?>" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i> <?= e(t('common.back')) ?></a>
+    <strong><?= e($r['title']) ?></strong> <span class="badge text-bg-<?= $cls[$r['status']] ?>"><?= e(t('status.' . $r['status'])) ?></span>
+    <span class="text-muted small">#<?= (int) $r['id'] ?> · <?= e(t('ap.round')) ?> <?= (int) $r['round'] ?></span>
+    <?php if ($canCancel): ?><form method="post" action="<?= url('sys007/requests/cancel') ?>" class="ms-auto" data-confirm="<?= e(t('msg.confirm_cancel')) ?>"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $r['id'] ?>"><button class="btn btn-sm btn-outline-danger"><i class="bi bi-x-octagon"></i> <?= e(t('common.cancel_run')) ?></button></form><?php endif; ?>
+  </div>
+  <div class="card-body"><dl class="row mb-0">
+    <dt class="col-sm-3"><?= e(t('field.doc_type')) ?></dt><dd class="col-sm-9"><?= e($r['doc_type']) ?> <?= (int) $r['doc_id'] ? '#' . (int) $r['doc_id'] : '' ?> <small class="text-muted"><?= e($r['policy_code']) ?></small></dd>
+    <dt class="col-sm-3"><?= e(t('field.amount')) ?></dt><dd class="col-sm-9"><?= e(fmt_number($r['amount'])) ?></dd>
+    <dt class="col-sm-3"><?= e(t('field.user')) ?></dt><dd class="col-sm-9"><?= e($r['full_name']) ?> (<?= e($r['username']) ?>) · <?= e(fmt_datetime($r['created_at'])) ?></dd>
+    <dt class="col-sm-3"><?= e(t('field.scope_node')) ?></dt><dd class="col-sm-9"><?= e($r['node_code'] ? $r['node_code'] . ' · ' . $r['node_name'] : '—') ?></dd>
+    <?php if ($r['note']): ?><dt class="col-sm-3"><?= e(t('field.note')) ?></dt><dd class="col-sm-9"><?= nl2br(e($r['note'])) ?></dd><?php endif; ?>
+    <?php if ($r['workflow_instance_id']): ?><dt class="col-sm-3"><?= e(t('menu.workflows')) ?></dt><dd class="col-sm-9"><a href="<?= url('sys006/instances/view/' . (int) $r['workflow_instance_id']) ?>">#<?= (int) $r['workflow_instance_id'] ?></a></dd><?php endif; ?>
+    <?php if ($r['finished_at']): ?><dt class="col-sm-3"><?= e(t('field.finished')) ?></dt><dd class="col-sm-9"><?= e(fmt_datetime($r['finished_at'])) ?></dd><?php endif; ?>
+  </dl></div>
+</div>
+
+<?php if ($canAct): ?>
+<div class="card card-warning card-outline mb-3"><div class="card-header"><h3 class="card-title"><?= e(t('ap.your_decision')) ?></h3></div>
+  <form method="post" action="<?= url('sys007/requests/act') ?>"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $r['id'] ?>">
+    <div class="card-body"><textarea class="form-control" name="comment" rows="2" placeholder="<?= e(t('ap.comment_hint')) ?>"></textarea></div>
+    <div class="card-footer d-flex gap-2">
+      <button class="btn btn-success" name="decision" value="approve"><i class="bi bi-check2-circle"></i> <?= e(t('ap.approve')) ?></button>
+      <button class="btn btn-info" name="decision" value="revise"><i class="bi bi-pencil-square"></i> <?= e(t('ap.revise')) ?></button>
+      <button class="btn btn-danger" name="decision" value="reject"><i class="bi bi-x-circle"></i> <?= e(t('ap.reject')) ?></button>
+    </div></form></div>
+<?php endif; ?>
+
+<?php if ($canResubmit): ?>
+<div class="card card-info card-outline mb-3"><div class="card-header"><h3 class="card-title"><?= e(t('ap.resubmit')) ?></h3></div>
+  <form method="post" action="<?= url('sys007/requests/resubmit') ?>"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $r['id'] ?>">
+    <div class="card-body row g-2">
+      <div class="col-md-8"><label class="form-label"><?= e(t('field.title')) ?></label><input class="form-control" name="title" value="<?= e($r['title']) ?>" required></div>
+      <div class="col-md-4"><label class="form-label"><?= e(t('field.amount')) ?></label><input class="form-control" name="amount" value="<?= e($r['amount']) ?>"></div>
+      <div class="col-12"><label class="form-label"><?= e(t('field.note')) ?></label><textarea class="form-control" name="note" rows="2"><?= e($r['note']) ?></textarea></div>
+      <div class="col-12"><input class="form-control" name="comment" placeholder="<?= e(t('ap.comment_hint')) ?>"></div>
+    </div>
+    <div class="card-footer"><button class="btn btn-primary"><i class="bi bi-send"></i> <?= e(t('ap.resubmit')) ?></button></div></form></div>
+<?php endif; ?>
+
+<div class="row">
+  <div class="col-lg-6"><div class="card mb-3"><div class="card-header"><h3 class="card-title"><?= e(t('ap.levels')) ?></h3></div><div class="card-body p-0"><table class="table table-sm mb-0">
+    <thead><tr><th><?= e(t('ap.round')) ?></th><th><?= e(t('ap.level_no')) ?></th><th><?= e(t('field.name')) ?></th><th><?= e(t('ap.approver')) ?></th><th><?= e(t('field.status')) ?></th></tr></thead><tbody>
+    <?php foreach ($levels as $l): ?><tr class="<?= (int) $l['round'] === (int) $r['round'] ? '' : 'text-muted' ?>"><td><?= (int) $l['round'] ?></td><td><?= (int) $l['level_no'] ?></td><td><?= e($l['name']) ?></td>
+      <td class="small"><?= e(\App\Core\Approvers::label($l['approver_type'], (int) $l['approver_id'])) ?> <span class="badge text-bg-light"><?= e(t('ap.mode.' . $l['mode'])) ?><?= $l['mode'] === 'all' ? ' ' . (int) $l['required_count'] : '' ?></span></td>
+      <td><span class="badge text-bg-<?= $lcls[$l['status']] ?>"><?= e(t('status.' . $l['status'])) ?></span></td></tr><?php endforeach; ?>
+    <?php if (!$levels): ?><tr><td colspan="5" class="text-center text-muted py-3"><?= e(t('ap.auto_approved')) ?></td></tr><?php endif; ?>
+    </tbody></table></div></div></div>
+  <div class="col-lg-6"><div class="card mb-3"><div class="card-header"><h3 class="card-title"><?= e(t('wf.history')) ?></h3></div><div class="card-body p-0"><table class="table table-sm mb-0"><tbody>
+    <?php foreach ($hist as $h): ?><tr><td class="text-nowrap small"><?= e(fmt_datetime($h['created_at'])) ?></td>
+      <td><span class="badge text-bg-<?= $acls[$h['action']] ?? 'light' ?>"><?= e(t('ap.act.' . $h['action'])) ?></span> <?= $h['level_no'] ? '<small class="text-muted">L' . (int) $h['level_no'] . '</small>' : '' ?></td>
+      <td class="small"><?= e($h['full_name'] ?? '') ?> <span class="text-muted"><?= e($h['username']) ?></span><?= $h['comment'] ? '<br>' . e($h['comment']) : '' ?></td></tr><?php endforeach; ?>
+  </tbody></table></div></div></div>
+</div>

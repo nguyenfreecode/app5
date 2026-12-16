@@ -39,6 +39,32 @@ final class Repo
         return self::db()->execute($sql, $bind);
     }
 
+    private static int $txDepth = 0;
+
+    /** Giao dich long nhau: chi BEGIN/COMMIT o lop ngoai cung; loi o bat ky lop nao se ROLLBACK toan bo. */
+    public static function tx(callable $fn)
+    {
+        $db = self::db();
+        if (self::$txDepth === 0) {
+            $db->begin();
+        }
+        self::$txDepth++;
+        try {
+            $r = $fn();
+        } catch (\Throwable $e) {
+            self::$txDepth--;
+            if (self::$txDepth === 0) {
+                $db->rollback();
+            }
+            throw $e;
+        }
+        self::$txDepth--;
+        if (self::$txDepth === 0) {
+            $db->commit();
+        }
+        return $r;
+    }
+
     public static function now(): string
     {
         return date('Y-m-d H:i:s');
@@ -59,9 +85,16 @@ final class Repo
         return [implode(',', array_fill(0, count($values), '?')), $values];
     }
 
+    /** Bang co cot deleted_at hay khong (bang nhat ky/giao dich cua workflow, approval khong xoa mem). */
+    public static function hasSoftDelete(string $table): bool
+    {
+        static $cache = [];
+        return $cache[$table] ??= (bool) self::val('SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?', [$table, 'deleted_at']);
+    }
+
     public static function find(string $table, $id, bool $withDeleted = false): ?array
     {
-        $sql = "SELECT * FROM `$table` WHERE id = ?" . ($withDeleted ? '' : ' AND deleted_at IS NULL');
+        $sql = "SELECT * FROM `$table` WHERE id = ?" . ($withDeleted || !self::hasSoftDelete($table) ? '' : ' AND deleted_at IS NULL');
         return self::one($sql, [$id]);
     }
 

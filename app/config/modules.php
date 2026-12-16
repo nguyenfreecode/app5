@@ -40,4 +40,19 @@ return [
             ['func' => 'datalogs',   'url' => 'sys005/datalogs',   'label' => 'menu.datalogs',   'icon' => 'bi-clock-history', 'actions' => ['view']],
         ],
     ],
+    'sys006' => [
+        'icon' => 'bi-diagram-2', 'label' => 'module.sys006',
+        'items' => [
+            ['func' => 'workflows', 'url' => 'sys006/workflows', 'label' => 'menu.workflows', 'icon' => 'bi-bezier2',        'actions' => $crud],
+            ['func' => 'instances', 'url' => 'sys006/instances', 'label' => 'menu.instances', 'icon' => 'bi-play-circle',   'actions' => ['view', 'add', 'delete']],
+            ['func' => 'tasks',     'url' => 'sys006/tasks',     'label' => 'menu.tasks',     'icon' => 'bi-list-check',    'actions' => ['view', 'edit']],
+        ],
+    ],
+    'sys007' => [
+        'icon' => 'bi-patch-check', 'label' => 'module.sys007',
+        'items' => [
+            ['func' => 'policies', 'url' => 'sys007/policies', 'label' => 'menu.policies', 'icon' => 'bi-sliders2',     'actions' => $crud],
+            ['func' => 'requests', 'url' => 'sys007/requests', 'label' => 'menu.requests', 'icon' => 'bi-envelope-check', 'actions' => ['view', 'add', 'edit', 'delete', 'approve']],
+        ],
+    ],
 ];

@@ -21,6 +21,13 @@ class HomeController extends BaseController
         if ($acl->can('sys003.sessions.view')) {
             $stats[] = ['icon' => 'bi-hdd-network', 'color' => 'warning', 'label' => 'menu.sessions', 'value' => Repo::val('SELECT COUNT(*) FROM sys003sessions WHERE revoked_at IS NULL AND expires_at > ?', [Repo::now()]), 'url' => 'sys003/sessions'];
         }
+        $uid = (int) di('auth')->id();
+        if ($acl->can('sys006.tasks.view')) {
+            $stats[] = ['icon' => 'bi-list-task', 'color' => 'danger', 'label' => 'menu.tasks', 'value' => count(\App\Core\Workflow::myTasks($uid)), 'url' => 'sys006/tasks'];
+        }
+        if ($acl->can('sys007.requests.view')) {
+            $stats[] = ['icon' => 'bi-check2-square', 'color' => 'secondary', 'label' => 'ap.tab.inbox', 'value' => count(\App\Core\Approval::inbox($uid)), 'url' => 'sys007/requests'];
+        }
         $recent = [];
         if ($acl->can('sys005.operations.view')) {
             $recent = Repo::all('SELECT * FROM sys005operation_logs ORDER BY id DESC LIMIT 8');
