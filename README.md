@@ -66,9 +66,15 @@ Vui lòng đọc hướng dẫn đóng góp trước khi gửi yêu cầu.
 
 Dự án được phát hành theo giấy phép Apache License 2.0.
 
+Vui lòng xem tệp [LICENSE](LICENSE) để biết thêm chi tiết.
+
+## Cộng đồng
+
+Các doanh nghiệp được chào đón tham gia đóng góp, phát triển và xây dựng hệ sinh thái ứng dụng App5 mã nguồn mở.
 
 
-# app5 ERP — 5 module hệ thống (sys001 – sys005)
+
+# app5 — 5 module hệ thống (sys001 – sys005)
 
 PHP 8.5 + Phalcon 5.23 · MariaDB 10.11 · AdminLTE 4.10.5 · Modular Monolith · chạy hoàn toàn offline
 (AdminLTE, Bootstrap, Bootstrap Icons đã nằm sẵn trong `public/assets`, không gọi CDN; CAPTCHA tự sinh bằng GD).
@@ -141,10 +147,3 @@ storage/         sessions, cache, logs
 - Chống leo thang đặc quyền: chỉ cấp được quyền/vai trò mà mình đang có; không tự gán vai trò cho chính mình.
 - Token đặt lại mật khẩu lưu dạng băm SHA-256, dùng một lần, có hạn.
 - Cấu hình `mail.enabled=false` (mặc định) sẽ ghi email vào `storage/logs/mail.log`; bật SMTP nội bộ trong `config.php`.
-
-
-Vui lòng xem tệp [LICENSE](LICENSE) để biết thêm chi tiết.
-
-## Cộng đồng
-
-Các doanh nghiệp được chào đón tham gia đóng góp, phát triển và xây dựng hệ sinh thái ứng dụng App5 mã nguồn mở.
