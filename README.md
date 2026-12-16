@@ -1,73 +1,73 @@
 # App5
 
-**An Open-Source Internal Application Platform**
+**Nền tảng ứng dụng quản lý nội bộ doanh nghiệp mã nguồn mở**
 
-App5 is a modular enterprise management platform designed to help businesses manage their operations through a centralized, flexible, and scalable system.
+App5 là nền tảng quản lý doanh nghiệp được xây dựng theo kiến trúc mô-đun, giúp doanh nghiệp quản lý tập trung các hoạt động vận hành thông qua một hệ thống linh hoạt, dễ mở rộng và có khả năng đáp ứng nhiều quy mô doanh nghiệp khác nhau.
 
-## Vision
+## Tầm nhìn
 
-Our goal is to build a professional, accessible, and easy-to-deploy APP platform that can be used by businesses of different sizes.
+Mục tiêu của chúng tôi là xây dựng một nền tảng ứng dụng quản lý chuyên nghiệp, dễ tiếp cận, dễ cài đặt và triển khai, phù hợp với nhu cầu sử dụng của các doanh nghiệp ở nhiều quy mô khác nhau.
 
-## Key Features
+## Các tính năng chính
 
-- Multi-company management
-- Multi-branch and multi-group organization
-- Modular ERP architecture
-- Centralized database management
-- Role-Based Access Control (RBAC)
-- User and permission management
-- Workflow and approval management
-- Operation logs and data change logs
-- Soft delete and data recovery
-- Configurable pagination
-- Offline-capable internal deployment
+- Quản lý nhiều công ty
+- Quản lý nhiều chi nhánh và nhóm
+- Kiến trúc APP theo mô-đun
+- Quản lý cơ sở dữ liệu tập trung
+- Phân quyền truy cập theo vai trò (RBAC)
+- Quản lý người dùng và quyền hạn
+- Quản lý quy trình công việc (Workflow) và phê duyệt (Approval)
+- Nhật ký thao tác và nhật ký thay đổi dữ liệu
+- Xóa mềm (Soft Delete) và khôi phục dữ liệu
+- Phân trang có thể cấu hình
+- Hỗ trợ triển khai nội bộ, có khả năng hoạt động ngoại tuyến (Offline)
 
-## Technology
+## Công nghệ sử dụng
 
 - Backend: Phalcon PHP
-- Database: MariaDB
+- Cơ sở dữ liệu: MariaDB
 - Frontend: AdminLTE
-- Deployment: Linux / Xampp
-- Platform: Windows / Linux
+- Môi trường triển khai: XAMPP / LAMP
+- Nền tảng hỗ trợ: Windows / Linux
 
-## Architecture
+## Kiến trúc hệ thống
 
-The system is designed around a centralized database with modular table naming conventions and clear separation of business domains.
+Hệ thống được thiết kế theo mô hình cơ sở dữ liệu tập trung, sử dụng quy ước đặt tên bảng theo từng mô-đun và phân tách rõ ràng các lĩnh vực nghiệp vụ.
 
-Business data is organized by company, branch, and group, while system-level modules are shared across the platform.
+Dữ liệu nghiệp vụ được tổ chức theo cấu trúc công ty, chi nhánh và nhóm. Trong khi đó, các mô-đun cấp hệ thống được sử dụng chung trên toàn bộ nền tảng.
 
-## Project Status
+## Trạng thái dự án
 
-**Early Development**
+**Đang trong giai đoạn phát triển ban đầu**
 
-This project is currently under active development. Features, architecture, and documentation may change.
+Dự án hiện đang được tích cực phát triển. Các tính năng, kiến trúc và tài liệu có thể được điều chỉnh, bổ sung trong quá trình phát triển.
 
-## Roadmap
+## Lộ trình phát triển
 
-- [x] Core system architecture
-- [x] Authentication and user management
-- [x] Role-Based Access Control
-- [x] Multi-company management
-- [x] Branch and group management
-- [ ] Workflow and approval
-- [x] Logging and audit trail
-- [ ] Common business modules
-- [ ] ERP business modules
-- [ ] Documentation and sample data
-- [ ] Production deployment optimization
+- [x] Xây dựng kiến trúc hệ thống cốt lõi
+- [x] Xác thực và quản lý người dùng
+- [x] Phân quyền truy cập theo vai trò (RBAC)
+- [x] Quản lý nhiều công ty
+- [x] Quản lý chi nhánh và nhóm
+- [ ] Quản lý quy trình công việc và phê duyệt
+- [x] Nhật ký thao tác và lịch sử thay đổi dữ liệu
+- [ ] Phát triển các mô-đun nghiệp vụ dùng chung
+- [ ] Phát triển các mô-đun nghiệp vụ ERP
+- [ ] Hoàn thiện tài liệu và dữ liệu mẫu
+- [ ] Tối ưu hóa triển khai trong môi trường thực tế
 
-## Contributing
+## Đóng góp cho dự án
 
-Contributions, suggestions, bug reports, and feature requests are welcome.
+Chúng tôi hoan nghênh mọi đóng góp, đề xuất, báo cáo lỗi và yêu cầu bổ sung tính năng từ cộng đồng.
 
-Please read the contribution guidelines before submitting a pull request.
+Vui lòng đọc hướng dẫn đóng góp trước khi gửi yêu cầu.
 
-## License
+## Giấy phép
 
-Licensed under the Apache License 2.0.
+Dự án được phát hành theo giấy phép Apache License 2.0.
 
-See [LICENSE](LICENSE) for details.
+Vui lòng xem tệp [LICENSE](LICENSE) để biết thêm chi tiết.
 
-## Community
+## Cộng đồng
 
-Developers and businesses are welcome to participate in building this open-source APP ecosystem.
+Các doanh nghiệp được chào đón tham gia đóng góp, phát triển và xây dựng hệ sinh thái ứng dụng App5 mã nguồn mở.
