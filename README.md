@@ -33,6 +33,9 @@ App5 cung cấp một nền tảng quản lý tập trung, cho phép doanh nghi�
 - Xây dựng quy trình công việc và phê duyệt.
 - Phát triển thêm các module nghiệp vụ mà không phải xây dựng lại nền tảng.
 - Triển khai hoàn toàn trong mạng nội bộ, không bắt buộc kết nối Internet.
+- Không cần nhân sự vận hành chuyên nghiệp.
+- Không tốn nhiều tài nguyên.
+- Không yêu cầu chi phí.
 
 Mục tiêu là giúp doanh nghiệp chủ động sở hữu, triển khai và phát triển hệ thống quản lý của mình.
 
