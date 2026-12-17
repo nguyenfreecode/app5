@@ -55,4 +55,17 @@ return [
             ['func' => 'requests', 'url' => 'sys007/requests', 'label' => 'menu.requests', 'icon' => 'bi-envelope-check', 'actions' => ['view', 'add', 'edit', 'delete', 'approve']],
         ],
     ],
+    'sys008' => [
+        'icon' => 'bi-bell', 'label' => 'module.sys008',
+        'items' => [
+            ['func' => 'notifications', 'url' => 'sys008/notifications', 'label' => 'menu.notifications', 'icon' => 'bi-megaphone', 'actions' => ['view', 'add', 'delete']],
+        ],
+    ],
+    'sys009' => [
+        'icon' => 'bi-123', 'label' => 'module.sys009',
+        'items' => [
+            ['func' => 'rules',  'url' => 'sys009/rules',  'label' => 'menu.numbering_rules', 'icon' => 'bi-sort-numeric-down', 'actions' => $crud],
+            ['func' => 'issued', 'url' => 'sys009/issued', 'label' => 'menu.numbering_issued', 'icon' => 'bi-journal-check',     'actions' => ['view', 'add']],
+        ],
+    ],
 ];

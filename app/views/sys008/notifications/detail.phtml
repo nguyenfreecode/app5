@@ -1,0 +1,21 @@
+<?php [$ti, $bo] = \App\Core\Notify::text($n); ?>
+<div class="card mb-3">
+  <div class="card-header"><a href="<?= url('sys008/notifications') ?>" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i> <?= e(t('common.back')) ?></a>
+    <strong class="ms-2"><?= e($ti) ?></strong> <span class="badge text-bg-<?= e($n['level']) ?>"><?= e(t('nt.cat.' . $n['category'])) ?></span>
+    <?php if ($n['deleted_at']): ?><span class="badge text-bg-secondary"><?= e(t('common.trash')) ?></span><?php endif; ?></div>
+  <div class="card-body">
+    <p><?= nl2br(e($bo)) ?></p>
+    <dl class="row mb-0">
+      <dt class="col-sm-3"><?= e(t('field.time')) ?></dt><dd class="col-sm-9"><?= e(fmt_datetime($n['created_at'])) ?></dd>
+      <dt class="col-sm-3"><?= e(t('nt.audience')) ?></dt><dd class="col-sm-9"><?= e($n['audience_type'] === 'system' ? t('nt.aud.system') : ($n['audience_type'] === 'all' ? t('nt.aud.all') : \App\Core\Approvers::label($n['audience_type'], (int) $n['audience_id']))) ?></dd>
+      <?php if ($n['link']): ?><dt class="col-sm-3"><?= e(t('nt.link')) ?></dt><dd class="col-sm-9"><a href="<?= url($n['link']) ?>"><?= e($n['link']) ?></a></dd><?php endif; ?>
+      <?php if ($n['source']): ?><dt class="col-sm-3"><?= e(t('field.module')) ?></dt><dd class="col-sm-9"><?= e($n['source']) ?></dd><?php endif; ?>
+    </dl>
+  </div>
+</div>
+<div class="card"><div class="card-header"><h3 class="card-title"><?= e(t('nt.recipients')) ?> (<?= count($rec) ?>)</h3></div>
+  <div class="card-body p-0 table-responsive" style="max-height:420px"><table class="table table-sm table-striped mb-0">
+    <thead><tr><th><?= e(t('field.username')) ?></th><th><?= e(t('field.full_name')) ?></th><th><?= e(t('nt.read_at')) ?></th></tr></thead><tbody>
+    <?php foreach ($rec as $r): ?><tr><td><?= e($r['username']) ?></td><td><?= e($r['full_name']) ?></td>
+      <td><?= $r['read_at'] ? e(fmt_datetime($r['read_at'])) : '<span class="badge text-bg-warning">' . e(t('nt.unread')) . '</span>' ?></td></tr><?php endforeach; ?>
+  </tbody></table></div></div>

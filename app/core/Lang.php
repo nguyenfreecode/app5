@@ -94,11 +94,19 @@ final class Lang
             return $this->messages[$code];
         }
         $file = BASE_PATH . '/storage/cache/lang_' . preg_replace('/[^A-Za-z0-9_-]/', '', $code) . '.php';
-        if (is_file($file)) {
-            return $this->messages[$code] = (array) include $file;
-        }
         $msgs = [];
         try {
+            // dau van tay cua du lieu dich: doi (them/sua/xoa ke ca import SQL truc tiep) thi cache tu lam moi
+            $fp = implode('|', (array) Repo::one(
+                'SELECT COUNT(*) AS n, COALESCE(MAX(t.id), 0) AS mt, COALESCE(MAX(COALESCE(t.updated_at, t.created_at)), 0) AS ut, COALESCE(MAX(COALESCE(k.updated_at, k.created_at)), 0) AS uk
+                   FROM sys001translations t JOIN sys001keys k ON k.id = t.key_id AND k.deleted_at IS NULL
+                   JOIN sys001languages l ON l.id = t.language_id WHERE l.code = ? AND t.deleted_at IS NULL', [$code]));
+            if (is_file($file)) {
+                $c = @include $file;
+                if (is_array($c) && ($c['fp'] ?? null) === $fp) {
+                    return $this->messages[$code] = (array) $c['m'];
+                }
+            }
             $rows = Repo::all(
                 'SELECT k.key_code, t.content FROM sys001translations t
                    JOIN sys001keys k ON k.id = t.key_id AND k.deleted_at IS NULL
@@ -107,7 +115,7 @@ final class Lang
             foreach ($rows as $r) {
                 $msgs[$r['key_code']] = $r['content'];
             }
-            @file_put_contents($file, '<?php return ' . var_export($msgs, true) . ';', LOCK_EX);
+            @file_put_contents($file, '<?php return ' . var_export(['fp' => $fp, 'm' => $msgs], true) . ';', LOCK_EX);
         } catch (\Throwable $e) {
         }
         return $this->messages[$code] = $msgs;

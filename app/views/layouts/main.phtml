@@ -35,6 +35,20 @@ $appName = di('config')['app_name'];
             <?php endforeach; ?>
           </div>
         </li>
+        <li class="nav-item dropdown" id="ntBell">
+          <?php $ntUid = (int) ($user['id'] ?? 0); $ntUnread = $ntUid ? \App\Core\Notify::unreadCount($ntUid) : 0; ?>
+          <a class="nav-link position-relative" data-bs-toggle="dropdown" href="#" title="<?= e(t('nt.inbox')) ?>"><i class="bi bi-bell"></i>
+            <span class="badge text-bg-danger position-absolute top-0 end-0 translate-middle-y rounded-pill" id="ntCount" style="font-size:.6rem;<?= $ntUnread ? '' : 'display:none' ?>"><?= $ntUnread > 99 ? '99+' : $ntUnread ?></span></a>
+          <div class="dropdown-menu dropdown-menu-end p-0" style="min-width:320px;max-width:92vw">
+            <div class="dropdown-header fw-bold"><?= e(t('nt.inbox')) ?></div>
+            <div id="ntList" class="list-group list-group-flush" style="max-height:340px;overflow:auto">
+              <?php foreach ($ntUid ? \App\Core\Notify::latest($ntUid, 6) : [] as $ntN): ?>
+                <a class="list-group-item list-group-item-action small <?= $ntN['read_at'] === null ? 'fw-bold' : '' ?>" href="<?= url('sys008/inbox/open/' . (int) $ntN['id']) ?>"><?= e(\App\Core\Notify::text($ntN)[0]) ?><div class="text-muted fw-normal"><?= e(fmt_datetime($ntN['created_at'])) ?></div></a>
+              <?php endforeach; ?>
+            </div>
+            <a class="dropdown-item text-center border-top py-2" href="<?= url('sys008/inbox') ?>"><?= e(t('nt.view_all')) ?></a>
+          </div>
+        </li>
         <li class="nav-item dropdown user-menu">
           <a href="#" class="nav-link dropdown-toggle" data-bs-toggle="dropdown"><i class="bi bi-person-circle"></i> <span class="d-none d-md-inline"><?= e($user['full_name'] ?? '') ?></span></a>
           <ul class="dropdown-menu dropdown-menu-end">
@@ -94,6 +108,15 @@ $appName = di('config')['app_name'];
 <script src="<?= asset('bootstrap/js/bootstrap.bundle.min.js') ?>"></script>
 <script src="<?= asset('adminlte/js/adminlte.min.js') ?>"></script>
 <script>
+(function(){ // lam moi chuong thong bao moi 60 giay
+  var cnt = document.getElementById('ntCount'), list = document.getElementById('ntList'); if (!cnt || !list) return;
+  function esc(s){var d=document.createElement('div');d.textContent=s;return d.innerHTML}
+  function tick(){ fetch('<?= url('sys008/inbox/summary') ?>', {credentials:'same-origin'}).then(function(r){return r.ok?r.json():null}).then(function(j){
+    if(!j) return; cnt.textContent = j.unread > 99 ? '99+' : j.unread; cnt.style.display = j.unread ? '' : 'none';
+    list.innerHTML = j.items.map(function(i){return '<a class="list-group-item list-group-item-action small '+(i.unread?'fw-bold':'')+'" href="'+esc(i.url)+'">'+esc(i.title)+'<div class="text-muted fw-normal">'+esc(i.time)+'</div></a>'}).join('');
+  }).catch(function(){}); }
+  setInterval(tick, 60000);
+})();
 document.querySelectorAll('form[data-confirm]').forEach(function (f) {
   f.addEventListener('submit', function (ev) { if (!confirm(f.getAttribute('data-confirm'))) { ev.preventDefault(); } });
 });

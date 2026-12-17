@@ -1,0 +1,15 @@
+<div class="card mb-3">
+  <div class="card-header"><a href="<?= url('sys009/rules') ?>" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i> <?= e(t('common.back')) ?></a>
+    <strong class="ms-2"><?= e($r['name']) ?></strong> <code><?= e(\App\Core\Numbering::preview($r, $r['node_id'] ? (int) $r['node_id'] : null)) ?></code>
+    <a class="btn btn-sm btn-outline-primary float-end" href="<?= url('sys009/issued?rule=' . (int) $r['id']) ?>"><i class="bi bi-journal-check"></i> <?= e(t('menu.numbering_issued')) ?></a></div>
+  <div class="card-body p-0 table-responsive"><table class="table table-sm table-striped mb-0">
+    <thead><tr><th><?= e(t('nr.period')) ?></th><th class="text-end"><?= e(t('nr.last_no')) ?></th><th class="text-end"><?= e(t('nr.next_no')) ?></th><th class="text-end"><?= e(t('nr.issued_count')) ?></th><th><?= e(t('field.time')) ?></th><?php if ($canEdit): ?><th><?= e(t('nr.set_next')) ?></th><?php endif; ?></tr></thead><tbody>
+    <?php foreach ($counters as $c): ?>
+      <tr><td><?= $c['period_key'] === '' ? '—' : e($c['period_key']) ?></td><td class="text-end"><?= (int) $c['last_no'] ?></td><td class="text-end"><?= (int) $c['last_no'] + (int) $r['step_no'] ?></td><td class="text-end"><?= (int) $c['issued'] ?></td><td><?= e(fmt_datetime($c['updated_at'])) ?></td>
+        <?php if ($canEdit): ?><td><form method="post" action="<?= url('sys009/rules/set-next') ?>" class="d-flex gap-1"><?= csrf_field() ?><input type="hidden" name="rule_id" value="<?= (int) $r['id'] ?>"><input type="hidden" name="period_key" value="<?= e($c['period_key']) ?>">
+          <input class="form-control form-control-sm" style="width:110px" name="next_no" inputmode="numeric" required><button class="btn btn-sm btn-outline-primary"><?= e(t('common.save')) ?></button></form></td><?php endif; ?></tr>
+    <?php endforeach; ?>
+    <?php if (!$counters): ?><tr><td colspan="6" class="text-center text-muted py-3"><?= e(t('nr.no_counter')) ?></td></tr><?php endif; ?>
+  </tbody></table></div>
+  <div class="card-footer small text-muted"><?= e(t('help.nr_counters')) ?></div>
+</div>

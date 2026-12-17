@@ -203,6 +203,11 @@ final class Workflow
             }
         }
         self::log($id, null, $status, $msg, $userId);
+        $nk = ['completed' => ['nt.wf_completed', 'success'], 'rejected' => ['nt.wf_rejected', 'danger'], 'failed' => ['nt.wf_failed', 'danger']][$status] ?? null;
+        if ($nk && !empty($inst['created_by'])) {
+            Notify::event([(int) $inst['created_by']], $nk[0], ['title' => $inst['title']],
+                ['category' => 'result', 'level' => $nk[1], 'link' => 'sys006/instances/view/' . $id, 'source' => 'sys006', 'ref_type' => 'sys006instances', 'ref_id' => $id]);
+        }
         $hook = (require APP_PATH . '/config/hooks.php')['wf:' . $inst['doc_type']] ?? null;
         if ($hook && is_callable($hook)) {
             try {
@@ -239,6 +244,8 @@ final class Workflow
                     'instance_id' => $iid, 'step_id' => $sid, 'kind' => 'task', 'assignee_type' => $type, 'assignee_id' => $aid,
                     'status' => 'pending', 'created_at' => Repo::now(),
                 ], false, false);
+                Notify::event(self::taskCandidates($probe, $inst), 'nt.task_assigned', ['title' => $inst['title'], 'step' => $step['name']],
+                    ['category' => 'task', 'level' => 'info', 'link' => 'sys006/tasks', 'source' => 'sys006', 'ref_type' => 'sys006instances', 'ref_id' => $iid]);
                 self::log($iid, $sid, 'task_created', $step['name'] . ' → ' . ($type === 'requester' ? t('wf.assignee.requester') : Approvers::label($type, $aid)));
                 break;
 

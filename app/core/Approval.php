@@ -125,6 +125,13 @@ final class Approval
         }
         Repo::exec("UPDATE sys007request_levels SET status = 'pending', required_count = ? WHERE id = ?", [$need, $levelRowId]);
         Repo::exec('UPDATE sys007requests SET current_level = ?, updated_at = ? WHERE id = ?', [$lv['level_no'], Repo::now(), $requestId]);
+        // thong bao cho nguoi duyet cua cap nay
+        $who = Approvers::candidates($lv['approver_type'], (int) $lv['approver_id'], $req['node_id'] ? (int) $req['node_id'] : null);
+        if (!(int) ($policy['allow_self_approve'] ?? 0)) {
+            $who = array_values(array_diff($who, [(int) $req['requester_id']]));
+        }
+        Notify::event($who, 'nt.approval_request', ['title' => $req['title'], 'level' => $lv['name'], 'amount' => Format::number($req['amount'])],
+            ['category' => 'approval', 'level' => 'warning', 'link' => 'sys007/requests/view/' . $requestId, 'source' => 'sys007', 'ref_type' => 'sys007requests', 'ref_id' => $requestId]);
     }
 
     // ------------------------------------------------------------------ xu ly
@@ -235,6 +242,12 @@ final class Approval
         }
         Repo::update('sys007requests', $requestId, $data, true, false);
         $req = Repo::find('sys007requests', $requestId);
+        // thong bao ket qua cho nguoi gui (yeu cau thuoc workflow: bo qua thong bao 'da duyet' vi quy trinh tiep tuc)
+        $nk = ['approved' => ['nt.req_approved', 'success'], 'rejected' => ['nt.req_rejected', 'danger'], 'revision' => ['nt.req_revision', 'warning']][$result] ?? null;
+        if ($nk && !($result === 'approved' && $req['workflow_task_id'])) {
+            Notify::event([(int) $req['requester_id']], $nk[0], ['title' => $req['title']],
+                ['category' => 'result', 'level' => $nk[1], 'link' => 'sys007/requests/view/' . $requestId, 'source' => 'sys007', 'ref_type' => 'sys007requests', 'ref_id' => $requestId]);
+        }
         // 1) hook cua module nghiep vu
         $hook = (require APP_PATH . '/config/hooks.php')[$req['doc_type']] ?? null;
         if ($hook && is_callable($hook)) {
