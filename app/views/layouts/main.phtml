@@ -69,19 +69,35 @@ $appName = di('config')['app_name'];
   <aside class="app-sidebar bg-body-secondary shadow" data-bs-theme="dark">
     <div class="sidebar-brand"><a href="<?= url('') ?>" class="brand-link"><span class="brand-text fw-light"><?= e($appName) ?></span></a></div>
     <div class="sidebar-wrapper">
+      <div class="px-3 pt-2"><input type="search" id="menuFilter" class="form-control form-control-sm" placeholder="<?= e(t('menu.search')) ?>" autocomplete="off"></div>
       <nav class="mt-2">
         <ul class="nav sidebar-menu flex-column" data-lte-toggle="treeview" role="menu" data-accordion="false">
           <li class="nav-item"><a href="<?= url('') ?>" class="nav-link <?= $curCtl === 'home' ? 'active' : '' ?>"><i class="nav-icon bi bi-speedometer2"></i><p><?= e(t('menu.dashboard')) ?></p></a></li>
-          <?php foreach (di('menu') as $modName => $mod):
+          <?php
+          $groupDefs = require APP_PATH . '/config/groups.php';
+          $tree = [];   // nhom => [module => items da loc quyen]
+          foreach (di('menu') as $modName => $mod) {
               $items = array_filter($mod['items'], fn($i) => can($modName . '.' . $i['func'] . '.view'));
-              if (!$items) { continue; }
-              $open = $curMod === $modName; ?>
-            <li class="nav-item <?= $open ? 'menu-open' : '' ?>">
-              <a href="#" class="nav-link <?= $open ? 'active' : '' ?>"><i class="nav-icon bi <?= e($mod['icon']) ?>"></i><p><?= e(t($mod['label'])) ?> <i class="nav-arrow bi bi-chevron-right"></i></p></a>
+              if ($items) {
+                  $tree[$mod['group'] ?? (preg_match('/^[a-z]+/i', $modName, $gm) ? strtolower($gm[0]) : 'other')][$modName] = [$mod, $items];
+              }
+          }
+          foreach ($tree as $gKey => $mods):
+              $gDef = $groupDefs[$gKey] ?? ['icon' => 'bi-folder', 'label' => null];
+              $gOpen = isset($mods[$curMod]); ?>
+            <li class="nav-item <?= $gOpen ? 'menu-open' : '' ?>">
+              <a href="#" class="nav-link <?= $gOpen ? 'active' : '' ?>"><i class="nav-icon bi <?= e($gDef['icon']) ?>"></i><p><?= e($gDef['label'] ? t($gDef['label']) : strtoupper($gKey)) ?> <i class="nav-arrow bi bi-chevron-right"></i></p></a>
               <ul class="nav nav-treeview">
-                <?php foreach ($items as $i): $act = $open && strtolower(explode('/', $i['url'])[1]) === $curCtl; ?>
-                  <li class="nav-item"><a href="<?= url($i['url']) ?>" class="nav-link <?= $act ? 'active' : '' ?>"><i class="nav-icon bi <?= e($i['icon'] ?? 'bi-circle') ?>"></i><p><?= e(t($i['label'])) ?></p></a></li>
-                <?php endforeach; ?>
+              <?php foreach ($mods as $modName => [$mod, $items]): $open = $curMod === $modName; ?>
+                <li class="nav-item <?= $open ? 'menu-open' : '' ?>">
+                  <a href="#" class="nav-link <?= $open ? 'active' : '' ?>"><i class="nav-icon bi <?= e($mod['icon']) ?>"></i><p><?= e(t($mod['label'])) ?> <i class="nav-arrow bi bi-chevron-right"></i></p></a>
+                  <ul class="nav nav-treeview">
+                    <?php foreach ($items as $i): $act = $open && strtolower(explode('/', $i['url'])[1]) === $curCtl; ?>
+                      <li class="nav-item"><a href="<?= url($i['url']) ?>" class="nav-link <?= $act ? 'active' : '' ?>"><i class="nav-icon bi <?= e($i['icon'] ?? 'bi-circle') ?>"></i><p><?= e(t($i['label'])) ?></p></a></li>
+                    <?php endforeach; ?>
+                  </ul>
+                </li>
+              <?php endforeach; ?>
               </ul>
             </li>
           <?php endforeach; ?>
@@ -108,6 +124,27 @@ $appName = di('config')['app_name'];
 <script src="<?= asset('bootstrap/js/bootstrap.bundle.min.js') ?>"></script>
 <script src="<?= asset('adminlte/js/adminlte.min.js') ?>"></script>
 <script>
+(function(){ // loc menu ben trai: go chu de chi hien muc khop, tu mo nhom/module chua muc do
+  var inp = document.getElementById('menuFilter'); if (!inp) return;
+  var root = document.querySelector('.sidebar-menu');
+  inp.addEventListener('input', function(){
+    var q = inp.value.trim().toLowerCase();
+    root.querySelectorAll('li.nav-item').forEach(function(li){ li.style.display = ''; if (li.dataset.fo) { li.classList.remove('menu-open'); delete li.dataset.fo; } });
+    if (!q) return;
+    var leaves = root.querySelectorAll('ul.nav-treeview ul.nav-treeview > li.nav-item');
+    leaves.forEach(function(li){ if (li.textContent.toLowerCase().indexOf(q) < 0) li.style.display = 'none'; });
+    root.querySelectorAll('ul.nav-treeview ul.nav-treeview').forEach(function(ul){
+      var mod = ul.parentElement, vis = ul.querySelectorAll(':scope > li:not([style*="none"])').length;
+      var modMatch = mod.querySelector(':scope > a').textContent.toLowerCase().indexOf(q) >= 0;
+      if (modMatch) { ul.querySelectorAll(':scope > li').forEach(function(li){ li.style.display = ''; }); vis = 1; }
+      mod.style.display = vis ? '' : 'none'; if (vis && !mod.classList.contains('menu-open')) { mod.classList.add('menu-open'); mod.dataset.fo = 1; }
+    });
+    root.querySelectorAll(':scope > li.nav-item').forEach(function(g){
+      var any = g.querySelectorAll(':scope > ul > li:not([style*="none"])').length;
+      if (g.querySelector(':scope > ul')) { g.style.display = any ? '' : 'none'; if (any && !g.classList.contains('menu-open')) { g.classList.add('menu-open'); g.dataset.fo = 1; } }
+    });
+  });
+})();
 (function(){ // lam moi chuong thong bao moi 60 giay
   var cnt = document.getElementById('ntCount'), list = document.getElementById('ntList'); if (!cnt || !list) return;
   function esc(s){var d=document.createElement('div');d.textContent=s;return d.innerHTML}
