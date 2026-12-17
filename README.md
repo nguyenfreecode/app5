@@ -6,6 +6,8 @@ App5 là nền tảng quản lý doanh nghiệp được xây dựng theo kiến
 
 App5 hướng đến khả năng triển khai linh hoạt, hoạt động hoàn toàn trong mạng nội bộ, hỗ trợ nhiều công ty, chi nhánh, bộ phận và nhóm, đồng thời cho phép mở rộng thành hệ thống ERP theo nhu cầu thực tế của doanh nghiệp.
 
+**Công nghệ:** PHP 8.5 · Phalcon 5.23 · MariaDB 10.11 · AdminLTE 4.10.5 · Apache
+
 ---
 
 ## 1. Bài toán cần giải quyết
@@ -33,6 +35,7 @@ App5 cung cấp một nền tảng quản lý tập trung, giúp doanh nghiệp:
 - Kiểm soát quyền truy cập theo chức năng và phạm vi tổ chức.
 - Theo dõi nhật ký thao tác và lịch sử thay đổi dữ liệu.
 - Xây dựng và quản lý quy trình công việc, phê duyệt.
+- Quản lý thông báo và tự động đánh số chứng từ.
 - Phát triển thêm các module nghiệp vụ mà không phải xây dựng lại nền tảng.
 - Chủ động quản lý dữ liệu và hệ thống trong mạng nội bộ, không bắt buộc kết nối Internet.
 
@@ -59,6 +62,8 @@ App5 hướng đến:
 - Phân quyền theo phạm vi tổ chức.
 - Quản lý quy trình công việc (Workflow).
 - Quản lý phê duyệt (Approval).
+- Quản lý thông báo (Notification).
+- Tự động đánh số chứng từ (Numbering).
 - Nhật ký thao tác (Operation Log).
 - Nhật ký thay đổi dữ liệu (Data Change Log).
 - Xóa mềm (Soft Delete) và khôi phục dữ liệu.
@@ -79,6 +84,7 @@ Doanh nghiệp triển khai App5 nên xác định trước:
 - Quyền truy cập tương ứng với từng vị trí công việc.
 - Các loại chứng từ và quy trình nghiệp vụ cần quản lý.
 - Các cấp phê duyệt và điều kiện phê duyệt.
+- Quy tắc đánh số chứng từ theo từng loại nghiệp vụ.
 
 ### 5.2. Yêu cầu hạ tầng
 
@@ -126,8 +132,6 @@ Apache cần bật `mod_rewrite` và cấu hình `AllowOverride All`.
 - Thư mục `storage/` phải có quyền đọc và ghi.
 - Nên sao lưu cơ sở dữ liệu định kỳ.
 
----
-
 ## 6. Công nghệ sử dụng
 
 - Backend: Phalcon PHP 5.23
@@ -151,9 +155,7 @@ Dữ liệu nghiệp vụ được tổ chức theo cấu trúc:
 
 Mỗi dữ liệu nghiệp vụ được gắn với phạm vi tổ chức tương ứng để kiểm soát truy cập.
 
-Các module cấp hệ thống được sử dụng chung trên toàn nền tảng.
-
----
+Các module cấp hệ thống được sử dụng chung trên toàn nền tảng. Các module nghiệp vụ có thể sử dụng lại những chức năng nền tảng như phân quyền, Workflow, Approval, Notification và Numbering.
 
 ## 8. Cài đặt trên XAMPP (Windows)
 
@@ -218,17 +220,18 @@ http://localhost/app5
 - Thay đổi mật khẩu mặc định của các tài khoản mẫu.
 - Trên Linux, cấu hình DocumentRoot trỏ vào `app5/public`; khi đó `base_uri` tự nhận là `/`.
 
-### Nâng cấp từ phiên bản 5 module
+### Nâng cấp CSDL từ phiên bản 5 module
 
-Nếu đang sử dụng cơ sở dữ liệu của phiên bản 5 module, thực hiện nâng cấp bằng cách import:
+Nếu đang sử dụng cơ sở dữ liệu của phiên bản 5 module, thực hiện import lần lượt:
 
 ```text
 database/upgrade_sys006_sys007.sql
+database/upgrade_sys008_sys009.sql
 ```
 
-File nâng cấp được thiết kế để có thể chạy lại an toàn. Phần dữ liệu mẫu ở cuối file là tùy chọn.
+Các file nâng cấp được thiết kế để có thể chạy lại an toàn. Phần dữ liệu mẫu ở cuối file là tùy chọn.
 
----
+Từ điển ngôn ngữ tự làm mới sau khi import, không cần xóa `storage/cache`.
 
 ## 9. Tài khoản mẫu
 
@@ -245,8 +248,6 @@ File nâng cấp được thiết kế để có thể chạy lại an toàn. Ph
 Có thể đăng nhập bằng tên đăng nhập, email hoặc mã nhân viên.
 
 **Cảnh báo:** Các tài khoản trên chỉ phục vụ mục đích thử nghiệm. Phải thay đổi mật khẩu trước khi đưa vào sử dụng thực tế.
-
----
 
 ## 10. Cấu trúc mã nguồn
 
@@ -270,6 +271,10 @@ app/
     Mailer              Gửi email
     BaseController      Xác thực, CSRF, kiểm tra quyền
     CrudController      CRUD dùng chung
+    Workflow            Xử lý quy trình
+    Approval            Xử lý phê duyệt
+    Notify              Xử lý thông báo
+    Numbering           Đánh số chứng từ
 
   modules/
     sys001/
@@ -279,6 +284,8 @@ app/
     sys005/
     sys006/
     sys007/
+    sys008/
+    sys009/
 
   views/
     layouts/            Giao diện AdminLTE
@@ -289,6 +296,7 @@ database/
   schema.sql
   seed.sql
   upgrade_sys006_sys007.sql
+  upgrade_sys008_sys009.sql
 
 public/
   index.php
@@ -300,11 +308,9 @@ storage/
   logs/
 ```
 
----
-
 ## 11. Các module hệ thống
 
-App5 hiện có 7 module hệ thống cốt lõi, cung cấp nền tảng để phát triển các module nghiệp vụ khác.
+App5 hiện có 9 module hệ thống cốt lõi, cung cấp nền tảng để phát triển các module nghiệp vụ khác.
 
 | Module | Bảng dữ liệu | Nội dung chính |
 |---|---|---|
@@ -315,8 +321,8 @@ App5 hiện có 7 module hệ thống cốt lõi, cung cấp nền tảng để 
 | **SYS005 – Nhật ký** | `sys005operation_logs`, `sys005data_logs` | Operation Log và Data Change Log; lưu dữ liệu trước/sau dạng JSON, tìm kiếm, lọc, xuất CSV; trigger MariaDB hỗ trợ chặn UPDATE/DELETE. |
 | **SYS006 – Quy trình** | `sys006workflows`, `sys006steps`, `sys006transitions`, `sys006instances`, `sys006tasks`, `sys006arrivals`, `sys006history` | Thiết kế quy trình theo loại chứng từ và phạm vi đơn vị; hỗ trợ Bắt đầu, Công việc, Phê duyệt, Rẽ nhánh điều kiện, Tách song song, Hợp nhất và Kết thúc; chuyển tiếp có điều kiện và nhánh mặc định; giao người xử lý theo người gửi/người dùng/vai trò/đơn vị; kiểm tra thiết kế trước khi kích hoạt; sao chép phiên bản; theo dõi lượt chạy, lịch sử và danh sách Công việc của tôi. |
 | **SYS007 – Phê duyệt** | `sys007policies`, `sys007policy_levels`, `sys007requests`, `sys007request_levels`, `sys007history` | Chính sách theo loại chứng từ; nhiều cấp phê duyệt tuần tự; ngưỡng số tiền; người duyệt theo người dùng/vai trò/đơn vị; chế độ một người hoặc tất cả; gửi yêu cầu, Duyệt/Từ chối/Yêu cầu chỉnh sửa và gửi lại theo vòng mới, hủy yêu cầu; chặn tự duyệt; hộp thư Chờ tôi duyệt và lịch sử đầy đủ. |
-
----
+| **SYS008 – Thông báo** | `sys008notifications`, `sys008recipients` | Chuông thông báo và hộp thư; theo dõi chưa đọc/đã đọc, lọc, ẩn; gửi thủ công tới người dùng/vai trò/đơn vị (bao gồm đơn vị con)/toàn hệ thống với kiểm soát phạm vi; theo dõi tỷ lệ đã đọc; thu hồi (xóa mềm) và khôi phục; tự phát sinh thông báo đa ngôn ngữ khi có công việc được giao, yêu cầu cần duyệt, kết quả duyệt hoặc kết thúc quy trình. |
+| **SYS009 – Đánh số** | `sys009rules`, `sys009counters`, `sys009issued` | Quản lý quy tắc sinh mã với tiền tố, hậu tố, mã đơn vị `{NODE}`, định dạng ngày `YYYY/YY/MM/DD`, ký tự ngăn cách, độ dài số, số bắt đầu và bước tăng; đặt lại theo năm/tháng/ngày; phạm vi công ty/đơn vị (quy tắc tại đơn vị sâu nhất được ưu tiên); cấp số nguyên tử, duy nhất theo từng quy tắc; xem bộ đếm, đặt số kế tiếp, xem lịch sử mã đã cấp và cấp số thủ công. |
 
 ## 12. Tích hợp Workflow và Approval vào module nghiệp vụ
 
@@ -386,9 +392,82 @@ Hệ thống cung cấp dữ liệu minh họa:
 
 Có thể tạo yêu cầu thử nghiệm tại menu **Phê duyệt → Yêu cầu phê duyệt**.
 
----
+## 13. Tích hợp Notification và Numbering vào module nghiệp vụ
 
-## 13. Quy ước phát triển module nghiệp vụ mới
+### 13.1. Gửi thông báo đến người dùng
+
+```php
+\App\Core\Notify::toUsers(
+    [3, 5],
+    [
+        'title'    => 'Đơn hàng mới',
+        'body'     => '...',
+        'category' => 'business',
+        'level'    => 'info',
+        'link'     => 'bsn001/orders/view/9'
+    ]
+);
+```
+
+### 13.2. Gửi thông báo theo đối tượng nhận
+
+```php
+\App\Core\Notify::toAudience('role', $roleId, [...]);
+```
+
+Các loại đối tượng nhận:
+
+- `user`: Người dùng.
+- `role`: Vai trò.
+- `node`: Đơn vị và các đơn vị con.
+- `all`: Toàn hệ thống.
+
+### 13.3. Tạo thông báo sự kiện đa ngôn ngữ
+
+```php
+\App\Core\Notify::event(
+    $userIds,
+    'nt.task_assigned',
+    [
+        'title' => '..',
+        'step'  => '..'
+    ]
+);
+```
+
+Nội dung sử dụng khóa dịch `<key>.title` và `<key>.body`, hiển thị theo ngôn ngữ của người nhận.
+
+Notification được thiết kế để không ném lỗi làm ảnh hưởng đến nghiệp vụ gọi nó.
+
+**Lưu ý:** Đường dẫn trong thông báo chỉ được sử dụng cho liên kết nội bộ.
+
+### 13.4. Tự động đánh số chứng từ
+
+Gọi Numbering trong cùng giao dịch tạo chứng từ:
+
+```php
+$code = \App\Core\Numbering::next(
+    'bsn001.orders',
+    $nodeId,
+    ['doc_id' => $id]
+);
+```
+
+Ví dụ mã được sinh:
+
+```text
+PO-202612-00001
+```
+
+Nếu giao dịch bị rollback thì số được trả lại, tránh thủng số.
+
+Các lưu ý đối với quy tắc đánh số:
+
+- Chu kỳ đặt lại phải có đủ thành phần ngày trong định dạng ngày. Ví dụ đặt lại theo tháng cần có `YYYYMM`.
+- Hệ thống từ chối cấu hình định dạng ngày không phù hợp nếu có nguy cơ sinh mã trùng.
+- Sau khi đã cấp số, không thay đổi được số bắt đầu, bước tăng hoặc chu kỳ đặt lại.
+
+## 14. Quy ước phát triển module nghiệp vụ mới
 
 Ví dụ: Phát triển module `bsn001`.
 
@@ -452,9 +531,18 @@ Repo::softDelete();
 
 Các thao tác này được tích hợp cơ chế xóa mềm, Audit và Data Change Log.
 
----
+### Bước 7. Sử dụng các dịch vụ hệ thống
 
-## 14. Các cơ chế bảo mật
+Module nghiệp vụ có thể sử dụng lại:
+
+- `Workflow`: Khởi chạy và theo dõi quy trình.
+- `Approval`: Gửi và kiểm tra yêu cầu phê duyệt.
+- `Notify`: Gửi thông báo.
+- `Numbering`: Sinh mã chứng từ tự động.
+
+Nhờ đó, các module nghiệp vụ không cần tự xây dựng lại những chức năng nền tảng này.
+
+## 15. Các cơ chế bảo mật
 
 Các cơ chế bảo mật đã được triển khai:
 
@@ -491,17 +579,15 @@ app/config/config.php
 
 **Lưu ý:** Các cơ chế trên là những chức năng bảo mật đã được triển khai, không thay thế việc kiểm thử bảo mật tổng thể trước khi đưa hệ thống vào vận hành thực tế.
 
----
+## 16. Trạng thái dự án
 
-## 15. Trạng thái dự án
+**Đang trong giai đoạn phát triển.**
 
-**Đang trong giai đoạn phát triển**
-
-App5 hiện đã xây dựng 7 module hệ thống cốt lõi, bao gồm xác thực, quản lý tổ chức, người dùng, phân quyền, nhật ký, Workflow và Approval.
+App5 hiện đã xây dựng 9 module hệ thống nền tảng, bao gồm ngôn ngữ, cây tổ chức, người dùng, phân quyền, nhật ký, Workflow, Approval, Notification và Numbering.
 
 Giai đoạn tiếp theo tập trung vào phát triển các module nghiệp vụ và hoàn thiện nền tảng để có thể triển khai trong môi trường doanh nghiệp thực tế.
 
-## 16. Lộ trình phát triển
+## 17. Lộ trình phát triển
 
 - [x] Xây dựng kiến trúc hệ thống cốt lõi.
 - [x] Xác thực và quản lý người dùng.
@@ -511,12 +597,14 @@ Giai đoạn tiếp theo tập trung vào phát triển các module nghiệp v�
 - [x] Quản lý nhật ký thao tác và lịch sử thay đổi dữ liệu.
 - [x] Quản lý quy trình công việc (Workflow).
 - [x] Quản lý phê duyệt (Approval).
+- [x] Quản lý thông báo (Notification).
+- [x] Tự động đánh số chứng từ (Numbering).
 - [ ] Phát triển các module nghiệp vụ dùng chung.
 - [ ] Phát triển các module nghiệp vụ ERP.
 - [ ] Hoàn thiện tài liệu và dữ liệu mẫu.
 - [ ] Kiểm thử và tối ưu triển khai thực tế.
 
-## 17. Đóng góp cho dự án
+## 18. Đóng góp cho dự án
 
 App5 hoan nghênh sự tham gia của cộng đồng lập trình viên và doanh nghiệp.
 
@@ -531,13 +619,13 @@ Bạn có thể đóng góp thông qua:
 
 Vui lòng đọc `CONTRIBUTING.md` trước khi gửi Pull Request.
 
-## 18. Giấy phép
+## 19. Giấy phép
 
 App5 được phát hành theo giấy phép **Apache License 2.0**.
 
 Vui lòng xem tệp [LICENSE](LICENSE) để biết thêm chi tiết.
 
-## 19. Cộng đồng
+## 20. Cộng đồng
 
 App5 được phát triển với định hướng trở thành nền tảng ứng dụng quản lý nội bộ doanh nghiệp mã nguồn mở dành cho cộng đồng Việt Nam.
 
