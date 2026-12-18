@@ -1,0 +1,55 @@
+<script src="<?= asset('mon.js') ?>"></script>
+<div class="d-flex justify-content-between align-items-center mb-2">
+  <div class="small text-muted"><span id="liveDot" class="badge text-bg-secondary">●</span> <span id="liveTxt"><?= e(t('mon.connecting')) ?></span> · PHP <?= e($ver['php']) ?> · Phalcon <?= e($ver['phalcon']) ?> · <?= e($ver['os']) ?> · DB <?= e($ver['db']) ?></div>
+  <div class="form-check form-switch mb-0"><input class="form-check-input" type="checkbox" id="liveSw" checked><label class="form-check-label small" for="liveSw"><?= e(t('mon.realtime')) ?> (<?= (int) $refresh ?>s)</label></div>
+</div>
+<div id="openBox"></div>
+<div class="row g-2 mb-2" id="cards"></div>
+<div class="row g-2">
+  <div class="col-lg-6"><div class="card"><div class="card-header py-2"><?= e(t('mon.chart.cpu_mem')) ?> <small class="text-muted">(<span style="color:#0d6efd">CPU</span> / <span style="color:#fd7e14">RAM</span> %)</small></div><div class="card-body p-2"><div id="chResource"></div></div></div></div>
+  <div class="col-lg-6"><div class="card"><div class="card-header py-2"><?= e(t('mon.chart.db_resp')) ?> <small class="text-muted">(<span style="color:#198754">DB ms</span> / <span style="color:#6f42c1"><?= e(t('mon.avg_resp')) ?> ms</span>)</small></div><div class="card-body p-2"><div id="chLatency"></div></div></div></div>
+</div>
+<div class="card mt-2"><div class="card-header py-2"><?= e(t('mon.checks')) ?></div><div class="card-body p-0 table-responsive"><table class="table table-sm mb-0"><tbody id="chkRows"></tbody></table></div></div>
+<script>
+(function(){
+  var refresh = <?= (int) $refresh ?> * 1000, timer = null, L = {unit_ok:'OK'};
+  var hist = {cpu:[], mem:[], db:[], resp:[]};
+  <?php foreach ($series as $r): ?>hist.cpu.push(<?= json_encode($r['cpu_pct'] !== null ? (float) $r['cpu_pct'] : null) ?>);hist.mem.push(<?= json_encode($r['mem_total'] ? round(100 * $r['mem_used'] / $r['mem_total'], 1) : null) ?>);hist.db.push(<?= json_encode($r['db_ms'] !== null ? (float) $r['db_ms'] : null) ?>);hist.resp.push(<?= json_encode($r['avg_ms'] !== null ? (float) $r['avg_ms'] : null) ?>);
+  <?php endforeach; ?>
+  var T = <?= json_encode(['cpu' => t('mon.chk.cpu_load'), 'mem' => t('mon.chk.mem_used'), 'disk' => t('mon.chk.disk_used'), 'db' => t('mon.chk.db_latency'), 'conn' => t('mon.chk.db_connections'), 'req' => t('mon.req_min'),
+     'resp' => t('mon.avg_resp'), 'err' => t('mon.errors'), 'free' => t('mon.free'), 'open' => t('mon.open_incidents'), 'na' => t('mon.na'), 'ok' => t('mon.live_ok'), 'fail' => t('mon.live_fail'), 'cronlate' => t('mon.cron_late'),
+     'lv' => ['ok' => t('mon.lv.ok'), 'warning' => t('mon.lv.warning'), 'critical' => t('mon.lv.critical'), 'unknown' => t('mon.lv.unknown')], 'cmem' => t('mon.php_mem')], JSON_UNESCAPED_UNICODE) ?>;
+  var col = {ok:'success', warning:'warning', critical:'danger', unknown:'secondary'};
+  function esc(s){return String(s===null||s===undefined?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+  function card(title, val, sub, bar){return '<div class="col-6 col-md-4 col-xl-2"><div class="border rounded p-2 bg-body h-100"><small class="text-muted">'+esc(title)+'</small><div class="fs-5 fw-semibold">'+val+'</div>'+(bar||'')+'<small class="text-muted">'+(sub||'')+'</small></div></div>';}
+  function th(checks){var m={};checks.forEach(function(c){m[c.code]=c});return m;}
+  function render(d){
+    var s=d.snap, c=th(d.checks), memPct = s.mem_total? 100*s.mem_used/s.mem_total : null, diskPct = s.disk_total? 100*(s.disk_total-s.disk_free)/s.disk_total : null, conn = s.db.max? 100*s.db.threads/s.db.max : null;
+    function w(k,f){return c[k]?+c[k][f]:0}
+    var h='';
+    h+=card(T.cpu, s.cpu===null?T.na:s.cpu.toFixed(1)+'%', s.load1!==null?'load '+s.load1:'', monBar(s.cpu,w('cpu_load','warn_value'),w('cpu_load','crit_value')));
+    h+=card(T.mem, memPct===null?T.na:memPct.toFixed(1)+'%', monBytes(s.mem_used)+' / '+monBytes(s.mem_total), monBar(memPct,w('mem_used','warn_value'),w('mem_used','crit_value')));
+    h+=card(T.disk, diskPct===null?T.na:diskPct.toFixed(1)+'%', T.free+' '+monBytes(s.disk_free)+' / '+monBytes(s.disk_total), monBar(diskPct,w('disk_used','warn_value'),w('disk_used','crit_value')));
+    h+=card(T.db, s.db.ok? s.db.ms.toFixed(1)+' ms':'DOWN', s.db.ok? 'DB '+monBytes(s.db.size):esc(s.db.error), '');
+    h+=card(T.conn, conn===null?T.na:s.db.threads+' / '+s.db.max, '', monBar(conn,w('db_connections','warn_value'),w('db_connections','crit_value')));
+    h+=card(T.resp, s.avg_ms===null?'—':s.avg_ms+' ms', T.req+': '+s.req+' · '+T.err+': '+s.err+' · '+T.cmem+' '+monBytes(s.php_mem), '');
+    document.getElementById('cards').innerHTML=h;
+    var rows='';
+    d.checks.forEach(function(k){ rows+='<tr><td style="width:30%">'+esc(k.title)+'</td><td style="width:110px"><span class="badge text-bg-'+col[k.enabled==1?k.last_level:'unknown']+'">'+esc(T.lv[k.enabled==1?k.last_level:'unknown'])+'</span></td><td class="small text-muted">'+esc(k.enabled==1?k.last_message:'')+'</td></tr>'; });
+    document.getElementById('chkRows').innerHTML=rows;
+    var ob='';
+    if(d.open.length){ ob='<div class="alert alert-danger py-2"><strong>'+esc(T.open)+':</strong> '; ob+=d.open.map(function(o){return '<a class="alert-link" href="<?= url('sys015/incidents') ?>">'+esc(o.title)+'</a> <small>('+esc(o.message)+')</small>'}).join(' · ')+'</div>'; }
+    document.getElementById('openBox').innerHTML=ob;
+    [['cpu',s.cpu],['mem',memPct],['db',s.db.ok?s.db.ms:null],['resp',s.avg_ms]].forEach(function(p){hist[p[0]].push(p[1]===undefined?null:p[1]); if(hist[p[0]].length>60)hist[p[0]].shift();});
+    monChart(document.getElementById('chResource'),[{data:hist.cpu,color:'#0d6efd'},{data:hist.mem,color:'#fd7e14'}],{max:100,h:120});
+    monChart(document.getElementById('chLatency'),[{data:hist.db,color:'#198754'},{data:hist.resp,color:'#6f42c1'}],{h:120});
+    var late = d.tick && (d.now-d.tick)>300;
+    document.getElementById('liveTxt').textContent=T.ok+' '+s.at+(late?' · '+T.cronlate:'');
+    document.getElementById('liveDot').className='badge text-bg-'+(late?'warning':'success');
+  }
+  function poll(){fetch('<?= url('sys015/dashboard/live') ?>',{credentials:'same-origin',headers:{'Accept':'application/json'}}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(render).catch(function(){document.getElementById('liveTxt').textContent=T.fail;document.getElementById('liveDot').className='badge text-bg-danger';});}
+  function start(){poll();timer=setInterval(poll,refresh);}
+  document.getElementById('liveSw').addEventListener('change',function(){if(this.checked){start()}else{clearInterval(timer);document.getElementById('liveDot').className='badge text-bg-secondary';}});
+  start();
+})();
+</script>

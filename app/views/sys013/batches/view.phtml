@@ -1,0 +1,11 @@
+<?php $cls = ['queued' => 'warning', 'sending' => 'primary', 'sent' => 'success', 'failed' => 'danger', 'cancelled' => 'secondary']; ?>
+<div class="card mb-3"><div class="card-body"><dl class="row mb-0">
+  <dt class="col-sm-2"><?= e(t('ml.template')) ?></dt><dd class="col-sm-10"><code><?= e($b['tpl_code']) ?></code></dd>
+  <dt class="col-sm-2"><?= e(t('ml.audience')) ?></dt><dd class="col-sm-10"><?= e($b['audience']) ?> (<?= (int) $b['total_count'] ?>)</dd>
+  <?php if ($b['scheduled_at']): ?><dt class="col-sm-2"><?= e(t('ml.scheduled_at')) ?></dt><dd class="col-sm-10"><?= e(fmt_datetime($b['scheduled_at'])) ?></dd><?php endif; ?>
+  <dt class="col-sm-2"><?= e(t('field.status')) ?></dt><dd class="col-sm-10"><?= e(t('ml.bt.' . $b['status'])) ?> — <?php foreach ($cls as $s => $c): if (!empty($st[$s])): ?><span class="badge text-bg-<?= $c ?>"><?= e(t('ml.st.' . $s)) ?>: <?= (int) $st[$s] ?></span> <?php endif; endforeach; ?></dd>
+</dl><?php if ($canEdit && $b['status'] === 'queued'): ?><form method="post" action="<?= url('sys013/batches/run') ?>" class="mt-3"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $b['id'] ?>"><button class="btn btn-sm btn-success"><i class="bi bi-send-check"></i> <?= e(t('ml.process_queue')) ?></button></form><?php endif; ?></div></div>
+<div class="card"><div class="card-body p-0 table-responsive"><table class="table table-sm table-striped mb-0"><thead><tr><th>#</th><th><?= e(t('ml.to')) ?></th><th><?= e(t('field.status')) ?></th><th><?= e(t('ml.attempts')) ?></th><th><?= e(t('ml.error')) ?></th><th></th></tr></thead><tbody>
+<?php foreach ($pg['rows'] as $r): ?><tr><td><?= (int) $r['id'] ?></td><td><?= e($r['to_email']) ?></td><td><span class="badge text-bg-<?= $cls[$r['status']] ?>"><?= e(t('ml.st.' . $r['status'])) ?></span></td><td><?= (int) $r['attempts'] ?>/<?= (int) $r['max_attempts'] ?></td><td class="small text-danger"><?= e($r['last_error']) ?></td><td><a class="btn btn-sm btn-outline-info" href="<?= url('sys013/messages/view/' . (int) $r['id']) ?>"><i class="bi bi-eye"></i></a></td></tr><?php endforeach; ?></tbody></table></div>
+<div class="card-footer"><?php $this->partial('partials/pager', ['pg' => $pg]); ?></div></div>
+<a class="btn btn-outline-secondary mt-3" href="<?= url('sys013/batches') ?>"><?= e(t('common.back')) ?></a>

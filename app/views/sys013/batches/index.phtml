@@ -1,0 +1,17 @@
+<div class="card">
+  <div class="card-header"><form class="row g-2 align-items-center" method="get">
+    <div class="col-auto"><input type="search" name="q" value="<?= e($q) ?>" class="form-control form-control-sm" placeholder="<?= e(t('common.search')) ?>"></div>
+    <div class="col-auto"><button class="btn btn-sm btn-outline-primary"><i class="bi bi-search"></i> <?= e(t('common.search')) ?></button></div>
+    <div class="col text-end"><?php if ($canAdd): ?><a href="<?= url('sys013/batches/create') ?>" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg"></i> <?= e(t('ml.new_batch')) ?></a><?php endif; ?></div>
+  </form></div>
+  <div class="card-body p-0 table-responsive"><table class="table table-sm table-hover table-striped mb-0">
+    <thead><tr><th><?= e(t('field.time')) ?></th><th><?= e(t('field.name')) ?></th><th><?= e(t('ml.template')) ?></th><th><?= e(t('ml.audience')) ?></th><th><?= e(t('ml.total')) ?></th><th><?= e(t('ml.progress')) ?></th><th><?= e(t('field.status')) ?></th><th></th></tr></thead><tbody>
+    <?php foreach ($pg['rows'] as $r): ?><tr><td class="text-nowrap"><?= e(fmt_datetime($r['created_at'])) ?></td><td><?= e($r['name']) ?></td><td><code><?= e($r['tpl_code']) ?></code></td><td><small><?= e($r['audience']) ?></small></td><td><?= (int) $r['total_count'] ?></td>
+      <td><small class="text-success"><?= (int) $r['sent_n'] ?> ✓</small> <small class="text-danger"><?= (int) $r['failed_n'] ?> ✗</small> <small class="text-warning"><?= (int) $r['queued_n'] ?> …</small></td>
+      <td><span class="badge text-bg-<?= ['queued' => 'warning', 'completed' => 'success', 'cancelled' => 'secondary'][$r['status']] ?>"><?= e(t('ml.bt.' . $r['status'])) ?></span></td>
+      <td class="text-end text-nowrap"><a class="btn btn-sm btn-outline-info" href="<?= url('sys013/batches/view/' . (int) $r['id']) ?>"><i class="bi bi-eye"></i></a>
+        <?php if ($canEdit && $r['status'] === 'queued'): ?><form method="post" action="<?= url('sys013/batches/cancel') ?>" class="d-inline" data-confirm="<?= e(t('ml.confirm_cancel')) ?>"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $r['id'] ?>"><button class="btn btn-sm btn-outline-danger"><i class="bi bi-x-circle"></i></button></form><?php endif; ?></td></tr><?php endforeach; ?>
+    <?php if (!$pg['rows']): ?><tr><td colspan="8" class="text-center text-muted py-4"><?= e(t('common.no_data')) ?></td></tr><?php endif; ?>
+  </tbody></table></div>
+  <div class="card-footer"><?php $this->partial('partials/pager', ['pg' => $pg]); ?></div>
+</div>

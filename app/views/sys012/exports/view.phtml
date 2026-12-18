@@ -1,0 +1,11 @@
+<div class="card" style="max-width:760px"><div class="card-header d-flex gap-2 align-items-center">
+  <a href="<?= url('sys012/exports') ?>" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i> <?= e(t('common.back')) ?></a><strong><?= e($e ? $e->label() : $j['entity']) ?></strong> <span class="badge text-bg-light"><?= strtoupper(e($j['format'])) ?></span>
+  <span class="ms-auto d-flex gap-1"><?php if ($res): ?><a class="btn btn-sm btn-primary" href="<?= url('sys010/download/get/' . (int) $res['id']) ?>"><i class="bi bi-download"></i> <?= e(t('fl.download')) ?></a><?php endif; ?>
+  <?php if (can('sys012.exports.delete')): ?><form method="post" action="<?= url('sys012/exports/delete') ?>" data-confirm="<?= e(t('msg.confirm_delete')) ?>"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $j['id'] ?>"><button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button></form><?php endif; ?></span></div>
+  <div class="card-body"><dl class="row mb-0">
+    <dt class="col-sm-4"><?= e(t('io.total')) ?></dt><dd class="col-sm-8"><?= (int) $j['total_rows'] ?></dd>
+    <dt class="col-sm-4"><?= e(t('field.time')) ?></dt><dd class="col-sm-8"><?= e(fmt_datetime($j['finished_at'] ?: $j['created_at'])) ?></dd>
+    <dt class="col-sm-4"><?= e(t('io.columns')) ?></dt><dd class="col-sm-8"><?= e(implode(', ', (array) ($opt['columns'] ?? []))) ?: '—' ?></dd>
+    <?php if (!empty($opt['filters'])): ?><dt class="col-sm-4"><?= e(t('io.filters')) ?></dt><dd class="col-sm-8"><code><?= e(json_encode($opt['filters'], JSON_UNESCAPED_UNICODE)) ?></code></dd><?php endif; ?>
+    <?php if ($res): ?><dt class="col-sm-4"><?= e(t('io.file')) ?></dt><dd class="col-sm-8"><?= e($res['original_name']) ?> (<?= e(\App\Core\Files::fmt((int) $res['size'])) ?>)</dd><?php endif; ?>
+    <?php if ($j['message']): ?><dt class="col-sm-4"><?= e(t('io.message')) ?></dt><dd class="col-sm-8 text-warning"><?= e($j['message']) ?></dd><?php endif; ?></dl></div></div>

@@ -1,0 +1,12 @@
+<div class="card" style="max-width:700px"><form method="post" action="<?= url('sys010/files/save') ?>"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $f['id'] ?>">
+  <div class="card-body">
+    <p class="text-muted"><?= e($f['original_name']) ?></p>
+    <div class="mb-3"><label class="form-label"><?= e(t('field.title')) ?></label><input class="form-control" name="title" maxlength="200" value="<?= e($f['title']) ?>"></div>
+    <div class="mb-3"><label class="form-label"><?= e(t('field.description')) ?></label><input class="form-control" name="description" maxlength="500" value="<?= e($f['description']) ?>"></div>
+    <div class="row"><div class="col-md-6 mb-3"><label class="form-label"><?= e(t('field.scope_node')) ?></label><select class="form-select" name="node_id">
+      <?php foreach ($nodes as $id => $l): ?><option value="<?= (int) $id ?>" <?= (int) $f['node_id'] === (int) $id ? 'selected' : '' ?>><?= e($l) ?></option><?php endforeach; ?></select></div>
+      <div class="col-md-6 mb-3"><label class="form-label"><?= e(t('fl.visibility')) ?></label><select class="form-select" name="visibility">
+        <?php foreach (['private', 'node', 'all'] as $v): ?><option value="<?= $v ?>" <?= $f['visibility'] === $v ? 'selected' : '' ?>><?= e(t('fl.vis.' . $v)) ?></option><?php endforeach; ?></select></div></div>
+  </div>
+  <div class="card-footer"><button class="btn btn-primary"><?= e(t('common.save')) ?></button> <a class="btn btn-outline-secondary" href="<?= url('sys010/files/view/' . (int) $f['id']) ?>"><?= e(t('common.cancel')) ?></a></div>
+</form></div>

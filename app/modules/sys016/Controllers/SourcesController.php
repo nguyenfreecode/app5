@@ -1,0 +1,62 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Modules\Sys016\Controllers;
+
+use App\Core\BaseController;
+use App\Core\Logger;
+use App\Core\Repo;
+use App\Core\Search\Search;
+
+/** Quan ly nguon chi muc: bat/tat, lap chi muc tang dan hoac xay dung lai. */
+class SourcesController extends BaseController
+{
+    protected string $permFunc = 'sources';
+    protected array $actionPerm = ['toggle' => 'edit', 'reindex' => 'edit'];
+
+    public function indexAction()
+    {
+        Search::ensureSources();
+        $cfg = Search::config();
+        $rows = [];
+        foreach (Repo::all('SELECT * FROM sys016sources ORDER BY entity') as $s) {
+            if (!isset($cfg[$s['entity']])) {
+                continue;
+            }
+            $ix = $cfg[$s['entity']]['index'];
+            $s['label'] = $cfg[$s['entity']]['label'];
+            $s['icon'] = $cfg[$s['entity']]['icon'];
+            $s['src_count'] = (int) Repo::val("SELECT COUNT(*) FROM {$ix['from']} WHERE ({$ix['where']})");
+            $rows[] = $s;
+        }
+        $this->render('sys016/sources/index', ['title' => t('menu.search_sources'), 'rows' => $rows, 'canEdit' => can('sys016.sources.edit'), 'total' => (int) Repo::val('SELECT COUNT(*) FROM sys016index')]);
+    }
+
+    public function toggleAction()
+    {
+        $e = (string) $this->request->getPost('entity', 'string', '');
+        if ($this->request->isPost() && isset(Search::config()[$e])) {
+            Logger::operation('update', "sys016sources $e toggle");
+            Repo::exec('UPDATE sys016sources SET enabled = 1 - enabled WHERE entity = ?', [$e]);
+            $this->flash('success', t('msg.saved'));
+        }
+        return $this->redirect('sys016/sources');
+    }
+
+    public function reindexAction()
+    {
+        $e = (string) $this->request->getPost('entity', 'string', '');
+        $full = (bool) $this->request->getPost('full');
+        if (!$this->request->isPost()) {
+            return $this->redirect('sys016/sources');
+        }
+        Logger::operation('update', "sys016 reindex $e" . ($full ? ' full' : ''));
+        $list = $e === 'all' ? array_keys(Search::config()) : (isset(Search::config()[$e]) ? [$e] : []);
+        $n = 0;
+        foreach ($list as $x) {
+            $n += (int) Search::reindex($x, $full)['rows'];
+        }
+        $this->flash('success', t('srch.reindexed', ['n' => $n]));
+        return $this->redirect('sys016/sources');
+    }
+}

@@ -1,0 +1,16 @@
+<div class="row"><div class="col-lg-7"><div class="card"><form method="post" action="<?= url('sys012/imports/upload') ?>" enctype="multipart/form-data"><?= csrf_field() ?>
+  <div class="card-body">
+    <div class="mb-3"><label class="form-label"><?= e(t('io.entity')) ?></label><select class="form-select" name="entity" id="ent" required>
+      <?php foreach ($entities as $k => $e): ?><option value="<?= e($k) ?>"><?= e($e->label()) ?></option><?php endforeach; ?></select></div>
+    <div class="mb-3"><label class="form-label"><?= e(t('io.file')) ?> (csv, tsv, json<?= $xlsx ? ', xlsx' : '' ?>)</label><input type="file" class="form-control" name="file" accept=".csv,.tsv,.json,.txt<?= $xlsx ? ',.xlsx' : '' ?>" required>
+      <div class="form-text"><?= e(t('fl.server_max', ['max' => $max])) ?> · <?= e(t('io.max_rows', ['max' => (string) \App\Core\Io\Io::MAX_ROWS])) ?></div></div>
+    <div class="row"><div class="col-md-6 mb-3"><label class="form-label"><?= e(t('io.mode')) ?></label><select class="form-select" name="mode">
+        <?php foreach (['insert', 'update', 'upsert'] as $m): ?><option value="<?= $m ?>" <?= $m === 'upsert' ? 'selected' : '' ?>><?= e(t('io.mode.' . $m)) ?></option><?php endforeach; ?></select><div class="form-text"><?= e(t('help.io_mode')) ?></div></div>
+      <div class="col-md-6 mb-3"><label class="form-label"><?= e(t('io.on_error')) ?></label><select class="form-select" name="on_error"><option value="abort"><?= e(t('io.on_error.abort')) ?></option><option value="skip"><?= e(t('io.on_error.skip')) ?></option></select><div class="form-text"><?= e(t('help.io_on_error')) ?></div></div></div>
+    <div class="alert alert-light border small mb-0"><?= e(t('io.validate_first')) ?></div>
+  </div>
+  <div class="card-footer"><button class="btn btn-primary"><i class="bi bi-check2-square"></i> <?= e(t('io.upload_validate')) ?></button> <a class="btn btn-outline-secondary" href="<?= url('sys012/imports') ?>"><?= e(t('common.cancel')) ?></a></div>
+</form></div></div>
+<div class="col-lg-5"><div class="card"><div class="card-header"><h3 class="card-title"><?= e(t('io.templates')) ?></h3></div><ul class="list-group list-group-flush">
+  <?php foreach ($entities as $k => $e): ?><li class="list-group-item d-flex align-items-center gap-2"><span class="me-auto"><?= e($e->label()) ?></span>
+    <?php foreach (['xlsx', 'csv', 'json'] as $f): if ($f === 'xlsx' && !$xlsx) continue; ?><a class="btn btn-sm btn-outline-secondary" href="<?= url('sys012/imports/template/' . $k . '?format=' . $f) ?>"><?= strtoupper($f) ?></a><?php endforeach; ?></li><?php endforeach; ?></ul></div></div></div>

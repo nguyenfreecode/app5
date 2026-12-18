@@ -1,0 +1,5 @@
+<div class="card" style="max-width:900px"><form method="post" action="<?= url('sys011/documents/update') ?>"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $d['id'] ?>">
+  <div class="card-body"><?php $this->partial('sys011/documents/_fields', ['d' => $d, 'cats' => $cats, 'nodes' => $nodes]); ?>
+    <div class="alert alert-light border small mb-0"><?= e(t('dc.meta_edit_note')) ?></div></div>
+  <div class="card-footer"><button class="btn btn-primary"><?= e(t('common.save')) ?></button> <a class="btn btn-outline-secondary" href="<?= url('sys011/documents/view/' . (int) $d['id']) ?>"><?= e(t('common.cancel')) ?></a></div>
+</form></div>

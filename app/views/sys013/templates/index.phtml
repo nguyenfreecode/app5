@@ -1,0 +1,29 @@
+<?php $cEdit = can('sys013.templates.edit'); $cDel = can('sys013.templates.delete'); ?>
+<div class="card">
+  <div class="card-header"><form class="row g-2 align-items-center" method="get">
+    <?php if ($trash): ?><input type="hidden" name="trash" value="1"><?php endif; ?>
+    <div class="col-auto"><input type="search" name="q" value="<?= e($q) ?>" class="form-control form-control-sm" placeholder="<?= e(t('common.search')) ?>"></div>
+    <div class="col-auto"><button class="btn btn-sm btn-outline-primary"><i class="bi bi-search"></i> <?= e(t('common.search')) ?></button></div>
+    <div class="col text-end">
+      <?php if ($trash): ?><a href="<?= url('sys013/templates') ?>" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i> <?= e(t('common.back')) ?></a>
+      <?php else: ?>
+        <?php if ($cDel): ?><a href="<?= url('sys013/templates?trash=1') ?>" class="btn btn-sm btn-outline-secondary"><i class="bi bi-trash"></i> <?= e(t('common.trash')) ?></a><?php endif; ?>
+        <?php if (can('sys013.templates.add')): ?><a href="<?= url('sys013/templates/create') ?>" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg"></i> <?= e(t('common.add')) ?></a><?php endif; ?>
+      <?php endif; ?></div>
+  </form></div>
+  <div class="card-body p-0 table-responsive"><table class="table table-hover table-striped mb-0">
+    <thead><tr><th><?= e(t('field.code')) ?></th><th><?= e(t('field.name')) ?></th><th><?= e(t('ml.event')) ?></th><th><?= e(t('ml.languages')) ?></th><th><?= e(t('field.status')) ?></th><th class="text-end"><?= e(t('common.actions')) ?></th></tr></thead><tbody>
+    <?php foreach ($pg['rows'] as $r): ?><tr><td><code><?= e($r['code']) ?></code></td><td><?= e($r['name']) ?></td><td><small><?= e($r['event'] === '*' ? t('ml.event_any') : $r['event']) ?></small></td><td><?= e($r['langs']) ?></td>
+      <td><span class="badge text-bg-<?= $r['status'] === 'active' ? 'success' : 'secondary' ?>"><?= e(t('status.' . $r['status'])) ?></span></td>
+      <td class="text-nowrap text-end">
+        <?php if ($trash): ?>
+          <?php if ($cDel): ?><form method="post" action="<?= url('sys013/templates/restore') ?>" class="d-inline"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $r['id'] ?>"><button class="btn btn-sm btn-outline-success"><i class="bi bi-arrow-counterclockwise"></i> <?= e(t('common.restore')) ?></button></form><?php endif; ?>
+        <?php else: ?>
+          <a class="btn btn-sm btn-outline-info" href="<?= url('sys013/templates/preview/' . (int) $r['id']) ?>" title="<?= e(t('ml.preview')) ?>"><i class="bi bi-eye"></i></a>
+          <?php if ($cEdit): ?><a class="btn btn-sm btn-outline-primary" href="<?= url('sys013/templates/edit/' . (int) $r['id']) ?>"><i class="bi bi-pencil"></i></a><?php endif; ?>
+          <?php if ($cDel): ?><form method="post" action="<?= url('sys013/templates/delete') ?>" class="d-inline" data-confirm="<?= e(t('msg.confirm_delete')) ?>"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $r['id'] ?>"><button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button></form><?php endif; ?>
+        <?php endif; ?></td></tr><?php endforeach; ?>
+    <?php if (!$pg['rows']): ?><tr><td colspan="6" class="text-center text-muted py-4"><?= e(t('common.no_data')) ?></td></tr><?php endif; ?>
+  </tbody></table></div>
+  <div class="card-footer"><?php $this->partial('partials/pager', ['pg' => $pg]); ?></div>
+</div>

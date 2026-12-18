@@ -32,6 +32,13 @@ final class Bootstrap
         'sys007' => 'App\\Modules\\Sys007',
         'sys008' => 'App\\Modules\\Sys008',
         'sys009' => 'App\\Modules\\Sys009',
+        'sys010' => 'App\\Modules\\Sys010',
+        'sys011' => 'App\\Modules\\Sys011',
+        'sys012' => 'App\\Modules\\Sys012',
+        'sys013' => 'App\\Modules\\Sys013',
+        'sys014' => 'App\\Modules\\Sys014',
+        'sys015' => 'App\\Modules\\Sys015',
+        'sys016' => 'App\\Modules\\Sys016',
     ];
 
     public function run(): void
@@ -58,12 +65,67 @@ final class Bootstrap
         $app->registerModules($modules);
 
         try {
+            if (is_file(BASE_PATH . '/storage/tmp/maintenance') && time() - filemtime(BASE_PATH . '/storage/tmp/maintenance') < 1800) {
+                http_response_code(503);
+                header('Retry-After: 120');
+                echo '<!doctype html><meta charset="utf-8"><title>503</title><body style="font-family:sans-serif;text-align:center;margin-top:15vh"><h2>Maintenance / Bảo trì / 維護中</h2><p>Restoring data… please wait / Đang phục hồi dữ liệu… / 資料還原中…</p>';
+                return;
+            }
             $uri = (string) ($_GET['_url'] ?? '/');
             $response = $app->handle($uri);
+            // Co email cho gui ngay: tra phan hoi truoc (Content-Length + dong ket noi) roi moi gui, khong lam cham nguoi dung
+            $instant = \App\Core\Mail\Mail::$pending && \App\Core\Mail\Mail::setting('send_instant', '1') === '1';
+            if ($instant && !$response->isSent() && is_string($response->getContent())) {
+                $response->setHeader('Content-Length', (string) strlen((string) $response->getContent()));
+                $response->setHeader('Connection', 'close');
+            }
             $response->send();
+            $this->recordPerf($app, $uri, $response);
+            if ($instant) {
+                ignore_user_abort(true);
+                @set_time_limit(60);
+                if (function_exists('fastcgi_finish_request')) {
+                    fastcgi_finish_request();
+                } else {
+                    @ob_end_flush();
+                    @flush();
+                }
+                try {
+                    \App\Core\Mail\Mail::process(20);
+                } catch (\Throwable $e) {
+                }
+            }
         } catch (\Throwable $e) {
             $this->fail($e, $config);
         }
+    }
+
+    /** Ghi thoi gian phan hoi/bo nho cua yeu cau (sys015); loi o day khong bao gio anh huong nguoi dung. */
+    private function recordPerf(Application $app, string $uri, $response): void
+    {
+        try {
+            $module = preg_match('#^(sys\d{3}|bsn\d{3})(/|$)#', trim($uri, '/'), $mm) ? $mm[1] : 'other';
+            $code = (int) ($response->getStatusCode() ?: 200);
+            \App\Core\Monitor\Monitor::record($module, trim($uri, '/'), (string) ($_SERVER['REQUEST_METHOD'] ?? 'GET'),
+                $code, (microtime(true) - (float) ($_SERVER['REQUEST_TIME_FLOAT'] ?? microtime(true))) * 1000, memory_get_peak_usage(true));
+        } catch (\Throwable $e) {
+        }
+    }
+
+    /** Chay ma tuy y trong moi truong CLI (cron, bao tri) voi day du dich vu DI. */
+    public function runCli(callable $fn): void
+    {
+        $config = require APP_PATH . '/config/config.php';
+        date_default_timezone_set($config['timezone']);
+        $namespaces = ['App\\Core' => APP_PATH . '/core'];
+        foreach ($this->modules as $name => $ns) {
+            $namespaces[$ns] = APP_PATH . '/modules/' . $name;
+        }
+        (new Loader())->setNamespaces($namespaces)->register();
+        require APP_PATH . '/core/helpers.php';
+        $di = new FactoryDefault();
+        $this->registerServices($di, $config);
+        $fn($di);
     }
 
     private function registerServices(FactoryDefault $di, array $config): void
@@ -82,6 +144,11 @@ final class Bootstrap
         });
 
         $di->setShared('session', function () {
+            if (PHP_SAPI === 'cli') {   // cron: khong co phien lam viec that
+                $s = new SessionManager();
+                $s->setAdapter(new SessionStream(['savePath' => BASE_PATH . '/storage/sessions']));
+                return $s;
+            }
             ini_set('session.cookie_httponly', '1');
             ini_set('session.use_strict_mode', '1');
             ini_set('session.cookie_samesite', 'Lax');

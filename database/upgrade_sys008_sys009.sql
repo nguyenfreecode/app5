@@ -548,12 +548,15 @@ INSERT IGNORE INTO sys008recipients (notification_id, user_id, read_at, hidden_a
 INSERT IGNORE INTO sys009rules (id, code, name, doc_type, node_id, prefix, suffix, date_format, separator_char, seq_length, start_no, step_no, reset_period, description, status, created_at, created_by) VALUES
   (1, 'NR_PO', 'Đánh số đơn mua hàng', 'demo.purchase', NULL, 'PO', '', 'YYYYMM', '-', 5, 1, 1, 'month', 'PO-202612-00001; đặt lại mỗi tháng', 'active', '2026-12-15 08:00:00', 1),
   (2, 'NR_EXP_ABC', 'Đánh số phiếu chi (công ty ABC)', 'demo.expense', 1, 'EXP', '', 'YY', '/', 4, 1, 1, 'year', 'EXP/26/0001; chỉ công ty ABC và đơn vị con', 'active', '2026-12-15 08:00:00', 1),
-  (3, 'NR_INV', 'Đánh số hóa đơn theo đơn vị', 'demo.invoice', NULL, '{NODE}', '', 'YYYYMMDD', '-', 3, 1, 1, 'day', 'Mã đơn vị - ngày - số thứ tự (đặt lại mỗi ngày)', 'active', '2026-12-15 08:00:00', 1);
+  (3, 'NR_INV', 'Đánh số hóa đơn theo đơn vị', 'demo.invoice', NULL, '{NODE}', '', 'YYYYMMDD', '-', 3, 1, 1, 'day', 'Mã đơn vị - ngày - số thứ tự (đặt lại mỗi ngày)', 'active', '2026-12-15 08:00:00', 1),
+  (4, 'NR_DOC', 'Đánh số tài liệu', 'sys011.documents', NULL, 'DOC', '', 'YYYY', '-', 4, 1, 1, 'year', 'DOC-2026-0001; dùng cho module Tài liệu (sys011)', 'active', '2026-12-15 08:00:00', 1);
 
 INSERT IGNORE INTO sys009counters (rule_id, period_key, last_no, updated_at) VALUES
-  (1, '202611', 3, '2026-11-30 10:00:00');
+  (1, '202611', 3, '2026-11-30 10:00:00'),
+  (4, '2026', 1, '2026-12-15 08:00:00');
 
 INSERT IGNORE INTO sys009issued (rule_id, code, seq_no, period_key, node_id, doc_type, doc_id, note, issued_by, issued_at) VALUES
+  (4, 'DOC-2026-0001', 1, '2026', 1, 'sys011.documents', 1, 'Mẫu', 1, '2026-12-15 08:00:00'),
   (1, 'PO-202611-00001', 1, '202611', 2, 'demo.purchase', NULL, 'Mẫu', 1, '2026-11-05 09:00:00'),
   (1, 'PO-202611-00002', 2, '202611', 2, 'demo.purchase', NULL, 'Mẫu', 1, '2026-11-18 09:00:00'),
   (1, 'PO-202611-00003', 3, '202611', 3, 'demo.purchase', NULL, 'Mẫu', 1, '2026-11-30 10:00:00');

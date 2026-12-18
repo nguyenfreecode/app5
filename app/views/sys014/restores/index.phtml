@@ -1,0 +1,6 @@
+<?php $c = ['running' => 'primary', 'completed' => 'success', 'failed' => 'danger', 'rolled_back' => 'warning']; ?>
+<div class="card"><div class="card-body p-0 table-responsive"><table class="table table-sm table-striped mb-0"><thead><tr><th>#</th><th><?= e(t('field.time')) ?></th><th><?= e(t('bk.backup')) ?></th><th><?= e(t('bk.scope')) ?></th><th><?= e(t('field.user')) ?></th><th><?= e(t('field.status')) ?></th><th><?= e(t('bk.safety')) ?></th><th><?= e(t('field.note')) ?></th></tr></thead><tbody>
+<?php foreach ($pg['rows'] as $r): ?><tr><td><?= (int) $r['id'] ?></td><td class="text-nowrap"><?= e(fmt_datetime($r['started_at'] ?: $r['created_at'])) ?></td><td>#<?= (int) $r['backup_id'] ?> <small class="text-muted"><?= e($r['backup_type']) ?></small></td><td><?= e(t('bk.scope.' . $r['scope'])) ?></td><td><?= e($r['username']) ?></td>
+<td><span class="badge text-bg-<?= $c[$r['status']] ?>"><?= e(t('bk.rs.' . $r['status'])) ?></span></td><td><?= $r['safety_backup_id'] ? '#' . (int) $r['safety_backup_id'] : '' ?></td><td class="small"><?= e($r['message']) ?></td></tr><?php endforeach; ?>
+<?php if (!$pg['rows']): ?><tr><td colspan="8" class="text-center text-muted py-4"><?= e(t('common.no_data')) ?></td></tr><?php endif; ?></tbody></table></div>
+<div class="card-footer"><?php $this->partial('partials/pager', ['pg' => $pg]); ?></div></div>

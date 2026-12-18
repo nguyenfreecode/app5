@@ -1,0 +1,36 @@
+<?php
+$icon = fn(string $ext) => match (true) {
+    in_array($ext, ['jpg','jpeg','png','gif','webp','svg','bmp']) => 'bi-file-image', $ext === 'pdf' => 'bi-file-pdf',
+    in_array($ext, ['xls','xlsx','csv','ods']) => 'bi-file-spreadsheet', in_array($ext, ['doc','docx','odt','txt','rtf']) => 'bi-file-text',
+    in_array($ext, ['zip','rar','7z']) => 'bi-file-zip', default => 'bi-file-earmark'};
+$vis = ['private' => 'secondary', 'node' => 'info', 'all' => 'success'];
+?>
+<div class="card">
+  <div class="card-header"><form class="row g-2 align-items-center" method="get">
+    <?php if ($trash): ?><input type="hidden" name="trash" value="1"><?php endif; ?>
+    <div class="col-auto"><input type="search" name="q" value="<?= e($q) ?>" class="form-control form-control-sm" placeholder="<?= e(t('common.search')) ?>"></div>
+    <div class="col-auto"><select name="type" class="form-select form-select-sm"><option value=""><?= e(t('field.category')) ?></option>
+      <?php foreach ($types as $ty): ?><option value="<?= (int) $ty['id'] ?>" <?= $tid === (int) $ty['id'] ? 'selected' : '' ?>><?= e($ty['name']) ?></option><?php endforeach; ?></select></div>
+    <div class="col-auto"><select name="scope" class="form-select form-select-sm">
+      <?php foreach (['' => 'fl.scope.all', 'mine' => 'fl.scope.mine', 'repo' => 'fl.scope.repo', 'attach' => 'fl.scope.attach'] as $k => $l): ?><option value="<?= $k ?>" <?= $scope === $k ? 'selected' : '' ?>><?= e(t($l)) ?></option><?php endforeach; ?></select></div>
+    <div class="col-auto"><button class="btn btn-sm btn-outline-primary"><i class="bi bi-search"></i> <?= e(t('common.search')) ?></button></div>
+    <div class="col text-end">
+      <?php if (can('sys010.files.delete')): ?><a class="btn btn-sm btn-outline-secondary" href="?trash=<?= $trash ? 0 : 1 ?>"><i class="bi bi-trash"></i> <?= e(t($trash ? 'common.back' : 'common.trash')) ?></a><?php endif; ?>
+      <?php if (can('sys010.files.add')): ?><a href="<?= url('sys010/files/create') ?>" class="btn btn-sm btn-primary"><i class="bi bi-upload"></i> <?= e(t('fl.upload')) ?></a><?php endif; ?>
+    </div></form></div>
+  <div class="card-body p-0 table-responsive"><table class="table table-sm table-hover table-striped align-middle mb-0">
+    <thead><tr><th></th><th><?= e(t('field.name')) ?></th><th><?= e(t('field.category')) ?></th><th class="text-end"><?= e(t('fl.size')) ?></th><th><?= e(t('fl.owner')) ?></th><th><?= e(t('field.scope_node')) ?></th><th><?= e(t('fl.visibility')) ?></th><th><?= e(t('field.time')) ?></th><th></th></tr></thead><tbody>
+    <?php foreach ($pg['rows'] as $r): ?>
+      <tr><td class="text-center"><i class="bi <?= $icon($r['ext']) ?> fs-5"></i></td>
+        <td><a href="<?= url('sys010/files/view/' . (int) $r['id']) ?>"><?= e($r['title'] ?: $r['original_name']) ?></a><?= $r['ref_type'] ? ' <span class="badge text-bg-light" title="' . e($r['ref_type']) . '#' . (int) $r['ref_id'] . '"><i class="bi bi-paperclip"></i></span>' : '' ?>
+          <?php if ($r['title']): ?><div class="small text-muted"><?= e($r['original_name']) ?></div><?php endif; ?></td>
+        <td><?= e($r['type_name']) ?></td><td class="text-end text-nowrap"><?= e(\App\Core\Files::fmt((int) $r['size'])) ?></td><td><?= e($r['owner_name']) ?></td><td><?= e($r['node_code']) ?></td>
+        <td><span class="badge text-bg-<?= $vis[$r['visibility']] ?>"><?= e(t('fl.vis.' . $r['visibility'])) ?></span></td><td class="text-nowrap small"><?= e(fmt_datetime($r['created_at'])) ?></td>
+        <td class="text-end text-nowrap">
+          <?php if ($trash): ?><form method="post" action="<?= url('sys010/files/restore') ?>" class="d-inline"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $r['id'] ?>"><button class="btn btn-sm btn-outline-success" title="<?= e(t('common.restore')) ?>"><i class="bi bi-arrow-counterclockwise"></i></button></form>
+          <?php else: ?><a class="btn btn-sm btn-outline-secondary" href="<?= url('sys010/download/get/' . (int) $r['id']) ?>" title="<?= e(t('fl.download')) ?>"><i class="bi bi-download"></i></a><?php endif; ?></td></tr>
+    <?php endforeach; ?>
+    <?php if (!$pg['rows']): ?><tr><td colspan="9" class="text-center text-muted py-4"><?= e(t('common.no_data')) ?></td></tr><?php endif; ?>
+  </tbody></table></div>
+  <div class="card-footer"><?php $this->partial('partials/pager', ['pg' => $pg]); ?></div>
+</div>

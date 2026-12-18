@@ -58,3 +58,5 @@ $acls = ['submit' => 'primary', 'resubmit' => 'primary', 'approve' => 'success',
       <td class="small"><?= e($h['full_name'] ?? '') ?> <span class="text-muted"><?= e($h['username']) ?></span><?= $h['comment'] ? '<br>' . e($h['comment']) : '' ?></td></tr><?php endforeach; ?>
   </tbody></table></div></div></div>
 </div>
+
+<?php $this->partial('partials/attachments', ['refType' => 'sys007requests', 'refId' => (int) $r['id'], 'back' => 'sys007/requests/view/' . (int) $r['id']]); ?>

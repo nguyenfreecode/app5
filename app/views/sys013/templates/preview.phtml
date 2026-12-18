@@ -1,0 +1,5 @@
+<div class="card"><div class="card-header d-flex gap-2 align-items-center">
+  <?php foreach ($langs as $l): ?><a class="btn btn-sm <?= $l['code'] === $lang ? 'btn-primary' : 'btn-outline-primary' ?>" href="?lang=<?= e($l['code']) ?>"><?= e($l['code']) ?></a><?php endforeach; ?>
+  <a class="btn btn-sm btn-outline-secondary ms-auto" href="<?= url('sys013/templates') ?>"><?= e(t('common.back')) ?></a></div>
+  <div class="card-body"><p><strong><?= e(t('ml.subject')) ?>:</strong> <?= e($out[0]) ?></p>
+  <iframe sandbox="" style="width:100%;height:420px;border:1px solid #ddd" srcdoc="<?= e($out[1]) ?>"></iframe></div></div>

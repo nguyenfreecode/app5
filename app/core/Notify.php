@@ -39,7 +39,7 @@ final class Notify
                 $link = null; // chi cho phep duong dan noi bo
             }
             $aud = in_array($n['audience_type'] ?? '', ['system', 'user', 'role', 'node', 'all'], true) ? $n['audience_type'] : 'system';
-            return Repo::tx(function () use ($userIds, $n, $cat, $lvl, $link, $aud): int {
+            $nid = Repo::tx(function () use ($userIds, $n, $cat, $lvl, $link, $aud): int {
                 $id = Repo::insert('sys008notifications', [
                     'category' => $cat, 'level' => $lvl, 'title' => mb_substr(trim((string) $n['title']), 0, 200),
                     'body' => isset($n['body']) && $n['body'] !== '' ? (string) $n['body'] : null, 'link' => $link,
@@ -61,6 +61,12 @@ final class Notify
                 }
                 return $id;
             });
+            try { // email kem theo (sys013): loi gui mail khong anh huong thong bao
+                \App\Core\Mail\Mail::fromNotification($userIds, $n, $cat, $link, $nid);
+            } catch (\Throwable $e) {
+                @file_put_contents(BASE_PATH . '/storage/logs/app.log', '[' . date('Y-m-d H:i:s') . '] NOTIFY-MAIL: ' . $e->getMessage() . "\n", FILE_APPEND);
+            }
+            return $nid;
         } catch (\Throwable $e) {
             @file_put_contents(BASE_PATH . '/storage/logs/app.log', '[' . date('Y-m-d H:i:s') . '] NOTIFY: ' . $e->getMessage() . "\n", FILE_APPEND);
             return 0;

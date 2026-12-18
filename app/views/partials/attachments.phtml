@@ -1,0 +1,18 @@
+<?php
+/** Khung tap tin dinh kem dung lai: $this->partial('partials/attachments', ['refType' => 'sys007requests', 'refId' => 5, 'back' => 'sys007/requests/view/5']) */
+$atFiles = \App\Core\Files::forRef($refType, (int) $refId);
+$atCanEdit = \App\Core\Files::refAllowed($refType, (int) $refId, 'edit');
+$atUid = (int) di('auth')->id();
+?>
+<div class="card mb-3"><div class="card-header"><h3 class="card-title"><i class="bi bi-paperclip"></i> <?= e(t('fl.attachments')) ?> (<?= count($atFiles) ?>)</h3></div>
+  <ul class="list-group list-group-flush">
+    <?php foreach ($atFiles as $af): ?><li class="list-group-item d-flex align-items-center gap-2">
+      <a href="<?= url('sys010/download/get/' . (int) $af['id']) ?>" class="text-truncate"><i class="bi bi-file-earmark"></i> <?= e($af['original_name']) ?></a>
+      <small class="text-muted text-nowrap"><?= e(\App\Core\Files::fmt((int) $af['size'])) ?> · <?= e($af['owner_name']) ?> · <?= e(fmt_datetime($af['created_at'])) ?></small>
+      <?php if ($atCanEdit && ((int) $af['owner_id'] === $atUid || \App\Core\Files::can($af, 'manage'))): ?><form method="post" action="<?= url('sys010/attachments/delete') ?>" class="ms-auto" data-confirm="<?= e(t('msg.confirm_delete')) ?>"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $af['id'] ?>"><input type="hidden" name="back" value="<?= e($back) ?>"><button class="btn btn-sm btn-outline-danger"><i class="bi bi-x"></i></button></form><?php endif; ?></li><?php endforeach; ?>
+    <?php if (!$atFiles): ?><li class="list-group-item text-muted text-center small"><?= e(t('fl.no_attachments')) ?></li><?php endif; ?>
+  </ul>
+  <?php if ($atCanEdit): ?><form method="post" action="<?= url('sys010/attachments/upload') ?>" enctype="multipart/form-data" class="card-footer d-flex gap-2"><?= csrf_field() ?>
+    <input type="hidden" name="ref_type" value="<?= e($refType) ?>"><input type="hidden" name="ref_id" value="<?= (int) $refId ?>"><input type="hidden" name="back" value="<?= e($back) ?>">
+    <input type="file" class="form-control form-control-sm" name="attachments[]" multiple required><button class="btn btn-sm btn-primary text-nowrap"><i class="bi bi-upload"></i> <?= e(t('fl.upload')) ?></button></form><?php endif; ?>
+</div>

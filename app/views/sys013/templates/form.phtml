@@ -1,0 +1,24 @@
+<div class="card"><form method="post" action="<?= url('sys013/templates/save') ?>"><?= csrf_field() ?>
+  <?php if ($row): ?><input type="hidden" name="id" value="<?= (int) $row['id'] ?>"><?php endif; ?>
+  <div class="card-body">
+    <?php if ($error): ?><div class="alert alert-danger"><?= e($error) ?></div><?php endif; ?>
+    <div class="row">
+      <div class="col-md-3 mb-3"><label class="form-label"><?= e(t('field.code')) ?> *</label><input class="form-control" name="code" maxlength="50" required value="<?= e($v['code'] ?? '') ?>"></div>
+      <div class="col-md-5 mb-3"><label class="form-label"><?= e(t('field.name')) ?> *</label><input class="form-control" name="name" maxlength="150" required value="<?= e($v['name'] ?? '') ?>"></div>
+      <div class="col-md-2 mb-3"><label class="form-label"><?= e(t('field.status')) ?></label><select class="form-select" name="status">
+        <?php foreach (['active', 'inactive'] as $s): ?><option value="<?= $s ?>" <?= ($v['status'] ?? '') === $s ? 'selected' : '' ?>><?= e(t('status.' . $s)) ?></option><?php endforeach; ?></select></div>
+      <div class="col-md-6 mb-3"><label class="form-label"><?= e(t('ml.event')) ?></label><input class="form-control" name="event" maxlength="100" value="<?= e($v['event'] ?? '*') ?>"><div class="form-text"><?= e(t('help.ml_event')) ?></div></div>
+      <div class="col-md-6 mb-3"><label class="form-label"><?= e(t('field.description')) ?></label><input class="form-control" name="description" maxlength="250" value="<?= e($v['description'] ?? '') ?>"></div>
+    </div>
+    <div class="alert alert-light border small"><?= e(t('help.ml_vars')) ?> <code>{{name}} {{title}} {{body}} {{link}} {{app_url}} {{date}} {{username}}</code></div>
+    <ul class="nav nav-tabs" role="tablist"><?php foreach ($langs as $i => $l): ?><li class="nav-item"><button type="button" class="nav-link <?= $i ? '' : 'active' ?>" data-bs-toggle="tab" data-bs-target="#lg_<?= e($l['code']) ?>"><?= e($l['name']) ?> (<?= e($l['code']) ?>)</button></li><?php endforeach; ?></ul>
+    <div class="tab-content border border-top-0 p-3">
+      <?php foreach ($langs as $i => $l): $k = $l['code']; ?>
+      <div class="tab-pane fade <?= $i ? '' : 'show active' ?>" id="lg_<?= e($k) ?>">
+        <div class="mb-3"><label class="form-label"><?= e(t('ml.subject')) ?></label><input class="form-control" name="subject_<?= e($k) ?>" maxlength="300" value="<?= e($c[$k]['subject'] ?? '') ?>"></div>
+        <div><label class="form-label"><?= e(t('ml.body_html')) ?></label><textarea class="form-control font-monospace" rows="10" name="body_<?= e($k) ?>"><?= e($c[$k]['body_html'] ?? '') ?></textarea></div>
+      </div><?php endforeach; ?>
+    </div>
+  </div>
+  <div class="card-footer"><button class="btn btn-primary"><i class="bi bi-check-lg"></i> <?= e(t('common.save')) ?></button> <a class="btn btn-outline-secondary" href="<?= url('sys013/templates') ?>"><?= e(t('common.cancel')) ?></a></div>
+</form></div>
