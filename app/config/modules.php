@@ -128,4 +128,23 @@ return [
             ['func' => 'settings', 'url' => 'sys016/settings', 'label' => 'menu.search_settings', 'icon' => 'bi-sliders', 'actions' => ['view', 'edit']],
         ],
     ],
+    'sys017' => [
+        'icon' => 'bi-lightning-charge', 'label' => 'module.sys017',
+        'items' => [
+            ['func' => 'dashboard',  'url' => 'sys017/dashboard',  'label' => 'menu.cache_dashboard',  'icon' => 'bi-speedometer', 'actions' => ['view', 'delete']],
+            ['func' => 'namespaces', 'url' => 'sys017/namespaces', 'label' => 'menu.cache_namespaces', 'icon' => 'bi-collection', 'actions' => $crud],
+            ['func' => 'entries',    'url' => 'sys017/entries',    'label' => 'menu.cache_entries',    'icon' => 'bi-list-ul', 'actions' => ['view', 'delete']],
+            ['func' => 'rules',      'url' => 'sys017/rules',      'label' => 'menu.cache_rules',      'icon' => 'bi-arrow-repeat', 'actions' => $crud],
+            ['func' => 'logs',       'url' => 'sys017/logs',       'label' => 'menu.cache_logs',       'icon' => 'bi-journal-check', 'actions' => ['view']],
+            ['func' => 'settings',   'url' => 'sys017/settings',   'label' => 'menu.cache_settings',   'icon' => 'bi-sliders', 'actions' => ['view', 'edit']],
+        ],
+    ],
+    'sys018' => [
+        'icon' => 'bi-bar-chart-line', 'label' => 'module.sys018',
+        'items' => [
+            ['func' => 'reports',  'url' => 'sys018/reports',  'label' => 'menu.rpt_reports',  'icon' => 'bi-file-earmark-bar-graph', 'actions' => $crud],
+            ['func' => 'history',  'url' => 'sys018/history',  'label' => 'menu.rpt_history',  'icon' => 'bi-clock-history', 'actions' => ['view', 'delete']],
+            ['func' => 'settings', 'url' => 'sys018/settings', 'label' => 'menu.rpt_settings', 'icon' => 'bi-sliders', 'actions' => ['view', 'edit']],
+        ],
+    ],
 ];

@@ -5,3 +5,9 @@
 pre.diff { white-space: pre-wrap; word-break: break-word; max-height: 360px; overflow: auto; }
 .perm-matrix th, .perm-matrix td { text-align: center; }
 .perm-matrix td:first-child, .perm-matrix th:first-child { text-align: left; }
+
+/* Menu trai gon hon: dong thap, cap 3 khong icon, chu nho */
+.sidebar-menu .nav-link { padding-top: .3rem; padding-bottom: .3rem; font-size: .9rem; }
+.sidebar-menu .nav-treeview > .nav-item > .nav-treeview > .nav-item > .nav-link { padding-top: .2rem; padding-bottom: .2rem; font-size: .85rem; }
+.sidebar-menu .nav-treeview > .nav-item > .nav-treeview .nav-icon { display: none; }
+.sidebar-menu .nav-treeview > .nav-item > .nav-treeview > .nav-item > .nav-link { padding-left: 2.6rem; }

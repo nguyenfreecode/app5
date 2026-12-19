@@ -893,7 +893,7 @@ INSERT IGNORE INTO sys004role_permissions (role_id, permission_id) SELECT r.id, 
 INSERT IGNORE INTO sys004role_permissions (role_id, permission_id) SELECT r.id, p.id FROM sys004roles r, sys004permissions p WHERE r.code = 'MANAGER' AND p.code = 'sys007.requests.approve';
 
 -- DU LIEU MAU (tuy chon - xoa phan nay neu khong can)
-INSERT IGNORE INTO sys003users (id, username, employee_code, email, password_hash, full_name, phone, language_id, status, allow_internet, must_change_password, password_changed_at, created_at, created_by) VALUES (7, 'abc.admin', 'NV007', 'abc.admin@app5.local', '$2y$10$UZ2IWHX9YtvVrA0pXytH.eYgjQiJxV5P5k4outh3jpEcotXsdHPnC', 'Quản trị công ty ABC', '0900000007', 1, 'active', 1, 0, NOW(), NOW(), 1);
+INSERT IGNORE INTO sys003users (id, username, employee_code, email, password_hash, full_name, phone, language_id, status, allow_internet, must_change_password, password_changed_at, created_at, created_by) VALUES (7, 'abc.admin', 'NV007', 'abc.admin@app5.local', '$2y$10$/vHNkF9aZMtjo2glAnTlauguwkNwr0s7KG1jcYiAfxIxWr5.eJ9Z2', 'Quản trị công ty ABC', '0900000007', 1, 'active', 1, 0, NOW(), NOW(), 1);
 INSERT IGNORE INTO sys003user_nodes (user_id, node_id, is_primary) VALUES (7, 1, 1);
 INSERT IGNORE INTO sys004user_roles (id, user_id, role_id, node_id, include_children, created_at, created_by) VALUES (7, 7, 2, 1, 1, NOW(), 1);
 INSERT IGNORE INTO sys007policies (id, code, name, doc_type, node_id, description, allow_self_approve, status, created_at, created_by) VALUES

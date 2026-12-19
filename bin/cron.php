@@ -22,6 +22,10 @@ require APP_PATH . '/core/Bootstrap.php';
     echo date('c') . ' monitor: ' . \App\Core\Monitor\Monitor::tick() . "\n";
     $ix = \App\Core\Search\Search::sync();
     $ix && print(date('c') . ' search index: ' . implode(' ', $ix) . "\n");
+    echo date('c') . ' cache: ' . \App\Core\Cache\Cache::tick() . "\n";
+    if ((int) date('i') === 23) {
+        \App\Core\Report\Report::purgeHistory();
+    }
     foreach (\App\Core\Backup\Backup::runDue() as $l) {
         echo date('c') . " backup $l\n";
     }

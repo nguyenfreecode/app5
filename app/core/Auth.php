@@ -18,13 +18,17 @@ final class Auth
         if ($cache === null) {
             $cache = [];
             try {
-                foreach (Repo::all('SELECT setting_key, setting_value FROM sys003settings') as $r) {
-                    $cache[$r['setting_key']] = $r['setting_value'];
-                }
+                $cache = self::loadSettings();
             } catch (\Throwable $e) {
             }
         }
         return $cache[$key] ?? $default;
+    }
+
+    /** Toan bo cau hinh (qua Cache ns 'settings'; tu xoa khi bang sys003settings thay doi). */
+    public static function loadSettings(): array
+    {
+        return \App\Core\Cache\Cache::remember('settings', 'all', fn() => array_column(Repo::all('SELECT setting_key, setting_value FROM sys003settings'), 'setting_value', 'setting_key'));
     }
 
     public static function clientIp(): string
