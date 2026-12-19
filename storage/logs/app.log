@@ -28,3 +28,7 @@
 [2026-12-18 08:38:32] Phalcon\Application\Exceptions\ModuleNotRegistered: Module 'assets' is not registered in the application @ D:\work\web\devPhalcon5\app5\app\core\Bootstrap.php:65
 [2026-12-18 08:38:32] Phalcon\Application\Exceptions\ModuleNotRegistered: Module 'assets' is not registered in the application @ D:\work\web\devPhalcon5\app5\app\core\Bootstrap.php:65
 [2026-12-18 08:38:32] Phalcon\Application\Exceptions\ModuleNotRegistered: Module 'assets' is not registered in the application @ D:\work\web\devPhalcon5\app5\app\core\Bootstrap.php:65
+[2026-12-19 07:30:41] Phalcon\Application\Exceptions\ModuleNotRegistered: Module 'assets' is not registered in the application @ D:\work\web\devPhalcon5\app5\app\core\Bootstrap.php:75
+[2026-12-19 07:30:41] Phalcon\Application\Exceptions\ModuleNotRegistered: Module 'assets' is not registered in the application @ D:\work\web\devPhalcon5\app5\app\core\Bootstrap.php:75
+[2026-12-19 07:30:41] Phalcon\Application\Exceptions\ModuleNotRegistered: Module 'assets' is not registered in the application @ D:\work\web\devPhalcon5\app5\app\core\Bootstrap.php:75
+[2026-12-19 07:30:41] Phalcon\Application\Exceptions\ModuleNotRegistered: Module 'assets' is not registered in the application @ D:\work\web\devPhalcon5\app5\app\core\Bootstrap.php:75
