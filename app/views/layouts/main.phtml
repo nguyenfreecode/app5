@@ -17,6 +17,7 @@ $appName = di('config')['app_name'];
   <link rel="stylesheet" href="<?= asset('bootstrap-icons/bootstrap-icons.min.css') ?>">
   <link rel="stylesheet" href="<?= asset('adminlte/css/adminlte.min.css') ?>">
   <link rel="stylesheet" href="<?= asset('app.css') ?>">
+  <style>html, body { background: url(<?= asset('img/bg-app.jpg') ?>) no-repeat center center fixed; -webkit-background-size: cover; -moz-background-size: cover; -o-background-size: cover; background-size: cover; }</style>
 </head>
 <body class="layout-fixed sidebar-expand-lg bg-body-tertiary">
 <div class="app-wrapper">
@@ -27,6 +28,7 @@ $appName = di('config')['app_name'];
         <li class="nav-item d-none d-md-block"><a href="<?= url('') ?>" class="nav-link"><?= e(t('menu.home')) ?></a></li>
       </ul>
       <ul class="navbar-nav ms-auto">
+      <?php if (can('sys016.search.view')): ?><form class="d-none d-md-flex align-items-center position-relative me-2" action="<?= url('sys016/search') ?>" method="get" autocomplete="off" style="min-width:240px"><div class="input-group input-group-sm"><input type="search" name="q" id="gSearch" class="form-control" maxlength="200" placeholder="<?= e(t('srch.placeholder_short')) ?>"><button class="btn btn-outline-secondary"><i class="bi bi-search"></i></button></div><div id="gSuggest" class="list-group position-absolute shadow-sm w-100" style="z-index:1050;display:none;top:100%"></div></form><?php endif; ?>
         <li class="nav-item dropdown">
           <a class="nav-link" data-bs-toggle="dropdown" href="#"><i class="bi bi-translate"></i> <?= e(strtoupper($lang->code())) ?></a>
           <div class="dropdown-menu dropdown-menu-end">
@@ -71,7 +73,7 @@ $appName = di('config')['app_name'];
     <div class="sidebar-wrapper">
       <div class="px-3 pt-2"><input type="search" id="menuFilter" class="form-control form-control-sm" placeholder="<?= e(t('menu.search')) ?>" autocomplete="off"></div>
       <nav class="mt-2">
-        <ul class="nav sidebar-menu flex-column" data-lte-toggle="treeview" role="menu" data-accordion="false">
+        <ul class="nav sidebar-menu flex-column" data-lte-toggle="treeview" role="menu" data-accordion="true">
           <li class="nav-item"><a href="<?= url('') ?>" class="nav-link <?= $curCtl === 'home' ? 'active' : '' ?>"><i class="nav-icon bi bi-speedometer2"></i><p><?= e(t('menu.dashboard')) ?></p></a></li>
           <?php
           $groupDefs = require APP_PATH . '/config/groups.php';
@@ -123,6 +125,12 @@ $appName = di('config')['app_name'];
 </div>
 <script src="<?= asset('bootstrap/js/bootstrap.bundle.min.js') ?>"></script>
 <script src="<?= asset('adminlte/js/adminlte.min.js') ?>"></script>
+<script>
+(function(){var i=document.getElementById('gSearch'),b=document.getElementById('gSuggest');if(!i)return;var tm=null,url='<?= url('sys016/search/suggest') ?>';
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+i.addEventListener('input',function(){clearTimeout(tm);var v=i.value.trim();if(v.length<2){b.style.display='none';return}tm=setTimeout(function(){fetch(url+'?q='+encodeURIComponent(v),{credentials:'same-origin'}).then(function(r){return r.json()}).then(function(a){if(!a.length){b.style.display='none';return}b.innerHTML=a.map(function(x){return '<a class="list-group-item list-group-item-action py-1 small" href="'+esc(x.url)+'"><i class="bi '+esc(x.icon)+'"></i> '+(x.code?'<code>'+esc(x.code)+'</code> ':'')+esc(x.title)+' <span class="text-muted float-end">'+esc(x.label)+'</span></a>'}).join('');b.style.display='block'}).catch(function(){})},220)});
+document.addEventListener('click',function(e){if(!b.contains(e.target)&&e.target!==i)b.style.display='none'});})();
+</script>
 <script>
 (function(){ // loc menu ben trai: go chu de chi hien muc khop, tu mo nhom/module chua muc do
   var inp = document.getElementById('menuFilter'); if (!inp) return;

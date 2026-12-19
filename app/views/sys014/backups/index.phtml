@@ -1,0 +1,56 @@
+<?php $cls = ['running' => 'primary', 'completed' => 'success', 'failed' => 'danger']; $vc = ['unverified' => 'secondary', 'ok' => 'success', 'failed' => 'danger'];
+$can = fn($a) => can('sys014.backups.' . $a); ?>
+<div class="row g-2 mb-2">
+  <div class="col-md-3"><div class="border rounded p-2 bg-body"><small class="text-muted"><?= e(t('bk.total_count')) ?></small><div class="fs-5"><?= (int) $sum['n'] ?></div></div></div>
+  <div class="col-md-3"><div class="border rounded p-2 bg-body"><small class="text-muted"><?= e(t('bk.total_size')) ?></small><div class="fs-5"><?= e(fmt_bytes((int) $sum['sz'])) ?></div></div></div>
+  <div class="col-md-3"><div class="border rounded p-2 bg-body"><small class="text-muted"><?= e(t('bk.last_ok')) ?></small><div class="fs-5"><?= $sum['last_ok'] ? e(fmt_datetime($sum['last_ok'])) : '—' ?></div></div></div>
+  <div class="col-md-3"><div class="border rounded p-2 bg-body"><small class="text-muted"><?= e(t('bk.free_disk')) ?></small><div class="fs-5"><?= $free ? e(fmt_bytes($free)) : '—' ?></div></div></div>
+</div>
+<?php if ($can('add') && !$trash): ?>
+<div class="card mb-2"><div class="card-body py-2"><div class="row g-2 align-items-center">
+  <form method="post" action="<?= url('sys014/backups/run') ?>" class="col-lg-7 d-flex gap-2 flex-wrap align-items-center"><?= csrf_field() ?>
+    <select name="backup_type" class="form-select form-select-sm w-auto"><?php foreach (['full', 'db', 'files'] as $x): ?><option value="<?= $x ?>"><?= e(t('bk.type.' . $x)) ?></option><?php endforeach; ?></select>
+    <input name="note" class="form-control form-control-sm w-auto" maxlength="300" placeholder="<?= e(t('field.note')) ?>">
+    <div class="form-check"><input class="form-check-input" type="checkbox" name="verify" value="1" id="vv" checked><label class="form-check-label small" for="vv"><?= e(t('bk.verify_after')) ?></label></div>
+    <button class="btn btn-sm btn-primary"><i class="bi bi-archive"></i> <?= e(t('bk.run_now')) ?></button></form>
+  <form method="post" action="<?= url('sys014/backups/upload') ?>" enctype="multipart/form-data" class="col-lg-5 d-flex gap-2"><?= csrf_field() ?>
+    <input type="file" name="file" accept=".zip" class="form-control form-control-sm" required><button class="btn btn-sm btn-outline-primary"><i class="bi bi-upload"></i> <?= e(t('bk.upload')) ?></button></form>
+</div></div></div>
+<?php endif; ?>
+<div class="card">
+  <div class="card-header"><form class="row g-2 align-items-center" method="get">
+    <?php if ($trash): ?><input type="hidden" name="trash" value="1"><?php endif; ?>
+    <div class="col-auto"><input type="search" name="q" value="<?= e($q) ?>" class="form-control form-control-sm" placeholder="<?= e(t('common.search')) ?>"></div>
+    <div class="col-auto"><select name="type" class="form-select form-select-sm"><option value=""><?= e(t('bk.type')) ?></option><?php foreach (['full', 'db', 'files'] as $x): ?><option value="<?= $x ?>" <?= $type === $x ? 'selected' : '' ?>><?= e(t('bk.type.' . $x)) ?></option><?php endforeach; ?></select></div>
+    <div class="col-auto"><button class="btn btn-sm btn-outline-primary"><i class="bi bi-search"></i> <?= e(t('common.search')) ?></button></div>
+    <div class="col text-end"><?php if ($trash): ?><a href="<?= url('sys014/backups') ?>" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i> <?= e(t('common.back')) ?></a>
+      <?php elseif ($can('delete')): ?><a href="<?= url('sys014/backups?trash=1') ?>" class="btn btn-sm btn-outline-secondary"><i class="bi bi-trash"></i> <?= e(t('common.trash')) ?></a><?php endif; ?></div>
+  </form></div>
+  <div class="card-body p-0 table-responsive"><table class="table table-sm table-hover table-striped mb-0 align-middle">
+    <thead><tr><th>#</th><th><?= e(t('field.time')) ?></th><th><?= e(t('bk.type')) ?></th><th><?= e(t('bk.trigger')) ?></th><th><?= e(t('bk.size')) ?></th><th><?= e(t('bk.content')) ?></th><th><?= e(t('field.status')) ?></th><th><?= e(t('bk.integrity')) ?></th><th></th></tr></thead><tbody>
+    <?php foreach ($pg['rows'] as $r): $dis = !$r['file_name']; ?><tr>
+      <td><?= (int) $r['id'] ?><?= $r['is_locked'] ? ' <i class="bi bi-lock-fill text-warning" title="' . e(t('bk.locked')) . '"></i>' : '' ?></td>
+      <td class="text-nowrap"><?= e(fmt_datetime($r['created_at'])) ?></td><td><?= e(t('bk.type.' . $r['backup_type'])) ?></td>
+      <td><small><?= e(t('bk.trg.' . $r['trigger_type'])) ?><?= $r['schedule_name'] ? ' · ' . e($r['schedule_name']) : '' ?></small><?= $r['note'] ? '<br><small class="text-muted">' . e($r['note']) . '</small>' : '' ?></td>
+      <td class="text-nowrap"><?= $r['file_name'] ? e(fmt_bytes((int) $r['size_bytes'])) : '—' ?></td>
+      <td><small><?= $r['table_count'] !== null ? (int) $r['table_count'] . ' ' . e(t('bk.tables')) . ', ' . (int) $r['row_count'] . ' ' . e(t('bk.rows')) : '' ?><?= $r['file_count'] !== null ? ' ' . (int) $r['file_count'] . ' ' . e(t('bk.files')) : '' ?></small></td>
+      <td><span class="badge text-bg-<?= $cls[$r['status']] ?>" <?= $r['message'] ? 'title="' . e($r['message']) . '"' : '' ?>><?= e(t('bk.st.' . $r['status'])) ?></span></td>
+      <td><span class="badge text-bg-<?= $vc[$r['verify_status']] ?>" title="<?= e((string) $r['verify_message']) ?>"><?= e(t('bk.vf.' . $r['verify_status'])) ?><?= $r['verify_deep'] && $r['verify_status'] === 'ok' ? ' ★' : '' ?></span></td>
+      <td class="text-end text-nowrap">
+      <?php if ($trash): ?>
+        <?php if ($can('delete')): ?><form method="post" action="<?= url('sys014/backups/restore') ?>" class="d-inline"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $r['id'] ?>"><button class="btn btn-sm btn-outline-success"><i class="bi bi-arrow-counterclockwise"></i></button></form>
+          <?php if (!$dis): ?><form method="post" action="<?= url('sys014/backups/purge') ?>" class="d-inline" data-confirm="<?= e(t('bk.confirm_purge')) ?>"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $r['id'] ?>"><button class="btn btn-sm btn-outline-danger" title="<?= e(t('bk.purge')) ?>"><i class="bi bi-x-octagon"></i></button></form><?php endif; ?><?php endif; ?>
+      <?php elseif ($r['status'] === 'completed' && !$dis): ?>
+        <a class="btn btn-sm btn-outline-secondary" href="<?= url('sys014/backups/download/' . (int) $r['id']) ?>" title="<?= e(t('bk.download')) ?>"><i class="bi bi-download"></i></a>
+        <?php if ($can('edit')): ?>
+        <form method="post" action="<?= url('sys014/backups/verify') ?>" class="d-inline"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $r['id'] ?>"><button class="btn btn-sm btn-outline-info" title="<?= e(t('bk.verify')) ?>"><i class="bi bi-patch-check"></i></button></form>
+        <?php if ($r['backup_type'] !== 'files'): ?><form method="post" action="<?= url('sys014/backups/verify') ?>" class="d-inline"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $r['id'] ?>"><input type="hidden" name="deep" value="1"><button class="btn btn-sm btn-outline-info" title="<?= e(t('bk.verify_deep')) ?>"><i class="bi bi-shield-check"></i></button></form><?php endif; ?>
+        <form method="post" action="<?= url('sys014/backups/lock') ?>" class="d-inline"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $r['id'] ?>"><button class="btn btn-sm btn-outline-warning" title="<?= e(t('bk.lock')) ?>"><i class="bi bi-lock"></i></button></form><?php endif; ?>
+        <?php if (can('sys014.restores.add')): ?><a class="btn btn-sm btn-outline-danger" href="<?= url('sys014/backups/confirm/' . (int) $r['id']) ?>" title="<?= e(t('bk.restore')) ?>"><i class="bi bi-arrow-counterclockwise"></i></a><?php endif; ?>
+      <?php endif; ?>
+      <?php if (!$trash && $can('delete')): ?><form method="post" action="<?= url('sys014/backups/delete') ?>" class="d-inline" data-confirm="<?= e(t('msg.confirm_delete')) ?>"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $r['id'] ?>"><button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button></form><?php endif; ?>
+      </td></tr><?php endforeach; ?>
+    <?php if (!$pg['rows']): ?><tr><td colspan="9" class="text-center text-muted py-4"><?= e(t('common.no_data')) ?></td></tr><?php endif; ?>
+  </tbody></table></div>
+  <div class="card-footer"><?php $this->partial('partials/pager', ['pg' => $pg]); ?></div>
+</div>

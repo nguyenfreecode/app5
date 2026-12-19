@@ -88,6 +88,12 @@ final class Lang
         return $text;
     }
 
+    /** Ban dich cua khoa theo mot ngon ngu bat ky (khong thay doi ngon ngu hien tai). */
+    public function getIn(string $code, string $key): ?string
+    {
+        return $this->messages($code)[$key] ?? null;
+    }
+
     private function messages(string $code): array
     {
         if (isset($this->messages[$code])) {

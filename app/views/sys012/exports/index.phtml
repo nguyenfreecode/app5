@@ -1,0 +1,11 @@
+<div class="card">
+  <div class="card-header d-flex"><?php if (can('sys012.exports.add')): ?><a class="btn btn-sm btn-primary ms-auto" href="<?= url('sys012/exports/create') ?>"><i class="bi bi-download"></i> <?= e(t('io.new_export')) ?></a><?php endif; ?></div>
+  <div class="card-body p-0 table-responsive"><table class="table table-sm table-hover table-striped align-middle mb-0">
+    <thead><tr><th>#</th><th><?= e(t('io.entity')) ?></th><th><?= e(t('io.format')) ?></th><th class="text-end"><?= e(t('io.total')) ?></th><th><?= e(t('io.file')) ?></th><th><?= e(t('field.user')) ?></th><th><?= e(t('field.time')) ?></th><th></th></tr></thead><tbody>
+    <?php foreach ($pg['rows'] as $r): $en = \App\Core\Io\Io::entity($r['entity']); ?><tr>
+      <td><a href="<?= url('sys012/exports/view/' . (int) $r['id']) ?>">#<?= (int) $r['id'] ?></a></td><td><?= e($en ? $en->label() : $r['entity']) ?></td><td><?= strtoupper(e($r['format'])) ?></td><td class="text-end"><?= (int) $r['total_rows'] ?></td>
+      <td class="small"><?= e($r['res_name']) ?></td><td><?= e($r['username']) ?></td><td class="small text-nowrap"><?= e(fmt_datetime($r['created_at'])) ?></td>
+      <td class="text-end"><?php if ($r['result_file_id']): ?><a class="btn btn-sm btn-outline-secondary" href="<?= url('sys010/download/get/' . (int) $r['result_file_id']) ?>"><i class="bi bi-download"></i></a><?php endif; ?></td></tr><?php endforeach; ?>
+    <?php if (!$pg['rows']): ?><tr><td colspan="8" class="text-center text-muted py-4"><?= e(t('common.no_data')) ?></td></tr><?php endif; ?></tbody></table></div>
+  <div class="card-footer"><?php $this->partial('partials/pager', ['pg' => $pg]); ?></div>
+</div>

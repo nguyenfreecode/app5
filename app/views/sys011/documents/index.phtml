@@ -1,0 +1,29 @@
+<?php $sc = ['draft' => 'secondary', 'in_review' => 'warning', 'approved' => 'success', 'archived' => 'dark']; $cc = ['public' => 'success', 'internal' => 'info', 'confidential' => 'danger'];
+$gq = fn($k) => (string) ($_GET[$k] ?? ''); ?>
+<div class="card">
+  <div class="card-header"><form class="row g-2 align-items-center" method="get">
+    <?php if ($trash): ?><input type="hidden" name="trash" value="1"><?php endif; ?>
+    <div class="col-auto"><input type="search" name="q" value="<?= e($q) ?>" class="form-control form-control-sm" placeholder="<?= e(t('dc.search_hint')) ?>" style="min-width:240px"></div>
+    <div class="col-auto"><select name="category" class="form-select form-select-sm"><option value=""><?= e(t('field.category')) ?></option><?php foreach ($cats as $id => $l): ?><option value="<?= (int) $id ?>" <?= $gq('category') == $id ? 'selected' : '' ?>><?= e($l) ?></option><?php endforeach; ?></select></div>
+    <div class="col-auto"><select name="status" class="form-select form-select-sm"><option value=""><?= e(t('field.status')) ?></option><?php foreach ($sc as $k => $_): ?><option value="<?= $k ?>" <?= $gq('status') === $k ? 'selected' : '' ?>><?= e(t('dc.status.' . $k)) ?></option><?php endforeach; ?></select></div>
+    <div class="col-auto"><select name="confidentiality" class="form-select form-select-sm"><option value=""><?= e(t('dc.confidentiality')) ?></option><?php foreach ($cc as $k => $_): ?><option value="<?= $k ?>" <?= $gq('confidentiality') === $k ? 'selected' : '' ?>><?= e(t('dc.conf.' . $k)) ?></option><?php endforeach; ?></select></div>
+    <div class="col-auto form-check ms-2"><input class="form-check-input" type="checkbox" name="scope" value="mine" id="mine" <?= $gq('scope') === 'mine' ? 'checked' : '' ?>><label class="form-check-label small" for="mine"><?= e(t('fl.scope.mine')) ?></label></div>
+    <div class="col-auto"><button class="btn btn-sm btn-outline-primary"><i class="bi bi-search"></i> <?= e(t('common.search')) ?></button></div>
+    <div class="col text-end">
+      <?php if (can('sys011.documents.delete')): ?><a class="btn btn-sm btn-outline-secondary" href="?trash=<?= $trash ? 0 : 1 ?>"><i class="bi bi-trash"></i> <?= e(t($trash ? 'common.back' : 'common.trash')) ?></a><?php endif; ?>
+      <?php if (can('sys011.documents.add')): ?><a href="<?= url('sys011/documents/create') ?>" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg"></i> <?= e(t('dc.new')) ?></a><?php endif; ?></div>
+  </form></div>
+  <div class="card-body p-0 table-responsive"><table class="table table-sm table-hover table-striped align-middle mb-0">
+    <thead><tr><th><?= e(t('dc.doc_no')) ?></th><th><?= e(t('field.title')) ?></th><th><?= e(t('field.category')) ?></th><th><?= e(t('field.scope_node')) ?></th><th><?= e(t('dc.confidentiality')) ?></th><th><?= e(t('field.status')) ?></th><th class="text-center">v</th><th><?= e(t('fl.owner')) ?></th><th><?= e(t('field.updated')) ?></th><th></th></tr></thead><tbody>
+    <?php foreach ($pg['rows'] as $r): ?><tr>
+      <td class="text-nowrap"><code><?= e($r['doc_no']) ?></code></td>
+      <td><a href="<?= url('sys011/documents/view/' . (int) $r['id']) ?>"><?= e($r['title']) ?></a><?php if ($r['tags']): ?><div class="small"><?php foreach (explode(', ', $r['tags']) as $tg): ?><a class="badge text-bg-light text-decoration-none" href="?tag=<?= urlencode($tg) ?>">#<?= e($tg) ?></a> <?php endforeach; ?></div><?php endif; ?></td>
+      <td><?= e($r['cat_name']) ?></td><td><?= e($r['node_code']) ?></td>
+      <td><span class="badge text-bg-<?= $cc[$r['confidentiality']] ?>"><?= e(t('dc.conf.' . $r['confidentiality'])) ?></span></td>
+      <td><span class="badge text-bg-<?= $sc[$r['status']] ?>"><?= e(t('dc.status.' . $r['status'])) ?></span></td>
+      <td class="text-center"><?= (int) $r['version_count'] ?></td><td><?= e($r['owner_name']) ?></td><td class="small text-nowrap"><?= e(fmt_datetime($r['updated_at'] ?: $r['created_at'])) ?></td>
+      <td class="text-end"><?php if ($trash): ?><form method="post" action="<?= url('sys011/documents/restore') ?>"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $r['id'] ?>"><button class="btn btn-sm btn-outline-success"><i class="bi bi-arrow-counterclockwise"></i></button></form><?php endif; ?></td></tr>
+    <?php endforeach; ?>
+    <?php if (!$pg['rows']): ?><tr><td colspan="10" class="text-center text-muted py-4"><?= e(t('common.no_data')) ?></td></tr><?php endif; ?></tbody></table></div>
+  <div class="card-footer"><?php $this->partial('partials/pager', ['pg' => $pg]); ?></div>
+</div>

@@ -1,0 +1,68 @@
+<?php use App\Core\Files; ?>
+<?php $sc = ['draft' => 'secondary', 'in_review' => 'warning', 'approved' => 'success', 'archived' => 'dark']; $cc = ['public' => 'success', 'internal' => 'info', 'confidential' => 'danger'];
+$did = (int) $d['id']; $trashed = (bool) $d['deleted_at'];
+$wf = function (string $do, string $cls, string $icon, bool $comment = false) use ($did) { ob_start(); ?>
+  <form method="post" action="<?= url('sys011/documents/workflow') ?>" class="d-inline"><?= csrf_field() ?><input type="hidden" name="id" value="<?= $did ?>"><input type="hidden" name="do" value="<?= $do ?>">
+    <?php if ($comment): ?><input name="comment" class="form-control form-control-sm d-inline-block w-auto" placeholder="<?= e(t('ap.comment_hint')) ?>"><?php endif; ?>
+    <button class="btn btn-sm btn-<?= $cls ?>"><i class="bi <?= $icon ?>"></i> <?= e(t('dc.do.' . $do)) ?></button></form> <?php return ob_get_clean(); }; ?>
+<div class="card mb-3">
+  <div class="card-header d-flex flex-wrap gap-2 align-items-center">
+    <a href="<?= url('sys011/documents') ?>" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i> <?= e(t('common.back')) ?></a>
+    <strong><?= e($d['title']) ?></strong> <span class="badge text-bg-<?= $sc[$d['status']] ?>"><?= e(t('dc.status.' . $d['status'])) ?></span>
+    <span class="badge text-bg-<?= $cc[$d['confidentiality']] ?>"><?= e(t('dc.conf.' . $d['confidentiality'])) ?></span><?php if ($trashed): ?><span class="badge text-bg-secondary"><?= e(t('common.trash')) ?></span><?php endif; ?>
+    <?php if (!$trashed): ?><span class="ms-auto d-flex flex-wrap gap-1 align-items-center">
+      <?php if ($d['status'] === 'draft' && $p['edit']) echo $wf('submit', 'primary', 'bi-send'); ?>
+      <?php if ($d['status'] === 'in_review' && $p['approve']): echo $wf('approve', 'success', 'bi-check2-circle'), $wf('reject', 'warning', 'bi-arrow-counterclockwise', true); endif; ?>
+      <?php if (in_array($d['status'], ['approved', 'draft'], true) && ($p['approve'] || $p['edit'])) echo $wf('archive', 'outline-dark', 'bi-archive'); ?>
+      <?php if (in_array($d['status'], ['approved', 'archived'], true) && ($p['edit'] || $p['approve'])) echo $wf('reopen', 'outline-secondary', 'bi-unlock'); ?>
+      <?php if ($p['edit']): ?><a class="btn btn-sm btn-outline-primary" href="<?= url('sys011/documents/version/' . $did) ?>"><i class="bi bi-file-earmark-plus"></i> <?= e(t('dc.new_version')) ?></a>
+        <a class="btn btn-sm btn-outline-primary" href="<?= url('sys011/documents/edit/' . $did) ?>"><i class="bi bi-pencil"></i></a><?php endif; ?>
+      <?php if ($p['delete']): ?><form method="post" action="<?= url('sys011/documents/delete') ?>" class="d-inline" data-confirm="<?= e(t('msg.confirm_delete')) ?>"><?= csrf_field() ?><input type="hidden" name="id" value="<?= $did ?>"><button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button></form><?php endif; ?>
+    </span><?php endif; ?>
+  </div>
+  <div class="card-body"><dl class="row mb-0">
+    <dt class="col-sm-3"><?= e(t('dc.doc_no')) ?></dt><dd class="col-sm-9"><code><?= e($d['doc_no'] ?: '—') ?></code></dd>
+    <dt class="col-sm-3"><?= e(t('field.category')) ?></dt><dd class="col-sm-9"><?= e($d['cat_name'] ?: '—') ?></dd>
+    <dt class="col-sm-3"><?= e(t('field.scope_node')) ?></dt><dd class="col-sm-9"><?= e($d['node_name']) ?></dd>
+    <dt class="col-sm-3"><?= e(t('fl.owner')) ?></dt><dd class="col-sm-9"><?= e($d['owner_name']) ?> · <?= e(fmt_datetime($d['created_at'])) ?></dd>
+    <?php if ($d['tags']): ?><dt class="col-sm-3"><?= e(t('dc.tags')) ?></dt><dd class="col-sm-9"><?php foreach (explode(', ', $d['tags']) as $tg): ?><a class="badge text-bg-light text-decoration-none" href="<?= url('sys011/documents?tag=' . urlencode($tg)) ?>">#<?= e($tg) ?></a> <?php endforeach; ?></dd><?php endif; ?>
+    <?php if ($d['effective_date'] || $d['expiry_date']): ?><dt class="col-sm-3"><?= e(t('dc.effective_date')) ?> → <?= e(t('dc.expiry_date')) ?></dt><dd class="col-sm-9"><?= e(fmt_date($d['effective_date'])) ?> → <?= e(fmt_date($d['expiry_date'])) ?><?php if ($d['expiry_date'] && $d['expiry_date'] < date('Y-m-d')): ?> <span class="badge text-bg-danger"><?= e(t('dc.expired')) ?></span><?php endif; ?></dd><?php endif; ?>
+    <?php if ($d['description']): ?><dt class="col-sm-3"><?= e(t('field.description')) ?></dt><dd class="col-sm-9"><?= nl2br(e($d['description'])) ?></dd><?php endif; ?>
+    <?php if ($d['reviewed_at']): ?><dt class="col-sm-3"><?= e(t('dc.reviewed')) ?></dt><dd class="col-sm-9"><?= e($d['reviewer_name']) ?> · <?= e(fmt_datetime($d['reviewed_at'])) ?><?= $d['review_comment'] ? ' — ' . e($d['review_comment']) : '' ?></dd><?php endif; ?>
+  </dl></div>
+</div>
+<div class="row">
+  <div class="col-lg-8">
+    <div class="card mb-3"><div class="card-header d-flex align-items-center gap-2"><h3 class="card-title mb-0"><?= e(t('dc.content')) ?> — v<?= (int) ($ver['version_no'] ?? 0) ?></h3>
+      <?php if (!$isCurrent): ?><span class="badge text-bg-warning"><?= e(t('dc.old_version')) ?></span><a class="small ms-1" href="<?= url('sys011/documents/view/' . $did) ?>"><?= e(t('dc.go_current')) ?></a>
+        <?php if ($p['edit'] && !$trashed): ?><form method="post" action="<?= url('sys011/documents/restoreversion') ?>" class="ms-auto" data-confirm="<?= e(t('dc.confirm_restore')) ?>"><?= csrf_field() ?><input type="hidden" name="id" value="<?= $did ?>"><input type="hidden" name="version_id" value="<?= (int) $ver['id'] ?>"><button class="btn btn-sm btn-outline-primary"><i class="bi bi-arrow-counterclockwise"></i> <?= e(t('dc.restore_version')) ?></button></form><?php endif; ?><?php endif; ?></div>
+      <div class="card-body">
+        <?php if ($ver && $ver['title'] !== $d['title']): ?><div class="text-muted small mb-2"><?= e($ver['title']) ?></div><?php endif; ?>
+        <?php if ($ver && $ver['body'] !== null): ?><pre class="mb-3" style="white-space:pre-wrap;font-family:inherit"><?= e($ver['body']) ?></pre><?php endif; ?>
+        <?php if ($file): ?><div class="border rounded p-2 d-flex align-items-center gap-2"><i class="bi bi-paperclip"></i> <span><?= e($file['original_name']) ?></span> <small class="text-muted"><?= e(Files::fmt((int) $file['size'])) ?></small>
+          <a class="btn btn-sm btn-primary ms-auto" href="<?= url('sys010/download/get/' . (int) $file['id']) ?>"><i class="bi bi-download"></i> <?= e(t('fl.download')) ?></a></div><?php endif; ?>
+        <?php if ($ver && $ver['body'] === null && !$file): ?><span class="text-muted"><?= e(t('common.no_data')) ?></span><?php endif; ?>
+        <?php if ($ver && $ver['change_note']): ?><div class="small text-muted mt-2"><i class="bi bi-chat-left-text"></i> <?= e($ver['change_note']) ?></div><?php endif; ?>
+      </div></div>
+    <div class="card mb-3"><div class="card-header"><h3 class="card-title"><?= e(t('dc.history')) ?></h3></div><div class="card-body p-0 table-responsive" style="max-height:340px"><table class="table table-sm mb-0"><tbody>
+      <?php foreach ($hist as $h): ?><tr><td class="text-nowrap small"><?= e(fmt_datetime($h['created_at'])) ?></td><td><?= e($h['username']) ?></td><td><span class="badge text-bg-light"><?= e(t('dc.act.' . $h['action'])) ?></span></td>
+        <td class="small"><?= e($h['comment']) ?><?php if ($h['changes']): foreach ((array) json_decode($h['changes'], true) as $k => $c): ?> <code><?= e($k) ?>: <?= e(is_array($c) ? (string) ($c[0] ?? '') . ' → ' . (string) ($c[1] ?? '') : (string) $c) ?></code><?php endforeach; endif; ?></td></tr><?php endforeach; ?></tbody></table></div></div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card mb-3"><div class="card-header"><h3 class="card-title"><?= e(t('dc.versions')) ?> (<?= count($versions) ?>)</h3></div><ul class="list-group list-group-flush">
+      <?php foreach ($versions as $v): ?><li class="list-group-item py-2 <?= $ver && (int) $ver['id'] === (int) $v['id'] ? 'active' : '' ?>">
+        <a class="<?= $ver && (int) $ver['id'] === (int) $v['id'] ? 'text-white' : '' ?>" href="<?= url('sys011/documents/view/' . $did . '?v=' . (int) $v['id']) ?>"><strong>v<?= (int) $v['version_no'] ?></strong><?= (int) $v['id'] === (int) $d['current_version_id'] ? ' (' . e(t('dc.current')) . ')' : '' ?></a>
+        <?= $v['file_id'] ? '<i class="bi bi-paperclip"></i>' : '' ?><div class="small"><?= e($v['username']) ?> · <?= e(fmt_datetime($v['created_at'])) ?><?= $v['change_note'] ? ' — ' . e($v['change_note']) : '' ?></div></li><?php endforeach; ?></ul></div>
+    <?php if ($p['share']): ?><div class="card mb-3"><div class="card-header"><h3 class="card-title"><?= e(t('fl.sharing')) ?></h3></div><div class="card-body p-0"><table class="table table-sm mb-0"><tbody>
+      <?php foreach ($acl as $a): ?><tr><td><span class="badge text-bg-light"><?= e(t('wf.assignee.' . $a['subject_type'])) ?></span> <?= e(\App\Core\Approvers::label($a['subject_type'], (int) $a['subject_id'])) ?>
+        <div class="small text-muted"><?= e(t('dc.perm.view')) ?><?= $a['can_edit'] ? ' · ' . e(t('dc.perm.edit')) : '' ?><?= $a['can_share'] ? ' · ' . e(t('dc.perm.share')) : '' ?><?= $a['can_approve'] ? ' · ' . e(t('dc.perm.approve')) : '' ?></div></td>
+        <td class="text-end"><form method="post" action="<?= url('sys011/documents/unshare') ?>"><?= csrf_field() ?><input type="hidden" name="id" value="<?= $did ?>"><input type="hidden" name="acl_id" value="<?= (int) $a['id'] ?>"><button class="btn btn-sm btn-outline-danger"><i class="bi bi-x"></i></button></form></td></tr><?php endforeach; ?>
+      <?php if (!$acl): ?><tr><td class="text-muted text-center py-2"><?= e(t('fl.not_shared')) ?></td></tr><?php endif; ?></tbody></table></div>
+      <?php if (!$trashed): ?><form method="post" action="<?= url('sys011/documents/share') ?>" class="card-footer"><?= csrf_field() ?><input type="hidden" name="id" value="<?= $did ?>">
+        <div class="row g-2"><div class="col-4"><select class="form-select form-select-sm" name="subject_type" id="stype"><?php foreach (['user', 'role', 'node'] as $s): ?><option value="<?= $s ?>"><?= e(t('wf.assignee.' . $s)) ?></option><?php endforeach; ?></select></div>
+          <div class="col-8"><?php foreach (['user', 'role', 'node'] as $s): ?><select class="form-select form-select-sm sub" data-t="<?= $s ?>" name="subject_<?= $s ?>"><?php foreach ($subjects[$s] as $id => $l): ?><option value="<?= (int) $id ?>"><?= e($l) ?></option><?php endforeach; ?></select><?php endforeach; ?></div>
+          <div class="col-12 small"><?php foreach (['edit', 'share', 'approve'] as $f): ?><label class="me-2"><input type="checkbox" name="can_<?= $f ?>" value="1"> <?= e(t('dc.perm.' . $f)) ?></label><?php endforeach; ?></div>
+          <div class="col-12"><button class="btn btn-sm btn-primary w-100"><?= e(t('common.add')) ?></button></div></div></form>
+        <script>(function(){var s=document.getElementById('stype');function f(){document.querySelectorAll('.sub').forEach(function(x){x.style.display=x.dataset.t===s.value?'':'none';x.disabled=x.dataset.t!==s.value})}s.addEventListener('change',f);f()})();</script><?php endif; ?></div><?php endif; ?>
+  </div>
+</div>

@@ -1,0 +1,34 @@
+<?php $adv = $p['mode'] !== 'smart' || $p['node'] || $p['from'] !== '' || $p['to'] !== '' || $p['sort'] !== 'relevance'; ?>
+<?php if ($big): ?><div class="alert alert-warning py-2"><?= e(t('srch.big_unindexed', ['list' => implode(', ', $big)])) ?> <a href="<?= url('sys016/sources') ?>"><?= e(t('menu.search_sources')) ?></a></div><?php endif; ?>
+<div class="card mb-2"><div class="card-body">
+<form method="get" action="<?= url('sys016/search') ?>">
+  <div class="input-group mb-2"><input type="search" name="q" value="<?= e($q) ?>" maxlength="200" class="form-control form-control-lg" placeholder="<?= e(t('srch.placeholder')) ?>" autofocus autocomplete="off">
+    <button class="btn btn-primary"><i class="bi bi-search"></i> <?= e(t('common.search')) ?></button></div>
+  <div class="mb-2"><?php foreach ($allowed as $k => $c): ?><div class="form-check form-check-inline"><input class="form-check-input" type="checkbox" name="e[]" value="<?= e($k) ?>" id="e_<?= e($k) ?>" <?= in_array($k, $p['entities'], true) ? 'checked' : '' ?>><label class="form-check-label small" for="e_<?= e($k) ?>"><i class="bi <?= e($c['icon']) ?>"></i> <?= e(t($c['label'])) ?><?= $res && isset($res['facets'][$k]) ? ' <span class="badge text-bg-secondary">' . (int) $res['facets'][$k] . '</span>' : '' ?></label></div><?php endforeach; ?></div>
+  <a class="small" data-bs-toggle="collapse" href="#advBox" role="button"><i class="bi bi-sliders"></i> <?= e(t('srch.advanced')) ?></a>
+  <div class="collapse <?= $adv ? 'show' : '' ?> mt-2" id="advBox"><div class="row g-2">
+    <div class="col-md-3"><label class="form-label small"><?= e(t('srch.mode')) ?></label><select name="mode" class="form-select form-select-sm"><?php foreach (['smart', 'exact', 'contains', 'boolean'] as $m): ?><option value="<?= $m ?>" <?= $p['mode'] === $m ? 'selected' : '' ?>><?= e(t('srch.mode.' . $m)) ?></option><?php endforeach; ?></select></div>
+    <div class="col-md-3"><label class="form-label small"><?= e(t('srch.node')) ?></label><select name="node" class="form-select form-select-sm"><option value=""></option><?php foreach ($nodes as $n): ?><option value="<?= (int) $n['id'] ?>" <?= (int) $p['node'] === (int) $n['id'] ? 'selected' : '' ?>><?= e($n['code'] . ' · ' . $n['name']) ?></option><?php endforeach; ?></select></div>
+    <div class="col-md-2"><label class="form-label small"><?= e(t('srch.from')) ?></label><input type="date" name="from" value="<?= e($p['from']) ?>" class="form-control form-control-sm"></div>
+    <div class="col-md-2"><label class="form-label small"><?= e(t('srch.to')) ?></label><input type="date" name="to" value="<?= e($p['to']) ?>" class="form-control form-control-sm"></div>
+    <div class="col-md-2"><label class="form-label small"><?= e(t('srch.sort')) ?></label><select name="sort" class="form-select form-select-sm"><option value="relevance"><?= e(t('srch.sort.relevance')) ?></option><option value="newest" <?= $p['sort'] === 'newest' ? 'selected' : '' ?>><?= e(t('srch.sort.newest')) ?></option></select></div>
+    <div class="col-12 small text-muted"><?= e(t('srch.help.' . ($p['mode'] === 'boolean' ? 'boolean' : 'smart'))) ?></div>
+  </div></div>
+</form></div></div>
+<?php if ($saved): ?><div class="mb-2 small"><i class="bi bi-bookmark-star"></i> <?= e(t('menu.search_saved')) ?>: <?php foreach ($saved as $s): ?><a class="badge text-bg-light border text-decoration-none" href="<?= url('sys016/search?' . $s['query_string']) ?>"><?= e($s['name']) ?></a> <?php endforeach; ?></div><?php endif; ?>
+<?php if ($res): ?>
+  <?php if ($res['error']): ?><div class="alert alert-danger"><?= e(t('srch.err.syntax')) ?></div><?php else: ?>
+  <div class="d-flex justify-content-between align-items-center mb-2"><div class="text-muted small"><?= e(t('srch.found', ['n' => ($res['capped'] ? '≥ ' : '') . $res['total'], 'ms' => $res['ms']])) ?></div>
+    <?php if ($canSave && $res['total']): ?><form method="post" action="<?= url('sys016/saved/save') ?>" class="d-flex gap-1"><?= csrf_field() ?><input type="hidden" name="qs" value="<?= e(preg_replace('/(^|&)page=\d+/', '', $qs)) ?>"><input name="name" class="form-control form-control-sm" style="width:170px" maxlength="150" placeholder="<?= e(t('srch.save_name')) ?>" required><button class="btn btn-sm btn-outline-secondary" title="<?= e(t('srch.save')) ?>"><i class="bi bi-bookmark-plus"></i></button></form><?php endif; ?></div>
+  <?php foreach ($res['rows'] as $r): ?>
+    <div class="card mb-2"><div class="card-body py-2">
+      <div class="d-flex justify-content-between"><div><i class="bi <?= e($r['icon']) ?> text-secondary"></i> <a class="fw-semibold" href="<?= url($r['url']) ?>"><?= $r['title_html'] ?></a><?php if ($r['code'] && $r['code'] !== $r['title_html']): ?> <code class="ms-1"><?= $r['code_html'] ?></code><?php endif; ?></div>
+        <div class="text-nowrap"><span class="badge text-bg-secondary"><?= e(t($r['label'])) ?></span><?= $r['node'] ? ' <span class="badge text-bg-light border">' . e($r['node']) . '</span>' : '' ?></div></div>
+      <?php if ($r['snippet'] !== ''): ?><div class="small text-muted mt-1"><?= $r['snippet'] ?></div><?php endif; ?>
+      <div class="small text-muted"><?= $r['upd'] ? e(fmt_datetime($r['upd'])) : '' ?></div>
+    </div></div>
+  <?php endforeach; ?>
+  <?php if (!$res['rows']): ?><div class="text-center text-muted py-4"><?= e(t('srch.no_result')) ?></div><?php endif; ?>
+  <?php if ($res['pages'] > 1): ?><nav><ul class="pagination pagination-sm"><?php for ($i = max(1, $res['page'] - 4); $i <= min($res['pages'], $res['page'] + 4); $i++): $u = preg_replace('/(^|&)page=\d+/', '', $qs) . '&page=' . $i; ?><li class="page-item <?= $i === $res['page'] ? 'active' : '' ?>"><a class="page-link" href="<?= url('sys016/search?' . ltrim($u, '&')) ?>"><?= $i ?></a></li><?php endfor; ?></ul></nav><?php endif; ?>
+  <?php endif; ?>
+<?php else: ?><div class="text-center text-muted py-5"><i class="bi bi-search fs-1"></i><p><?= e(t('srch.start')) ?></p></div><?php endif; ?>

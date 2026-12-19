@@ -36,7 +36,11 @@ final class Repo
 
     public static function exec(string $sql, array $bind = []): bool
     {
-        return self::db()->execute($sql, $bind);
+        $ok = self::db()->execute($sql, $bind);
+        if (preg_match('/^\s*(?:INSERT\s+(?:IGNORE\s+)?INTO|UPDATE|DELETE\s+FROM|REPLACE\s+INTO)\s+`?([A-Za-z0-9_]+)`?/i', $sql, $m)) {
+            \App\Core\Cache\Cache::tableChanged($m[1]);
+        }
+        return $ok;
     }
 
     private static int $txDepth = 0;

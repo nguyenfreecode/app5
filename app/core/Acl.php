@@ -20,6 +20,19 @@ final class Acl
         if (!$uid) {
             return;
         }
+        $c = \App\Core\Cache\Cache::get('acl', 'u' . $uid, $hit);
+        if ($hit && is_array($c)) {
+            $this->grants = $c['g'];
+            $this->super = (bool) $c['s'];
+            return;
+        }
+        $t0 = microtime(true);
+        $this->build($uid);
+        \App\Core\Cache\Cache::set('acl', 'u' . $uid, ['g' => $this->grants, 's' => $this->super], null, (int) round((microtime(true) - $t0) * 1000));
+    }
+
+    private function build(int $uid): void
+    {
         $assign = Repo::all(
             'SELECT ur.role_id, ur.node_id, ur.include_children, r.is_super, n.id AS nid
                FROM sys004user_roles ur

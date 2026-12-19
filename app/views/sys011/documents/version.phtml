@@ -1,0 +1,11 @@
+<div class="card" style="max-width:900px"><form method="post" action="<?= url('sys011/documents/addversion') ?>" enctype="multipart/form-data"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $d['id'] ?>">
+  <div class="card-header"><strong><?= e($d['doc_no'] ?: '#' . $d['id']) ?></strong> · <?= e(t('dc.current_version')) ?> v<?= (int) $d['version_count'] ?></div>
+  <div class="card-body">
+    <div class="mb-3"><label class="form-label"><?= e(t('field.title')) ?></label><input class="form-control" name="title" maxlength="250" value="<?= e($d['title']) ?>"></div>
+    <div class="mb-3"><label class="form-label"><?= e(t('dc.content')) ?></label><textarea class="form-control font-monospace" name="body" rows="14"><?= e($cur['body'] ?? '') ?></textarea></div>
+    <div class="mb-3"><label class="form-label"><?= e(t('dc.attach_file')) ?></label><input type="file" class="form-control" name="file"><div class="form-text"><?= e(t('fl.server_max', ['max' => $max])) ?></div></div>
+    <div class="mb-0"><label class="form-label"><?= e(t('dc.change_note')) ?></label><input class="form-control" name="change_note" maxlength="500"></div>
+    <?php if (in_array($d['status'], ['approved', 'in_review'], true)): ?><div class="alert alert-warning mt-3 mb-0 small"><?= e(t('dc.version_resets')) ?></div><?php endif; ?>
+  </div>
+  <div class="card-footer"><button class="btn btn-primary"><?= e(t('dc.save_version')) ?></button> <a class="btn btn-outline-secondary" href="<?= url('sys011/documents/view/' . (int) $d['id']) ?>"><?= e(t('common.cancel')) ?></a></div>
+</form></div>

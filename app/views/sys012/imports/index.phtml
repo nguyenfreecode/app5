@@ -1,0 +1,18 @@
+<?php $sc = ['uploaded' => 'secondary', 'validated' => 'info', 'running' => 'warning', 'completed' => 'success', 'failed' => 'danger', 'cancelled' => 'dark'];
+$modes = ['insert' => 'io.mode.insert', 'update' => 'io.mode.update', 'upsert' => 'io.mode.upsert']; ?>
+<div class="card">
+  <div class="card-header d-flex flex-wrap gap-2 align-items-center">
+    <form class="d-flex gap-2" method="get"><select name="status" class="form-select form-select-sm"><option value=""><?= e(t('field.status')) ?></option>
+      <?php foreach ($sc as $k => $_): ?><option value="<?= $k ?>" <?= $status === $k ? 'selected' : '' ?>><?= e(t('io.status.' . $k)) ?></option><?php endforeach; ?></select>
+      <button class="btn btn-sm btn-outline-primary"><i class="bi bi-search"></i></button></form>
+    <?php if (can('sys012.imports.add')): ?><a class="btn btn-sm btn-primary ms-auto" href="<?= url('sys012/imports/create') ?>"><i class="bi bi-upload"></i> <?= e(t('io.new_import')) ?></a><?php endif; ?></div>
+  <div class="card-body p-0 table-responsive"><table class="table table-sm table-hover table-striped align-middle mb-0">
+    <thead><tr><th>#</th><th><?= e(t('io.entity')) ?></th><th><?= e(t('io.mode')) ?></th><th><?= e(t('io.file')) ?></th><th><?= e(t('field.status')) ?></th><th class="text-end"><?= e(t('io.total')) ?></th><th class="text-end"><?= e(t('io.inserted')) ?></th><th class="text-end"><?= e(t('io.updated')) ?></th><th class="text-end"><?= e(t('io.errors')) ?></th><th><?= e(t('field.user')) ?></th><th><?= e(t('field.time')) ?></th></tr></thead><tbody>
+    <?php foreach ($pg['rows'] as $r): $en = \App\Core\Io\Io::entity($r['entity']); ?><tr>
+      <td><a href="<?= url('sys012/imports/view/' . (int) $r['id']) ?>">#<?= (int) $r['id'] ?></a></td><td><?= e($en ? $en->label() : $r['entity']) ?></td><td><?= e(t($modes[$r['mode']] ?? '')) ?></td>
+      <td class="small"><?= e($r['src_name']) ?></td><td><span class="badge text-bg-<?= $sc[$r['status']] ?>"><?= e(t('io.status.' . $r['status'])) ?></span></td>
+      <td class="text-end"><?= (int) $r['total_rows'] ?></td><td class="text-end"><?= (int) $r['inserted_rows'] ?></td><td class="text-end"><?= (int) $r['updated_rows'] ?></td><td class="text-end"><?= (int) $r['error_rows'] ?></td>
+      <td><?= e($r['username']) ?></td><td class="small text-nowrap"><?= e(fmt_datetime($r['created_at'])) ?></td></tr><?php endforeach; ?>
+    <?php if (!$pg['rows']): ?><tr><td colspan="11" class="text-center text-muted py-4"><?= e(t('common.no_data')) ?></td></tr><?php endif; ?></tbody></table></div>
+  <div class="card-footer"><?php $this->partial('partials/pager', ['pg' => $pg]); ?></div>
+</div>

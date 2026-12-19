@@ -1,0 +1,15 @@
+<?php /** @var ?array $d */ $g = fn($k, $def = '') => $d[$k] ?? $def; ?>
+<div class="mb-3"><label class="form-label"><?= e(t('field.title')) ?> *</label><input class="form-control" name="title" maxlength="250" required value="<?= e($g('title')) ?>"></div>
+<div class="row">
+  <div class="col-md-6 mb-3"><label class="form-label"><?= e(t('field.category')) ?></label><select class="form-select" name="category_id"><option value="">—</option>
+    <?php foreach ($cats as $id => $l): ?><option value="<?= (int) $id ?>" <?= (int) $g('category_id') === (int) $id ? 'selected' : '' ?>><?= e($l) ?></option><?php endforeach; ?></select></div>
+  <div class="col-md-6 mb-3"><label class="form-label"><?= e(t('field.scope_node')) ?> *</label><select class="form-select" name="node_id" required>
+    <?php foreach ($nodes as $id => $l): ?><option value="<?= (int) $id ?>" <?= (int) $g('node_id') === (int) $id ? 'selected' : '' ?>><?= e($l) ?></option><?php endforeach; ?></select></div>
+  <div class="col-md-6 mb-3"><label class="form-label"><?= e(t('dc.confidentiality')) ?></label><select class="form-select" name="confidentiality">
+    <?php foreach (['public', 'internal', 'confidential'] as $c): ?><option value="<?= $c ?>" <?= $g('confidentiality', 'internal') === $c ? 'selected' : '' ?>><?= e(t('dc.conf.' . $c)) ?></option><?php endforeach; ?></select>
+    <div class="form-text"><?= e(t('help.dc_conf')) ?></div></div>
+  <div class="col-md-6 mb-3"><label class="form-label"><?= e(t('dc.tags')) ?></label><input class="form-control" name="tags" maxlength="255" value="<?= e($g('tags')) ?>"><div class="form-text"><?= e(t('help.dc_tags')) ?></div></div>
+  <div class="col-md-6 mb-3"><label class="form-label"><?= e(t('dc.effective_date')) ?></label><input type="date" class="form-control" name="effective_date" value="<?= e($g('effective_date')) ?>"></div>
+  <div class="col-md-6 mb-3"><label class="form-label"><?= e(t('dc.expiry_date')) ?></label><input type="date" class="form-control" name="expiry_date" value="<?= e($g('expiry_date')) ?>"></div>
+</div>
+<div class="mb-3"><label class="form-label"><?= e(t('field.description')) ?></label><textarea class="form-control" name="description" rows="2"><?= e($g('description')) ?></textarea></div>

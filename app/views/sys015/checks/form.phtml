@@ -1,0 +1,6 @@
+<div class="card" style="max-width:560px"><form method="post" action="<?= url('sys015/checks/save') ?>"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $r['id'] ?>"><div class="card-body">
+<p class="text-muted small"><?= e(t('mon.chkdesc.' . $r['code'])) ?></p>
+<div class="mb-3"><label class="form-label"><?= e(t('mon.warn')) ?> (≥ <?= e($r['unit']) ?>)</label><input class="form-control" name="warn_value" type="number" step="any" min="0" required value="<?= e((string) (float) $r['warn_value']) ?>"></div>
+<div class="mb-3"><label class="form-label"><?= e(t('mon.crit')) ?> (≥ <?= e($r['unit']) ?>)</label><input class="form-control" name="crit_value" type="number" step="any" min="0" required value="<?= e((string) (float) $r['crit_value']) ?>"></div>
+<div class="form-check form-switch"><input class="form-check-input" type="checkbox" name="enabled" id="en" <?= $r['enabled'] ? 'checked' : '' ?>><label class="form-check-label" for="en"><?= e(t('mon.enabled')) ?></label></div>
+</div><div class="card-footer"><button class="btn btn-primary"><?= e(t('common.save')) ?></button> <a class="btn btn-outline-secondary" href="<?= url('sys015/checks') ?>"><?= e(t('common.cancel')) ?></a></div></form></div>

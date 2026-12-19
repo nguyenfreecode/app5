@@ -1,0 +1,21 @@
+<?php $cls = ['queued' => 'warning', 'sending' => 'primary', 'sent' => 'success', 'failed' => 'danger', 'cancelled' => 'secondary']; ?>
+<div class="row g-2 mb-2"><?php foreach ($cls as $s => $c): ?><div class="col-auto"><a class="badge text-bg-<?= $c ?> text-decoration-none fs-6" href="?status=<?= $s ?>"><?= e(t('ml.st.' . $s)) ?>: <?= (int) ($stats[$s] ?? 0) ?></a></div><?php endforeach; ?></div>
+<div class="card">
+  <div class="card-header"><form class="row g-2 align-items-center" method="get">
+    <div class="col-auto"><input type="search" name="q" value="<?= e($q) ?>" class="form-control form-control-sm" placeholder="<?= e(t('common.search')) ?>"></div>
+    <div class="col-auto"><select name="status" class="form-select form-select-sm"><option value=""><?= e(t('field.status')) ?></option><?php foreach ($cls as $s => $c): ?><option value="<?= $s ?>" <?= $st === $s ? 'selected' : '' ?>><?= e(t('ml.st.' . $s)) ?></option><?php endforeach; ?></select></div>
+    <div class="col-auto"><select name="source" class="form-select form-select-sm"><option value=""><?= e(t('ml.source')) ?></option><?php foreach ($sources as $s): ?><option <?= $src === $s ? 'selected' : '' ?>><?= e($s) ?></option><?php endforeach; ?></select></div>
+    <div class="col-auto"><input type="date" name="from" value="<?= e($from) ?>" class="form-control form-control-sm"></div>
+    <div class="col-auto"><input type="date" name="to" value="<?= e($to) ?>" class="form-control form-control-sm"></div>
+    <div class="col-auto"><button class="btn btn-sm btn-outline-primary"><i class="bi bi-search"></i> <?= e(t('common.search')) ?></button></div>
+    <?php if (di('acl')->isSuper()): ?><div class="col text-end"></form><form method="post" action="<?= url('sys013/messages/process') ?>" class="d-inline"><?= csrf_field() ?><button class="btn btn-sm btn-outline-success"><i class="bi bi-send-check"></i> <?= e(t('ml.process_queue')) ?></button></form></div><?php else: ?></form><?php endif; ?>
+  </div>
+  <div class="card-body p-0 table-responsive"><table class="table table-sm table-hover table-striped mb-0">
+    <thead><tr><th>#</th><th><?= e(t('field.time')) ?></th><th><?= e(t('ml.to')) ?></th><th><?= e(t('ml.subject')) ?></th><th><?= e(t('ml.source')) ?></th><th><?= e(t('field.status')) ?></th><th><?= e(t('ml.attempts')) ?></th><th></th></tr></thead><tbody>
+    <?php foreach ($pg['rows'] as $r): ?><tr><td><?= (int) $r['id'] ?></td><td class="text-nowrap"><?= e(fmt_datetime($r['created_at'])) ?></td><td><?= e($r['to_email']) ?></td><td><?= e(mb_strimwidth($r['subject'], 0, 60, '…')) ?></td><td><small><?= e($r['source']) ?></small></td>
+      <td><span class="badge text-bg-<?= $cls[$r['status']] ?>" <?= $r['last_error'] ? 'title="' . e($r['last_error']) . '"' : '' ?>><?= e(t('ml.st.' . $r['status'])) ?></span></td><td><?= (int) $r['attempts'] ?>/<?= (int) $r['max_attempts'] ?></td>
+      <td class="text-end"><a class="btn btn-sm btn-outline-info" href="<?= url('sys013/messages/view/' . (int) $r['id']) ?>"><i class="bi bi-eye"></i></a></td></tr><?php endforeach; ?>
+    <?php if (!$pg['rows']): ?><tr><td colspan="8" class="text-center text-muted py-4"><?= e(t('common.no_data')) ?></td></tr><?php endif; ?>
+  </tbody></table></div>
+  <div class="card-footer"><?php $this->partial('partials/pager', ['pg' => $pg]); ?></div>
+</div>

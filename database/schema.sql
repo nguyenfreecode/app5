@@ -564,4 +564,633 @@ CREATE TABLE IF NOT EXISTS sys009issued (
   CONSTRAINT fk_is_rule FOREIGN KEY (rule_id) REFERENCES sys009rules(id)
 ) ENGINE=InnoDB;
 
+DROP TABLE IF EXISTS sys018runs, sys018access, sys018templates, sys018settings, sys017logs, sys017rules, sys017stats, sys017namespaces, sys017settings;
+DROP TABLE IF EXISTS sys016logs, sys016saved, sys016index, sys016sources, sys016settings, sys015incidents, sys015checks, sys015slow, sys015perf, sys015metrics, sys015settings;
+DROP TABLE IF EXISTS sys014restores, sys014backups, sys014schedules, sys013settings, sys013attempts, sys013messages, sys013batches, sys013template_langs, sys013templates, sys013accounts;
+DROP TABLE IF EXISTS sys012job_rows, sys012jobs, sys011history, sys011acl, sys011versions, sys011documents, sys011categories, sys010access_logs, sys010acl, sys010files, sys010types;
+
+-- =====================================================================
+-- sys010 File + sys011 Document + sys012 Import/Export (MariaDB 10.11)
+-- Dung chung cho schema.sql (cai moi) va upgrade_sys010_sys012.sql (nang cap)
+-- =====================================================================
+
+-- ---------------------------------------------------------------------
+-- sys010 - File Management
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS sys010types (          -- loai tap tin: dinh dang + dung luong toi da
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  code VARCHAR(30) NOT NULL,
+  name VARCHAR(100) NOT NULL,
+  extensions VARCHAR(255) NOT NULL,               -- danh sach duoi file, cach nhau dau phay: jpg,png
+  max_size_kb INT UNSIGNED NOT NULL DEFAULT 10240,
+  description VARCHAR(300) NULL,
+  status ENUM('active','inactive') NOT NULL DEFAULT 'active',
+  created_at DATETIME NOT NULL, created_by INT UNSIGNED NULL,
+  updated_at DATETIME NULL, updated_by INT UNSIGNED NULL,
+  deleted_at DATETIME NULL, deleted_by INT UNSIGNED NULL,
+  PRIMARY KEY (id), UNIQUE KEY uq_ft_code (code)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS sys010files (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  type_id INT UNSIGNED NULL,
+  original_name VARCHAR(255) NOT NULL,
+  ext VARCHAR(20) NOT NULL DEFAULT '',
+  mime VARCHAR(120) NOT NULL DEFAULT 'application/octet-stream',
+  size BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  sha256 CHAR(64) NOT NULL,
+  stored_path VARCHAR(120) NOT NULL,              -- tuong doi so voi storage/files, ten ngau nhien, khong co duoi
+  title VARCHAR(200) NULL,
+  description VARCHAR(500) NULL,
+  node_id INT UNSIGNED NULL,                      -- cong ty/don vi so huu (pham vi)
+  owner_id INT UNSIGNED NULL,
+  visibility ENUM('private','node','all') NOT NULL DEFAULT 'private',
+  ref_type VARCHAR(60) NULL,                      -- tap tin dinh kem cua mot ban ghi nghiep vu
+  ref_id BIGINT UNSIGNED NULL,
+  download_count INT UNSIGNED NOT NULL DEFAULT 0,
+  created_at DATETIME NOT NULL, created_by INT UNSIGNED NULL,
+  updated_at DATETIME NULL, updated_by INT UNSIGNED NULL,
+  deleted_at DATETIME NULL, deleted_by INT UNSIGNED NULL,
+  PRIMARY KEY (id), KEY ix_f_ref (ref_type, ref_id), KEY ix_f_owner (owner_id), KEY ix_f_node (node_id), KEY ix_f_hash (sha256),
+  CONSTRAINT fk_f_type FOREIGN KEY (type_id) REFERENCES sys010types(id),
+  CONSTRAINT fk_f_node FOREIGN KEY (node_id) REFERENCES sys002nodes(id)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS sys010acl (            -- chia se tap tin cho nguoi dung / vai tro / don vi
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  file_id BIGINT UNSIGNED NOT NULL,
+  subject_type ENUM('user','role','node') NOT NULL,
+  subject_id INT UNSIGNED NOT NULL,
+  level ENUM('view','download','manage') NOT NULL DEFAULT 'download',
+  created_at DATETIME NOT NULL, created_by INT UNSIGNED NULL,
+  PRIMARY KEY (id), UNIQUE KEY uq_facl (file_id, subject_type, subject_id),
+  CONSTRAINT fk_facl_file FOREIGN KEY (file_id) REFERENCES sys010files(id)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS sys010access_logs (    -- nhat ky truy cap tap tin (khong sua/xoa)
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  file_id BIGINT UNSIGNED NOT NULL,
+  user_id INT UNSIGNED NULL,
+  action ENUM('upload','view','download','delete','restore','share') NOT NULL,
+  ip VARCHAR(45) NULL,
+  created_at DATETIME NOT NULL,
+  PRIMARY KEY (id), KEY ix_fal_file (file_id, created_at),
+  CONSTRAINT fk_fal_file FOREIGN KEY (file_id) REFERENCES sys010files(id)
+) ENGINE=InnoDB;
+
+-- ---------------------------------------------------------------------
+-- sys011 - Document Management
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS sys011categories (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  parent_id INT UNSIGNED NULL,
+  code VARCHAR(50) NOT NULL,
+  name VARCHAR(200) NOT NULL,
+  sort_order INT NOT NULL DEFAULT 0,
+  description VARCHAR(500) NULL,
+  status ENUM('active','inactive') NOT NULL DEFAULT 'active',
+  created_at DATETIME NOT NULL, created_by INT UNSIGNED NULL,
+  updated_at DATETIME NULL, updated_by INT UNSIGNED NULL,
+  deleted_at DATETIME NULL, deleted_by INT UNSIGNED NULL,
+  PRIMARY KEY (id), UNIQUE KEY uq_dc_code (code), KEY ix_dc_parent (parent_id),
+  CONSTRAINT fk_dc_parent FOREIGN KEY (parent_id) REFERENCES sys011categories(id)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS sys011documents (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  doc_no VARCHAR(80) NULL,                        -- ma tai lieu (cap tu dong boi sys009 neu co quy tac sys011.documents)
+  title VARCHAR(250) NOT NULL,
+  category_id INT UNSIGNED NULL,
+  node_id INT UNSIGNED NOT NULL,                  -- cong ty/don vi so huu
+  description TEXT NULL,
+  tags VARCHAR(255) NULL,
+  confidentiality ENUM('public','internal','confidential') NOT NULL DEFAULT 'internal',
+  status ENUM('draft','in_review','approved','archived') NOT NULL DEFAULT 'draft',
+  current_version_id BIGINT UNSIGNED NULL,
+  version_count INT UNSIGNED NOT NULL DEFAULT 0,
+  owner_id INT UNSIGNED NULL,
+  effective_date DATE NULL, expiry_date DATE NULL,
+  submitted_at DATETIME NULL, reviewed_by INT UNSIGNED NULL, reviewed_at DATETIME NULL, review_comment VARCHAR(500) NULL,
+  created_at DATETIME NOT NULL, created_by INT UNSIGNED NULL,
+  updated_at DATETIME NULL, updated_by INT UNSIGNED NULL,
+  deleted_at DATETIME NULL, deleted_by INT UNSIGNED NULL,
+  PRIMARY KEY (id), UNIQUE KEY uq_doc_no (doc_no), KEY ix_doc_cat (category_id), KEY ix_doc_node (node_id), KEY ix_doc_status (status),
+  FULLTEXT KEY ft_doc (title, description, tags),
+  CONSTRAINT fk_doc_cat FOREIGN KEY (category_id) REFERENCES sys011categories(id),
+  CONSTRAINT fk_doc_node FOREIGN KEY (node_id) REFERENCES sys002nodes(id)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS sys011versions (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  document_id BIGINT UNSIGNED NOT NULL,
+  version_no INT UNSIGNED NOT NULL,
+  title VARCHAR(250) NOT NULL,                    -- tieu de tai thoi diem phien ban
+  body MEDIUMTEXT NULL,                           -- noi dung van ban (tai lieu soan truc tiep)
+  file_id BIGINT UNSIGNED NULL,                   -- tep dinh kem phien ban (sys010)
+  change_note VARCHAR(500) NULL,
+  created_at DATETIME NOT NULL, created_by INT UNSIGNED NULL,
+  PRIMARY KEY (id), UNIQUE KEY uq_ver (document_id, version_no),
+  CONSTRAINT fk_ver_doc FOREIGN KEY (document_id) REFERENCES sys011documents(id),
+  CONSTRAINT fk_ver_file FOREIGN KEY (file_id) REFERENCES sys010files(id)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS sys011acl (            -- chia se: quyen rieng tren tung tai lieu
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  document_id BIGINT UNSIGNED NOT NULL,
+  subject_type ENUM('user','role','node') NOT NULL,
+  subject_id INT UNSIGNED NOT NULL,
+  can_edit TINYINT(1) NOT NULL DEFAULT 0,
+  can_share TINYINT(1) NOT NULL DEFAULT 0,
+  can_approve TINYINT(1) NOT NULL DEFAULT 0,      -- xem luon duoc phep
+  created_at DATETIME NOT NULL, created_by INT UNSIGNED NULL,
+  PRIMARY KEY (id), UNIQUE KEY uq_dacl (document_id, subject_type, subject_id),
+  CONSTRAINT fk_dacl_doc FOREIGN KEY (document_id) REFERENCES sys011documents(id)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS sys011history (        -- lich su chinh sua / thao tac (khong sua/xoa)
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  document_id BIGINT UNSIGNED NOT NULL,
+  version_id BIGINT UNSIGNED NULL,
+  action VARCHAR(30) NOT NULL,                    -- create|edit|version|restore_version|submit|approve|reject|reopen|archive|share|unshare|download
+  user_id INT UNSIGNED NULL,
+  comment VARCHAR(500) NULL,
+  changes TEXT NULL,                              -- JSON {truong:[cu,moi]}
+  created_at DATETIME NOT NULL,
+  PRIMARY KEY (id), KEY ix_dh_doc (document_id, id),
+  CONSTRAINT fk_dh_doc FOREIGN KEY (document_id) REFERENCES sys011documents(id)
+) ENGINE=InnoDB;
+
+-- ---------------------------------------------------------------------
+-- sys012 - Import / Export Management
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS sys012jobs (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  kind ENUM('import','export') NOT NULL,
+  entity VARCHAR(60) NOT NULL,                    -- khoa trong app/config/entities.php
+  format VARCHAR(10) NOT NULL,                    -- csv | xlsx | json | tsv | pdf
+  mode ENUM('insert','update','upsert') NULL,
+  on_error ENUM('skip','abort') NOT NULL DEFAULT 'abort',
+  status ENUM('uploaded','validated','running','completed','failed','cancelled') NOT NULL DEFAULT 'uploaded',
+  source_file_id BIGINT UNSIGNED NULL,
+  result_file_id BIGINT UNSIGNED NULL,
+  total_rows INT UNSIGNED NOT NULL DEFAULT 0,
+  valid_rows INT UNSIGNED NOT NULL DEFAULT 0,
+  error_rows INT UNSIGNED NOT NULL DEFAULT 0,
+  inserted_rows INT UNSIGNED NOT NULL DEFAULT 0,
+  updated_rows INT UNSIGNED NOT NULL DEFAULT 0,
+  skipped_rows INT UNSIGNED NOT NULL DEFAULT 0,
+  options TEXT NULL,                              -- JSON: cot xuat, bo loc, ...
+  message VARCHAR(500) NULL,
+  started_at DATETIME NULL, finished_at DATETIME NULL,
+  created_at DATETIME NOT NULL, created_by INT UNSIGNED NULL,
+  updated_at DATETIME NULL, updated_by INT UNSIGNED NULL,
+  deleted_at DATETIME NULL, deleted_by INT UNSIGNED NULL,
+  PRIMARY KEY (id), KEY ix_job_kind (kind, entity, status), KEY ix_job_user (created_by),
+  CONSTRAINT fk_job_src FOREIGN KEY (source_file_id) REFERENCES sys010files(id),
+  CONSTRAINT fk_job_res FOREIGN KEY (result_file_id) REFERENCES sys010files(id)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS sys012job_rows (       -- ket qua tung dong (loi + mau dong hop le)
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  job_id BIGINT UNSIGNED NOT NULL,
+  row_no INT UNSIGNED NOT NULL,
+  status ENUM('ok','error','skipped') NOT NULL,
+  action ENUM('insert','update','none') NOT NULL DEFAULT 'none',
+  message VARCHAR(500) NULL,
+  data TEXT NULL,
+  PRIMARY KEY (id), KEY ix_jr_job (job_id, status, row_no),
+  CONSTRAINT fk_jr_job FOREIGN KEY (job_id) REFERENCES sys012jobs(id)
+) ENGINE=InnoDB;
+
+-- =====================================================================
+-- sys013 Email + sys014 Backup & Recovery (MariaDB 10.11)
+-- Dung chung cho schema.sql (cai moi) va upgrade_sys013_sys014.sql (nang cap)
+-- =====================================================================
+
+-- ---------------------------------------------------------------------
+-- sys013 - Email Management
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS sys013accounts (       -- tai khoan gui mail (SMTP hoac chi ghi nhat ky)
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  code VARCHAR(30) NOT NULL,
+  name VARCHAR(100) NOT NULL,
+  driver ENUM('smtp','log') NOT NULL DEFAULT 'smtp',   -- log: khong gui that, ghi vao storage/logs/mail.log
+  host VARCHAR(190) NULL,
+  port SMALLINT UNSIGNED NOT NULL DEFAULT 25,
+  encryption ENUM('none','ssl','tls') NOT NULL DEFAULT 'none',   -- ssl: SMTPS (465); tls: STARTTLS (587)
+  username VARCHAR(190) NULL,
+  password_enc VARCHAR(600) NULL,                  -- mat khau da ma hoa (khong bao gio hien thi lai)
+  from_email VARCHAR(190) NOT NULL,
+  from_name VARCHAR(150) NULL,
+  reply_to VARCHAR(190) NULL,
+  timeout_sec TINYINT UNSIGNED NOT NULL DEFAULT 15,
+  daily_limit INT UNSIGNED NOT NULL DEFAULT 0,     -- 0 = khong gioi han
+  is_default TINYINT(1) NOT NULL DEFAULT 0,
+  status ENUM('active','inactive') NOT NULL DEFAULT 'active',
+  last_test_at DATETIME NULL, last_test_ok TINYINT(1) NULL, last_test_message VARCHAR(500) NULL,
+  created_at DATETIME NOT NULL, created_by INT UNSIGNED NULL,
+  updated_at DATETIME NULL, updated_by INT UNSIGNED NULL,
+  deleted_at DATETIME NULL, deleted_by INT UNSIGNED NULL,
+  PRIMARY KEY (id), UNIQUE KEY uq_mac_code (code)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS sys013templates (      -- mau email theo nghiep vu
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  code VARCHAR(60) NOT NULL,
+  name VARCHAR(150) NOT NULL,
+  event VARCHAR(80) NULL,                          -- khoa thong bao (vd nt.approval_request) tu dong dung mau nay; '*' = mac dinh cho moi thong bao
+  description VARCHAR(300) NULL,
+  status ENUM('active','inactive') NOT NULL DEFAULT 'active',
+  created_at DATETIME NOT NULL, created_by INT UNSIGNED NULL,
+  updated_at DATETIME NULL, updated_by INT UNSIGNED NULL,
+  deleted_at DATETIME NULL, deleted_by INT UNSIGNED NULL,
+  PRIMARY KEY (id), UNIQUE KEY uq_mtp_code (code), KEY ix_mtp_event (event, status)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS sys013template_langs ( -- noi dung mau theo ngon ngu (vi/en/zh-TW)
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  template_id INT UNSIGNED NOT NULL,
+  lang_code VARCHAR(10) NOT NULL,
+  subject VARCHAR(300) NOT NULL,
+  body_html MEDIUMTEXT NOT NULL,
+  body_text MEDIUMTEXT NULL,
+  PRIMARY KEY (id), UNIQUE KEY uq_mtl (template_id, lang_code),
+  CONSTRAINT fk_mtl_tpl FOREIGN KEY (template_id) REFERENCES sys013templates(id)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS sys013batches (        -- dot gui hang loat
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  name VARCHAR(200) NOT NULL,
+  template_id INT UNSIGNED NOT NULL,
+  account_id INT UNSIGNED NULL,
+  audience VARCHAR(500) NULL,                      -- mo ta doi tuong nhan
+  variables TEXT NULL,                             -- JSON bien dung chung
+  total_count INT UNSIGNED NOT NULL DEFAULT 0,
+  scheduled_at DATETIME NULL,
+  status ENUM('queued','completed','cancelled') NOT NULL DEFAULT 'queued',
+  created_at DATETIME NOT NULL, created_by INT UNSIGNED NULL,
+  updated_at DATETIME NULL, updated_by INT UNSIGNED NULL,
+  deleted_at DATETIME NULL, deleted_by INT UNSIGNED NULL,
+  PRIMARY KEY (id),
+  CONSTRAINT fk_mb_tpl FOREIGN KEY (template_id) REFERENCES sys013templates(id)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS sys013messages (       -- hang doi + lich su gui
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  batch_id INT UNSIGNED NULL,
+  template_id INT UNSIGNED NULL,
+  account_id INT UNSIGNED NULL,
+  user_id INT UNSIGNED NULL,                       -- nguoi nhan neu la tai khoan trong he thong
+  to_email VARCHAR(190) NOT NULL,
+  to_name VARCHAR(150) NULL,
+  cc VARCHAR(500) NULL, bcc VARCHAR(500) NULL,
+  subject VARCHAR(300) NOT NULL,
+  body_html MEDIUMTEXT NULL,
+  body_text MEDIUMTEXT NULL,
+  lang_code VARCHAR(10) NULL,
+  status ENUM('queued','sending','sent','failed','cancelled') NOT NULL DEFAULT 'queued',
+  attempts TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  max_attempts TINYINT UNSIGNED NOT NULL DEFAULT 3,
+  next_attempt_at DATETIME NULL,
+  sent_at DATETIME NULL,
+  last_error VARCHAR(500) NULL,
+  source VARCHAR(30) NOT NULL DEFAULT 'manual',    -- system | notification | workflow | approval | manual | bulk | test
+  ref_type VARCHAR(60) NULL, ref_id INT UNSIGNED NULL,
+  created_at DATETIME NOT NULL, created_by INT UNSIGNED NULL,
+  updated_at DATETIME NULL, updated_by INT UNSIGNED NULL,
+  deleted_at DATETIME NULL, deleted_by INT UNSIGNED NULL,
+  PRIMARY KEY (id), KEY ix_msg_queue (status, next_attempt_at), KEY ix_msg_batch (batch_id), KEY ix_msg_user (user_id), KEY ix_msg_created (created_at),
+  CONSTRAINT fk_msg_batch FOREIGN KEY (batch_id) REFERENCES sys013batches(id)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS sys013attempts (       -- tung lan thu gui
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  message_id INT UNSIGNED NOT NULL,
+  attempt_no TINYINT UNSIGNED NOT NULL,
+  account_id INT UNSIGNED NULL,
+  ok TINYINT(1) NOT NULL DEFAULT 0,
+  response VARCHAR(500) NULL,
+  created_at DATETIME NOT NULL,
+  PRIMARY KEY (id), KEY ix_att_msg (message_id),
+  CONSTRAINT fk_att_msg FOREIGN KEY (message_id) REFERENCES sys013messages(id)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS sys013settings (       -- cau hinh chung cua email
+  setting_key VARCHAR(60) NOT NULL,
+  setting_value VARCHAR(500) NOT NULL,
+  PRIMARY KEY (setting_key)
+) ENGINE=InnoDB;
+
+-- ---------------------------------------------------------------------
+-- sys014 - Backup & Recovery
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS sys014schedules (      -- lich sao luu tu dong
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  name VARCHAR(150) NOT NULL,
+  backup_type ENUM('db','files','full') NOT NULL DEFAULT 'full',
+  frequency ENUM('interval','daily','weekly','monthly') NOT NULL DEFAULT 'daily',
+  interval_minutes INT UNSIGNED NULL,
+  run_time CHAR(5) NOT NULL DEFAULT '02:00',       -- HH:MM
+  weekday TINYINT UNSIGNED NULL,                   -- 1=Thu 2 ... 7=Chu nhat
+  month_day TINYINT UNSIGNED NULL,
+  keep_last SMALLINT UNSIGNED NOT NULL DEFAULT 7,  -- giu N ban gan nhat cua lich nay (0 = khong tu xoa)
+  verify_after TINYINT(1) NOT NULL DEFAULT 1,
+  enabled TINYINT(1) NOT NULL DEFAULT 1,
+  last_run_at DATETIME NULL, last_status VARCHAR(20) NULL, last_message VARCHAR(300) NULL,
+  next_run_at DATETIME NULL,
+  created_at DATETIME NOT NULL, created_by INT UNSIGNED NULL,
+  updated_at DATETIME NULL, updated_by INT UNSIGNED NULL,
+  deleted_at DATETIME NULL, deleted_by INT UNSIGNED NULL,
+  PRIMARY KEY (id), KEY ix_bks_next (enabled, next_run_at)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS sys014backups (        -- ban sao luu
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  backup_type ENUM('db','files','full') NOT NULL,
+  trigger_type ENUM('manual','schedule','pre_restore','uploaded') NOT NULL DEFAULT 'manual',
+  schedule_id INT UNSIGNED NULL,
+  status ENUM('running','completed','failed') NOT NULL DEFAULT 'running',
+  file_name VARCHAR(200) NULL,                     -- trong storage/backups
+  size_bytes BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  sha256 CHAR(64) NULL,
+  table_count INT UNSIGNED NULL, row_count BIGINT UNSIGNED NULL, file_count INT UNSIGNED NULL,
+  note VARCHAR(300) NULL,
+  is_locked TINYINT(1) NOT NULL DEFAULT 0,         -- khong bi tu dong xoa theo so ban giu
+  verify_status ENUM('unverified','ok','failed') NOT NULL DEFAULT 'unverified',
+  verify_message VARCHAR(500) NULL, verified_at DATETIME NULL, verify_deep TINYINT(1) NOT NULL DEFAULT 0,
+  message VARCHAR(500) NULL,
+  started_at DATETIME NULL, finished_at DATETIME NULL,
+  created_at DATETIME NOT NULL, created_by INT UNSIGNED NULL,
+  updated_at DATETIME NULL, updated_by INT UNSIGNED NULL,
+  deleted_at DATETIME NULL, deleted_by INT UNSIGNED NULL,
+  PRIMARY KEY (id), KEY ix_bk_sched (schedule_id), KEY ix_bk_created (created_at)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS sys014restores (       -- lich su phuc hoi
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  backup_id INT UNSIGNED NOT NULL,
+  scope ENUM('db','files','both') NOT NULL,
+  status ENUM('running','completed','failed','rolled_back') NOT NULL DEFAULT 'running',
+  safety_backup_id INT UNSIGNED NULL,              -- ban sao luu an toan tao truoc khi phuc hoi
+  message VARCHAR(500) NULL,
+  started_at DATETIME NULL, finished_at DATETIME NULL,
+  created_at DATETIME NOT NULL, created_by INT UNSIGNED NULL,
+  PRIMARY KEY (id), KEY ix_rs_backup (backup_id)
+) ENGINE=InnoDB;
+
 SET FOREIGN_KEY_CHECKS = 1;
+
+-- sys015 Giam sat he thong + sys016 Tim kiem (MariaDB 10.11)
+-- Dung chung cho schema.sql (cai moi) va upgrade_sys015_sys016.sql (nang cap)
+
+CREATE TABLE IF NOT EXISTS sys015settings (
+  setting_key   VARCHAR(60) NOT NULL PRIMARY KEY,
+  setting_value VARCHAR(500) NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS sys015metrics (
+  id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  sampled_at  DATETIME NOT NULL,
+  cpu_pct     DECIMAL(5,1) NULL,
+  load1       DECIMAL(7,2) NULL,
+  mem_total   BIGINT UNSIGNED NULL,
+  mem_used    BIGINT UNSIGNED NULL,
+  disk_total  BIGINT UNSIGNED NULL,
+  disk_free   BIGINT UNSIGNED NULL,
+  db_ms       DECIMAL(9,2) NULL,
+  db_threads  INT NULL,
+  db_max_conn INT NULL,
+  db_size     BIGINT UNSIGNED NULL,
+  php_mem     BIGINT UNSIGNED NULL,
+  req_count   INT NOT NULL DEFAULT 0,
+  avg_ms      DECIMAL(9,1) NULL,
+  err_count   INT NOT NULL DEFAULT 0,
+  KEY idx_sampled (sampled_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS sys015perf (
+  bucket     DATETIME NOT NULL,
+  module     VARCHAR(20) NOT NULL,
+  requests   INT NOT NULL DEFAULT 0,
+  total_ms   BIGINT NOT NULL DEFAULT 0,
+  max_ms     INT NOT NULL DEFAULT 0,
+  errors     INT NOT NULL DEFAULT 0,
+  total_mem  BIGINT NOT NULL DEFAULT 0,
+  PRIMARY KEY (bucket, module)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS sys015slow (
+  id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  occurred_at DATETIME NOT NULL,
+  module      VARCHAR(20) NULL,
+  method      VARCHAR(8) NULL,
+  path        VARCHAR(255) NULL,
+  status_code SMALLINT NULL,
+  duration_ms INT NOT NULL,
+  mem_bytes   BIGINT UNSIGNED NULL,
+  user_id     BIGINT UNSIGNED NULL,
+  KEY idx_at (occurred_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS sys015checks (
+  id              INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  code            VARCHAR(40) NOT NULL,
+  category        VARCHAR(20) NOT NULL,
+  unit            VARCHAR(10) NULL,
+  warn_value      DECIMAL(12,2) NOT NULL DEFAULT 0,
+  crit_value      DECIMAL(12,2) NOT NULL DEFAULT 0,
+  enabled         TINYINT(1) NOT NULL DEFAULT 1,
+  last_level      ENUM('ok','warning','critical','unknown') NOT NULL DEFAULT 'unknown',
+  last_val      DECIMAL(14,2) NULL,
+  last_message    VARCHAR(300) NULL,
+  last_checked_at DATETIME NULL,
+  breach_count    INT NOT NULL DEFAULT 0,
+  created_at DATETIME NULL, created_by BIGINT UNSIGNED NULL, updated_at DATETIME NULL, updated_by BIGINT UNSIGNED NULL,
+  deleted_at DATETIME NULL, deleted_by BIGINT UNSIGNED NULL,
+  UNIQUE KEY uq_code (code)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS sys015incidents (
+  id           BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  check_code   VARCHAR(40) NOT NULL,
+  severity     ENUM('warning','critical') NOT NULL,
+  status       ENUM('open','acknowledged','resolved') NOT NULL DEFAULT 'open',
+  message      VARCHAR(300) NULL,
+  value        DECIMAL(14,2) NULL,
+  peak_value   DECIMAL(14,2) NULL,
+  opened_at    DATETIME NOT NULL,
+  last_seen_at DATETIME NOT NULL,
+  resolved_at  DATETIME NULL,
+  auto_resolved TINYINT(1) NOT NULL DEFAULT 0,
+  acked_by     BIGINT UNSIGNED NULL,
+  acked_at     DATETIME NULL,
+  note         VARCHAR(500) NULL,
+  created_at DATETIME NULL, created_by BIGINT UNSIGNED NULL, updated_at DATETIME NULL, updated_by BIGINT UNSIGNED NULL,
+  deleted_at DATETIME NULL, deleted_by BIGINT UNSIGNED NULL,
+  KEY idx_check (check_code, status),
+  KEY idx_opened (opened_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS sys016settings (
+  setting_key   VARCHAR(60) NOT NULL PRIMARY KEY,
+  setting_value VARCHAR(500) NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS sys016sources (
+  entity          VARCHAR(30) NOT NULL PRIMARY KEY,
+  enabled         TINYINT(1) NOT NULL DEFAULT 1,
+  doc_count       INT UNSIGNED NOT NULL DEFAULT 0,
+  last_indexed_at DATETIME NULL,
+  last_full_at    DATETIME NULL,
+  last_ms         INT NULL,
+  last_error      VARCHAR(300) NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS sys016index (
+  id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  entity      VARCHAR(30) NOT NULL,
+  ref_id      BIGINT UNSIGNED NOT NULL,
+  code        VARCHAR(120) NULL,
+  title       VARCHAR(300) NOT NULL,
+  body        MEDIUMTEXT NULL,
+  code_f      VARCHAR(120) NULL,
+  title_f     VARCHAR(300) NULL,
+  body_f      MEDIUMTEXT NULL,
+  node_id     BIGINT UNSIGNED NULL,
+  src_updated_at DATETIME NULL,
+  indexed_at  DATETIME NOT NULL,
+  UNIQUE KEY uq_ref (entity, ref_id),
+  KEY idx_code (code_f),
+  KEY idx_node (node_id),
+  KEY idx_upd (src_updated_at),
+  FULLTEXT KEY ft_all (code_f, title_f, body_f)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS sys016saved (
+  id           BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  user_id      BIGINT UNSIGNED NOT NULL,
+  name         VARCHAR(150) NOT NULL,
+  query_string VARCHAR(1000) NOT NULL,
+  created_at DATETIME NULL, created_by BIGINT UNSIGNED NULL, updated_at DATETIME NULL, updated_by BIGINT UNSIGNED NULL,
+  deleted_at DATETIME NULL, deleted_by BIGINT UNSIGNED NULL,
+  KEY idx_user (user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS sys016logs (
+  id           BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  user_id      BIGINT UNSIGNED NULL,
+  keyword      VARCHAR(200) NOT NULL,
+  mode         VARCHAR(12) NOT NULL,
+  entities     VARCHAR(300) NULL,
+  result_count INT NOT NULL DEFAULT 0,
+  duration_ms  INT NOT NULL DEFAULT 0,
+  created_at   DATETIME NOT NULL,
+  KEY idx_at (created_at),
+  KEY idx_kw (keyword)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- sys017 Cache / sys018 Report
+CREATE TABLE IF NOT EXISTS sys017settings (
+  setting_key VARCHAR(50) NOT NULL PRIMARY KEY,
+  setting_value VARCHAR(255) NOT NULL DEFAULT ''
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS sys017namespaces (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  code VARCHAR(40) NOT NULL,
+  name VARCHAR(100) NULL,
+  builtin TINYINT(1) NOT NULL DEFAULT 0,
+  ttl_seconds INT UNSIGNED NOT NULL DEFAULT 300,
+  enabled TINYINT(1) NOT NULL DEFAULT 1,
+  max_entries INT UNSIGNED NOT NULL DEFAULT 0,
+  note VARCHAR(300) NULL,
+  last_flushed_at DATETIME NULL,
+  created_at DATETIME NULL, created_by BIGINT UNSIGNED NULL, updated_at DATETIME NULL, updated_by BIGINT UNSIGNED NULL,
+  deleted_at DATETIME NULL, deleted_by BIGINT UNSIGNED NULL,
+  UNIQUE KEY uq_code (code)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS sys017stats (
+  bucket DATETIME NOT NULL,
+  ns VARCHAR(40) NOT NULL,
+  hits BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  misses BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  writes BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  forgets BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  saved_ms BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  PRIMARY KEY (bucket, ns)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS sys017rules (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(100) NOT NULL,
+  namespace_code VARCHAR(40) NOT NULL DEFAULT '*',
+  action ENUM('clear','sweep','warm') NOT NULL DEFAULT 'sweep',
+  every_minutes INT UNSIGNED NOT NULL DEFAULT 60,
+  enabled TINYINT(1) NOT NULL DEFAULT 1,
+  last_run_at DATETIME NULL,
+  last_result VARCHAR(200) NULL,
+  created_at DATETIME NULL, created_by BIGINT UNSIGNED NULL, updated_at DATETIME NULL, updated_by BIGINT UNSIGNED NULL,
+  deleted_at DATETIME NULL, deleted_by BIGINT UNSIGNED NULL,
+  KEY idx_due (enabled, last_run_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS sys017logs (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  action VARCHAR(20) NOT NULL,
+  ns VARCHAR(40) NULL,
+  entries INT UNSIGNED NOT NULL DEFAULT 0,
+  bytes BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  trigger_type VARCHAR(10) NOT NULL DEFAULT 'manual',
+  user_id BIGINT UNSIGNED NULL,
+  detail VARCHAR(300) NULL,
+  created_at DATETIME NOT NULL,
+  KEY idx_created (created_at), KEY idx_ns (ns)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS sys018settings (
+  setting_key VARCHAR(50) NOT NULL PRIMARY KEY,
+  setting_value VARCHAR(255) NOT NULL DEFAULT ''
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS sys018templates (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  code VARCHAR(40) NOT NULL,
+  name VARCHAR(150) NOT NULL,
+  category VARCHAR(60) NULL,
+  description VARCHAR(500) NULL,
+  dataset VARCHAR(40) NOT NULL,
+  definition MEDIUMTEXT NOT NULL,
+  visibility ENUM('private','roles','all') NOT NULL DEFAULT 'private',
+  cache_ttl INT UNSIGNED NOT NULL DEFAULT 0,
+  owner_id BIGINT UNSIGNED NULL,
+  status ENUM('active','inactive') NOT NULL DEFAULT 'active',
+  run_count INT UNSIGNED NOT NULL DEFAULT 0,
+  last_run_at DATETIME NULL,
+  created_at DATETIME NULL, created_by BIGINT UNSIGNED NULL, updated_at DATETIME NULL, updated_by BIGINT UNSIGNED NULL,
+  deleted_at DATETIME NULL, deleted_by BIGINT UNSIGNED NULL,
+  UNIQUE KEY uq_code (code), KEY idx_ds (dataset), KEY idx_owner (owner_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS sys018access (
+  template_id INT UNSIGNED NOT NULL,
+  role_id INT UNSIGNED NOT NULL,
+  PRIMARY KEY (template_id, role_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS sys018runs (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  template_id INT UNSIGNED NOT NULL,
+  template_name VARCHAR(150) NOT NULL,
+  user_id BIGINT UNSIGNED NULL,
+  params TEXT NULL,
+  format VARCHAR(10) NOT NULL DEFAULT 'view',
+  row_count INT UNSIGNED NOT NULL DEFAULT 0,
+  duration_ms INT UNSIGNED NOT NULL DEFAULT 0,
+  from_cache TINYINT(1) NOT NULL DEFAULT 0,
+  status ENUM('ok','error') NOT NULL DEFAULT 'ok',
+  error VARCHAR(300) NULL,
+  created_at DATETIME NOT NULL,
+  deleted_at DATETIME NULL, deleted_by BIGINT UNSIGNED NULL,
+  KEY idx_tpl (template_id), KEY idx_user (user_id, created_at), KEY idx_created (created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

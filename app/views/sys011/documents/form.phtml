@@ -1,0 +1,10 @@
+<div class="card" style="max-width:900px"><form method="post" action="<?= url('sys011/documents/save') ?>" enctype="multipart/form-data"><?= csrf_field() ?>
+  <div class="card-body">
+    <?php $this->partial('sys011/documents/_fields', ['d' => $d, 'cats' => $cats, 'nodes' => $nodes]); ?>
+    <hr><h6><?= e(t('dc.content')) ?></h6>
+    <div class="mb-3"><textarea class="form-control font-monospace" name="body" rows="10" placeholder="<?= e(t('dc.body_hint')) ?>"><?= e($v['body'] ?? '') ?></textarea></div>
+    <div class="mb-3"><label class="form-label"><?= e(t('dc.attach_file')) ?></label><input type="file" class="form-control" name="file"><div class="form-text"><?= e(t('fl.server_max', ['max' => $max])) ?></div></div>
+    <div class="mb-0"><label class="form-label"><?= e(t('dc.change_note')) ?></label><input class="form-control" name="change_note" maxlength="500" value="<?= e($v['change_note'] ?? '') ?>"></div>
+  </div>
+  <div class="card-footer"><button class="btn btn-primary"><?= e(t('common.save')) ?></button> <a class="btn btn-outline-secondary" href="<?= url('sys011/documents') ?>"><?= e(t('common.cancel')) ?></a></div>
+</form></div>

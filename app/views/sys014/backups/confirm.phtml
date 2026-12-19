@@ -1,0 +1,8 @@
+<div class="card border-danger" style="max-width:720px"><form method="post" action="<?= url('sys014/restores/run') ?>"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $b['id'] ?>">
+<div class="card-body">
+  <div class="alert alert-danger"><i class="bi bi-exclamation-triangle"></i> <?= e(t('bk.restore_warning')) ?></div>
+  <p><strong>#<?= (int) $b['id'] ?></strong> · <?= e(t('bk.type.' . $b['backup_type'])) ?> · <?= e(fmt_datetime($b['created_at'])) ?> · <?= e(fmt_bytes((int) $b['size_bytes'])) ?></p>
+  <div class="mb-3"><label class="form-label"><?= e(t('bk.scope')) ?></label><select name="scope" class="form-select" style="max-width:260px">
+    <?php foreach (['both' => ['full'], 'db' => ['db', 'full'], 'files' => ['files', 'full']] as $s => $types): if (in_array($b['backup_type'], $types, true)): ?><option value="<?= $s ?>"><?= e(t('bk.scope.' . $s)) ?></option><?php endif; endforeach; ?></select></div>
+  <div class="mb-3"><label class="form-label"><?= e(t('bk.type_confirm')) ?> <code>RESTORE</code></label><input class="form-control" name="confirm" autocomplete="off" style="max-width:260px" required></div>
+</div><div class="card-footer"><?php if ($canRestore): ?><button class="btn btn-danger"><i class="bi bi-arrow-counterclockwise"></i> <?= e(t('bk.restore')) ?></button> <?php endif; ?><a class="btn btn-outline-secondary" href="<?= url('sys014/backups') ?>"><?= e(t('common.cancel')) ?></a></div></form></div>
