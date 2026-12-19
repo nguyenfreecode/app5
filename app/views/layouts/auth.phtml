@@ -13,15 +13,16 @@ $appName = di('config')['app_name'];
   <link rel="stylesheet" href="<?= asset('bootstrap-icons/bootstrap-icons.min.css') ?>">
   <link rel="stylesheet" href="<?= asset('adminlte/css/adminlte.min.css') ?>">
   <link rel="stylesheet" href="<?= asset('app.css') ?>">
-  <style>html, body { background: url(<?= asset('img/bg-login.jpg') ?>) no-repeat center center fixed; -webkit-background-size: cover; -moz-background-size: cover; -o-background-size: cover; background-size: cover; }</style>
+  <style>html, body { background: url(<?= asset('img/bg-login.jpg') ?>) no-repeat center center fixed; -webkit-background-size: cover; -moz-background-size: cover; -o-background-size: cover; background-size: cover; }
+  #bgfx{position:fixed;inset:0;overflow:hidden;z-index:0;pointer-events:none}
+  #bgfx .bgfx-img{position:absolute;inset:-40px;background:url(<?= asset('img/bg-login.jpg') ?>) no-repeat center center;background-size:cover;will-change:transform;transform:scale(1.08)}
+  .login-box{position:relative;z-index:1;}
+  .login-box .card{box-shadow:0 18px 50px rgba(0,0,0,.28)}
+  </style>
 </head>
 <body class="login-page bg-body-secondary">
+<div id="bgfx" aria-hidden="true"><div class="bgfx-img"></div></div>
 <div class="login-box">
-  <div class="text-end mb-2">
-    <?php foreach ($lang->languages() as $l): ?>
-      <a class="btn btn-sm <?= $l['code'] === $lang->code() ? 'btn-primary' : 'btn-outline-secondary' ?>" href="<?= url('sys003/auth/lang/' . $l['code']) ?>"><?= e($l['native_name']) ?></a>
-    <?php endforeach; ?>
-  </div>
   <div class="card card-outline card-primary">
     <div class="card-header text-center"><span class="h2"><b><?= e($appName) ?></b></span></div>
     <div class="card-body login-card-body">
@@ -29,9 +30,22 @@ $appName = di('config')['app_name'];
         <div class="alert alert-<?= e($f['type']) ?>"><?= e($f['msg']) ?></div>
       <?php endforeach; ?>
       <?= $this->getContent() ?>
+      <?php if (empty($GLOBALS['langInline'])): ?><div class="text-end mt-3"><?php $this->partial('partials/auth_lang'); ?></div><?php endif; ?>
     </div>
   </div>
 </div>
+<script>
+(function(){ // hieu ung noi: nen + khoi mau truot theo chuot, the dang nhap nghieng nhe
+  var fx=document.getElementById('bgfx');
+  if(!fx||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  var img=fx.querySelector('.bgfx-img'),tx=0,ty=0,cx=0,cy=0,run=false;
+  function frame(){cx+=(tx-cx)*.08;cy+=(ty-cy)*.08;
+    img.style.transform='translate3d('+(-cx*18)+'px,'+(-cy*18)+'px,0) scale(1.08)';
+    if(Math.abs(tx-cx)>.001||Math.abs(ty-cy)>.001)requestAnimationFrame(frame);else run=false;}
+  document.addEventListener('mousemove',function(e){tx=e.clientX/innerWidth-.5;ty=e.clientY/innerHeight-.5;if(!run){run=true;requestAnimationFrame(frame)}});
+  document.addEventListener('mouseleave',function(){tx=0;ty=0;if(!run){run=true;requestAnimationFrame(frame)}});
+})();
+</script>
 <script src="<?= asset('bootstrap/js/bootstrap.bundle.min.js') ?>"></script>
 <script src="<?= asset('adminlte/js/adminlte.min.js') ?>"></script>
 </body>

@@ -14,4 +14,5 @@
   <?php endif; ?>
   <button class="btn btn-primary w-100"><?= e(t('auth.login')) ?></button>
 </form>
-<p class="mt-3 mb-0"><a href="<?= url('sys003/auth/forgot') ?>"><?= e(t('auth.forgot')) ?></a></p>
+<?php $GLOBALS['langInline'] = 1; ?>
+<div class="d-flex justify-content-between align-items-center mt-3"><a href="<?= url('sys003/auth/forgot') ?>"><?= e(t('auth.forgot')) ?></a><?php $this->partial('partials/auth_lang'); ?></div>

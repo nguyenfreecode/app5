@@ -1,0 +1,6 @@
+<?php $lang = di('lang'); ?>
+<div class="dropdown d-inline-block"><a class="text-decoration-none small" data-bs-toggle="dropdown" href="#" role="button"><i class="bi bi-translate"></i> <?= e(strtoupper($lang->code())) ?></a>
+  <div class="dropdown-menu dropdown-menu-end">
+    <?php foreach ($lang->languages() as $l): ?><a class="dropdown-item <?= $l['code'] === $lang->code() ? 'active' : '' ?>" href="<?= url('sys003/auth/lang/' . $l['code']) ?>"><?= e($l['native_name']) ?></a><?php endforeach; ?>
+  </div>
+</div>

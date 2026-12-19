@@ -1,2 +1,0 @@
-{"k":"all","e":1797663819,"c":2,"cr":1797663519}
-a:1:{i:0;a:6:{s:15:"captcha_enabled";s:1:"0";s:12:"lock_minutes";s:2:"15";s:19:"max_failed_attempts";s:1:"5";s:19:"password_min_length";s:1:"8";s:19:"reset_token_minutes";s:2:"30";s:24:"session_lifetime_minutes";s:3:"120";}}

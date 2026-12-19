@@ -1,8 +1,0 @@
-﻿Mã,Tên,"Mã đơn vị cha",Loại,"Thứ tự","Trạng thái","Ghi chú"
-JHV,Jiahsin,,company,1,active,
-JHV-CTR,"Cầu Tràm",JHV,branch,1,active,
-JHV-CTR-IT,IT,JHV-CTR,department,0,active,
-JHV-CTR-IT-DEV,Dev,JHV-CTR-IT,group,0,active,
-JHV-CTR-IT-OPS,OPS,JHV-CTR-IT,group,0,active,
-SHM,Shimmer,,company,0,active,
-SHM-CTR,"Cầu Tràm",SHM,branch,0,active,
