@@ -13,6 +13,12 @@ final class Acl
     private ?array $grants = null;
     private bool $super = false;
 
+    public function reset(): void
+    {
+        $this->grants = null;
+        $this->super = false;
+    }
+
     private function load(): void
     {
         $this->grants = [];

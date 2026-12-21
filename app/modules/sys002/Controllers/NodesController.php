@@ -12,6 +12,7 @@ use App\Core\Repo;
  */
 class NodesController extends CrudController
 {
+    protected string $cfEntity = 'nodes';
     protected string $table = 'sys002nodes';
     protected string $permFunc = 'nodes';
     protected string $titleKey = 'menu.nodes';

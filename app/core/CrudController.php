@@ -15,6 +15,8 @@ abstract class CrudController extends BaseController
     /** Cot dung cho o tim kiem nhanh */
     protected array $searchCols = [];
     protected string $orderBy = 'id DESC';
+    /** Ma doi tuong truong tuy chinh (sys023) neu form nay ho tro. */
+    protected string $cfEntity = '';
 
     /** @return array<int,array> name,label,type(text|textarea|select|checkbox|email|password|number|hidden),required,options,unique,nullable,help,readonly */
     abstract protected function fields(): array;
@@ -143,10 +145,18 @@ abstract class CrudController extends BaseController
 
     protected function showForm(?array $row, array $values, array $errors = []): void
     {
+        $cf = '';
+        if ($this->cfEntity !== '') {
+            $cf = \App\Core\CustomFields\CustomFields::render($this->cfEntity, (int) ($row['id'] ?? 0), $errors && isset($_POST['cf']) ? (array) $_POST['cf'] : null);
+        }
+        $fv = $this->formVars($row);
+        if ($cf !== '') {
+            $fv['extraFormHtml'] = ($fv['extraFormHtml'] ?? '') . $cf;
+        }
         $this->render($this->formView(), [
             'title' => t($this->titleKey), 'base' => $this->base(), 'row' => $row, 'values' => $values, 'errors' => $errors,
             'fields' => $this->fields(),
-        ] + $this->formVars($row));
+        ] + $fv);
     }
 
     protected function notFound()
@@ -213,6 +223,12 @@ abstract class CrudController extends BaseController
             }
             $data[$n] = $v;
         }
+        if (!$errors && $this->cfEntity !== '') {
+            [$cfErr] = \App\Core\CustomFields\CustomFields::validate($this->cfEntity, (array) ($_POST['cf'] ?? []));
+            if ($cfErr) {
+                $errors['_'] = implode('; ', $cfErr);
+            }
+        }
         if (!$errors) {
             $msg = $this->beforeSave($data, $old);
             if ($msg) {
@@ -237,6 +253,9 @@ abstract class CrudController extends BaseController
         } else {
             $id = Repo::insert($this->table, $data);
             $this->afterSave($id, true, $data);
+        }
+        if ($this->cfEntity !== '') {
+            \App\Core\CustomFields\CustomFields::save($this->cfEntity, $id, (array) ($_POST['cf'] ?? []));
         }
         $this->flash('success', t('msg.saved'));
     }

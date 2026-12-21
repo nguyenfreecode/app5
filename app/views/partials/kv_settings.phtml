@@ -1,0 +1,9 @@
+<div class="card" style="max-width:660px"><form method="post" action="<?= url($mod . '/settings/save') ?>"><?= csrf_field() ?><div class="card-body">
+<?php foreach ($defs as $k => $d): $lbl = $d[4] ?? ($mod . '.s.' . $k); ?>
+<?php if ($d[0] === 'bool'): ?><div class="form-check form-switch mb-3"><input class="form-check-input" type="checkbox" name="<?= e($k) ?>" id="k_<?= e($k) ?>" <?= $v[$k] === '1' ? 'checked' : '' ?> <?= $canEdit ? '' : 'disabled' ?>><label class="form-check-label" for="k_<?= e($k) ?>"><?= e(t($lbl)) ?></label><?php if (!empty($d[5])): ?><div class="form-text"><?= e(t($d[5])) ?></div><?php endif; ?></div>
+<?php else: ?><div class="mb-3"><label class="form-label"><?= e(t($lbl)) ?></label>
+<?php if ($d[0] === 'select'): ?><select class="form-select" style="max-width:260px" name="<?= e($k) ?>" <?= $canEdit ? '' : 'disabled' ?>><?php foreach ($d[1] as $ov => $ol): ?><option value="<?= e((string) $ov) ?>" <?= (string) $ov === $v[$k] ? 'selected' : '' ?>><?= e($ol) ?></option><?php endforeach; ?></select>
+<?php elseif ($d[0] === 'int'): ?><input type="number" class="form-control" style="max-width:200px" name="<?= e($k) ?>" min="<?= (int) $d[1] ?>" max="<?= (int) $d[2] ?>" value="<?= e($v[$k]) ?>" <?= $canEdit ? '' : 'disabled' ?>>
+<?php else: ?><input class="form-control" name="<?= e($k) ?>" maxlength="250" value="<?= e($v[$k]) ?>" <?= $canEdit ? '' : 'disabled' ?>><?php endif; ?>
+<?php if (!empty($d[5])): ?><div class="form-text"><?= e(t($d[5])) ?></div><?php endif; ?></div><?php endif; ?>
+<?php endforeach; ?></div><?php if ($canEdit): ?><div class="card-footer"><button class="btn btn-primary"><i class="bi bi-check-lg"></i> <?= e(t('common.save')) ?></button></div><?php endif; ?></form></div>

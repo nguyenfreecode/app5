@@ -1,0 +1,35 @@
+<?php
+$fmt = function (string $s): string { $s = e($s); $s = preg_replace('/\*\*(.+?)\*\*/s', '<strong>$1</strong>', $s); return nl2br($s); };
+$ex = [t('ai.ex1'), t('ai.ex2'), t('ai.ex3')];
+?>
+<div class="row g-3">
+<div class="col-lg-3"><div class="card"><div class="card-header d-flex justify-content-between align-items-center"><strong><?= e(t('ai.convs')) ?></strong>
+<?php if ($canSend && !$trash): ?><a class="btn btn-sm btn-primary" href="<?= url('sys019/chat') ?>"><i class="bi bi-plus-lg"></i></a><?php endif; ?></div>
+<div class="list-group list-group-flush" style="max-height:60vh;overflow:auto">
+<?php foreach ($convs as $c): ?><div class="list-group-item d-flex justify-content-between align-items-start <?= $cur && (int) $cur['id'] === (int) $c['id'] ? 'active' : '' ?>">
+<a class="text-decoration-none flex-grow-1 <?= $cur && (int) $cur['id'] === (int) $c['id'] ? 'text-white' : '' ?>" href="<?= url('sys019/chat/index/' . $c['id']) ?>"><div class="small text-truncate" style="max-width:190px"><?= e($c['title']) ?></div><small class="<?= $cur && (int) $cur['id'] === (int) $c['id'] ? '' : 'text-muted' ?>"><?= e(fmt_datetime($c['updated_at'])) ?></small></a>
+<?php if ($trash): ?><form method="post" action="<?= url('sys019/chat/restore') ?>"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $c['id'] ?>"><button class="btn btn-sm btn-link p-0"><i class="bi bi-arrow-counterclockwise"></i></button></form>
+<?php elseif ($canDel): ?><form method="post" action="<?= url('sys019/chat/delete') ?>" data-confirm="<?= e(t('msg.confirm_delete')) ?>"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $c['id'] ?>"><button class="btn btn-sm btn-link p-0 text-danger"><i class="bi bi-trash"></i></button></form><?php endif; ?></div><?php endforeach; ?>
+<?php if (!$convs): ?><div class="list-group-item text-muted small"><?= e(t('common.no_data')) ?></div><?php endif; ?></div>
+<?php if ($canDel): ?><div class="card-footer small"><a href="<?= url('sys019/chat' . ($trash ? '' : '?trash=1')) ?>"><i class="bi bi-trash"></i> <?= e($trash ? t('common.back') : t('common.trash')) ?></a></div><?php endif; ?></div></div>
+<div class="col-lg-9"><div class="card"><div class="card-body" id="chatBody" style="min-height:45vh;max-height:60vh;overflow:auto">
+<?php if (!$enabled): ?><div class="alert alert-warning"><?= e(t('ai.err.disabled')) ?></div><?php endif; ?>
+<?php if (!$msgs): ?><div class="text-muted text-center py-4"><i class="bi bi-stars fs-1"></i><p class="mt-2"><?= e(t('ai.chat_hint')) ?></p>
+<div class="d-flex flex-column align-items-center gap-1"><?php foreach ($ex as $x): ?><button type="button" class="btn btn-sm btn-outline-secondary ex"><?= e($x) ?></button><?php endforeach; ?></div></div><?php endif; ?>
+<?php foreach ($msgs as $m): $x = $m['extra'] ? (array) json_decode($m['extra'], true) : []; ?>
+<?php if ($m['role'] === 'user'): ?><div class="d-flex justify-content-end mb-3"><div class="bg-primary text-white rounded px-3 py-2" style="max-width:80%"><?= $fmt($m['content']) ?></div></div>
+<?php else: ?><div class="d-flex mb-3"><div class="bg-body-secondary rounded px-3 py-2" style="max-width:90%"><?= $fmt($m['content']) ?>
+<?php if (!empty($x['table']) && $x['table']['rows']): ?><table class="table table-sm table-bordered bg-body mt-2 mb-1 w-auto"><thead><tr><th><?= e($x['table']['head'][0]) ?></th><th class="text-end"><?= e($x['table']['head'][1]) ?></th></tr></thead><tbody><?php foreach ($x['table']['rows'] as $r): ?><tr><td><?= e((string) $r[0]) ?></td><td class="text-end"><?= number_format((int) $r[1]) ?></td></tr><?php endforeach; ?></tbody></table><?php endif; ?>
+<?php if (!empty($x['sources'])): ?><ul class="list-unstyled small mt-2 mb-1"><?php foreach ($x['sources'] as $i => $s): ?><li><span class="text-muted">[<?= $i + 1 ?>]</span> <i class="bi <?= e($s['icon']) ?>"></i> <?= e($s['label']) ?> <a href="<?= e(url(ltrim((string) $s['url'], '/'))) ?>"><?= $s['code'] !== '' ? '<code>' . e($s['code']) . '</code> ' : '' ?><?= e($s['title']) ?></a></li><?php endforeach; ?></ul><?php endif; ?>
+<?php if (!empty($x['llm_error'])): ?><div class="small text-warning"><i class="bi bi-exclamation-triangle"></i> <?= e((string) $x['llm_error']) ?></div><?php endif; ?>
+<div class="small text-muted mt-1"><?= e((string) ($x['model'] ?? '')) ?> · <?= e(($x['engine'] ?? '') === 'llm' ? 'AI' : t('ai.engine_builtin')) ?><?= !empty($x['tokens']) ? ' · ' . (int) $x['tokens'] . ' tokens' : '' ?></div></div></div><?php endif; ?>
+<?php endforeach; ?></div>
+<?php if ($canSend && !$trash && $enabled): ?><div class="card-footer"><form method="post" action="<?= url('sys019/chat/send') ?>" id="chatForm"><?= csrf_field() ?><input type="hidden" name="conv" value="<?= (int) ($cur['id'] ?? 0) ?>">
+<div class="row g-2"><div class="col-md-9"><textarea class="form-control" name="q" id="chatQ" rows="2" maxlength="2000" required placeholder="<?= e(t('ai.ask_ph')) ?>"></textarea></div>
+<div class="col-md-3 d-flex flex-column gap-2"><select name="model" class="form-select form-select-sm"><?php foreach ($models as $m): ?><option value="<?= (int) $m['id'] ?>" <?= (int) $m['id'] === $selModel ? 'selected' : '' ?>><?= e($m['name']) ?></option><?php endforeach; ?></select>
+<button class="btn btn-primary" id="chatBtn"><i class="bi bi-send"></i> <?= e(t('ai.send')) ?></button></div></div>
+<?php if ($quota['req'] || $quota['tok'] || $quota['cost']): ?><div class="small text-muted mt-1"><?= e(t('ai.quota_left')) ?>: <?= $quota['req'] ? (int) $q['req'] . '/' . (int) $quota['req'] . ' ' . e(t('ai.req_day')) : '' ?> <?= $quota['tok'] ? ' · ' . (int) $q['tok'] . '/' . (int) $quota['tok'] . ' tokens' : '' ?></div><?php endif; ?></form></div><?php endif; ?></div></div></div>
+<script>(function(){var b=document.getElementById('chatBody');if(b)b.scrollTop=b.scrollHeight;var f=document.getElementById('chatForm'),q=document.getElementById('chatQ');if(!f)return;
+f.addEventListener('submit',function(){var bt=document.getElementById('chatBtn');bt.disabled=true;bt.innerHTML='<span class="spinner-border spinner-border-sm"></span> <?= e(t('ai.thinking')) ?>';});
+q.addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();if(q.value.trim())f.requestSubmit();}});
+document.querySelectorAll('.ex').forEach(function(x){x.addEventListener('click',function(){q.value=x.textContent;q.focus();});});})();</script>

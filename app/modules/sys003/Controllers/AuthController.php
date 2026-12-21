@@ -155,11 +155,12 @@ class AuthController extends BaseController
         if ($this->request->isPost()) {
             $p1 = (string) $this->request->getPost('password');
             $p2 = (string) $this->request->getPost('password2');
-            $err = $p1 !== $p2 ? t('msg.password_mismatch') : Auth::passwordError($p1);
+            $err = $p1 !== $p2 ? t('msg.password_mismatch') : Auth::passwordError($p1, (int) $row['user_id']);
             if ($err) {
                 $this->flash('danger', $err);
                 return $this->redirect('sys003/auth/reset/' . $token);
             }
+            \App\Core\Security\Sec::rememberPassword((int) $row['user_id']);
             Logger::operation('reset_password', 'password reset completed', null, (int) $row['user_id']);
             Repo::update('sys003users', $row['user_id'], [
                 'password_hash' => Auth::hashPassword($p1), 'password_changed_at' => Repo::now(),

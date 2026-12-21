@@ -113,6 +113,7 @@ return [
             'ip' => ['rpt.f.ip', 't.ip', 'text'],
             'created_at' => ['rpt.f.created_at', 't.created_at', 'date'],
             'created_day' => ['rpt.f.created_day', 'DATE(t.created_at)', 'date'],
+            'created_ym' => ['rpt.f.created_ym', $ym('t.created_at'), 'text'],
         ],
     ],
     'incidents' => [

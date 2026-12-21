@@ -28,6 +28,13 @@ final class Repo
         return $rows[0] ?? null;
     }
 
+    /** Chay UPDATE/DELETE va tra so dong bi tac dong (dung de "giu cho" atomically). */
+    public static function affected(string $sql, array $bind = []): int
+    {
+        self::exec($sql, $bind);
+        return (int) self::db()->affectedRows();
+    }
+
     public static function val(string $sql, array $bind = [])
     {
         $row = self::one($sql, $bind);

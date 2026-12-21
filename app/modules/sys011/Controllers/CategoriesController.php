@@ -9,6 +9,7 @@ use App\Core\Repo;
 /** Danh muc (phan loai) tai lieu dang cay. */
 class CategoriesController extends CrudController
 {
+    protected string $cfEntity = 'categories';
     protected string $table = 'sys011categories';
     protected string $permFunc = 'categories';
     protected string $titleKey = 'menu.doc_categories';

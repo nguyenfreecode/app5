@@ -53,6 +53,31 @@ final class Auth
         return filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false;
     }
 
+    /** Chay thay mat nguoi dung (API key, tac vu nen): dat user hien tai va nap lai quyen. */
+    public function actAs(int $uid): bool
+    {
+        $u = Repo::one("SELECT * FROM sys003users WHERE id = ? AND deleted_at IS NULL AND status = 'active'", [$uid]);
+        $this->user = $u ?: null;
+        $this->checked = true;
+        di('acl')->reset();
+        return $u !== null;
+    }
+
+    /** Chay $fn voi tu cach nguoi dung $uid roi khoi phuc nguoi dung hien tai. */
+    public function withUser(int $uid, callable $fn)
+    {
+        $prev = [$this->user, $this->checked];
+        try {
+            if (!$this->actAs($uid)) {
+                throw new \RuntimeException('int.err.run_as');
+            }
+            return $fn();
+        } finally {
+            [$this->user, $this->checked] = $prev;
+            di('acl')->reset();
+        }
+    }
+
     public function id(): ?int
     {
         $u = $this->user();
@@ -128,6 +153,7 @@ final class Auth
         $session->set('acl_cache', null);
         $this->user = $user;
         $this->checked = true;
+        \App\Core\Security\Sec::afterLogin($user);
     }
 
     public function logout(): void
@@ -153,7 +179,7 @@ final class Auth
     }
 
     /** Kiem tra do manh mat khau theo cau hinh; tra ve ma loi dich hoac null neu hop le. */
-    public static function passwordError(string $plain): ?string
+    public static function passwordError(string $plain, ?int $uid = null): ?string
     {
         $min = max(6, (int) self::setting('password_min_length', '8'));
         if (mb_strlen($plain) < $min) {
@@ -162,6 +188,6 @@ final class Auth
         if (!preg_match('/[A-Za-z]/', $plain) || !preg_match('/\d/', $plain)) {
             return t('msg.password_weak');
         }
-        return null;
+        return \App\Core\Security\Sec::passwordError($plain, $uid);
     }
 }

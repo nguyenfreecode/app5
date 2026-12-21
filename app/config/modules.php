@@ -147,4 +147,70 @@ return [
             ['func' => 'settings', 'url' => 'sys018/settings', 'label' => 'menu.rpt_settings', 'icon' => 'bi-sliders', 'actions' => ['view', 'edit']],
         ],
     ],
+    'sys019' => [
+        'icon' => 'bi-stars', 'label' => 'module.sys019',
+        'items' => [
+            ['func' => 'chat',     'url' => 'sys019/chat',     'label' => 'menu.ai_chat',     'icon' => 'bi-chat-dots', 'actions' => ['view', 'add', 'delete']],
+            ['func' => 'analysis', 'url' => 'sys019/analysis', 'label' => 'menu.ai_analysis', 'icon' => 'bi-graph-up-arrow', 'actions' => ['view']],
+            ['func' => 'docs',     'url' => 'sys019/docs',     'label' => 'menu.ai_docs',     'icon' => 'bi-file-earmark-text', 'actions' => $crud],
+            ['func' => 'schemas',  'url' => 'sys019/schemas',  'label' => 'menu.ai_schemas',  'icon' => 'bi-input-cursor-text', 'actions' => $crud],
+            ['func' => 'models',   'url' => 'sys019/models',   'label' => 'menu.ai_models',   'icon' => 'bi-cpu', 'actions' => $crud],
+            ['func' => 'quotas',   'url' => 'sys019/quotas',   'label' => 'menu.ai_quotas',   'icon' => 'bi-speedometer2', 'actions' => $crud],
+            ['func' => 'usage',    'url' => 'sys019/usage',    'label' => 'menu.ai_usage',    'icon' => 'bi-receipt', 'actions' => ['view']],
+            ['func' => 'settings', 'url' => 'sys019/settings', 'label' => 'menu.ai_settings', 'icon' => 'bi-sliders', 'actions' => ['view', 'edit']],
+        ],
+    ],
+    'sys020' => [
+        'icon' => 'bi-plug', 'label' => 'module.sys020',
+        'items' => [
+            ['func' => 'connections', 'url' => 'sys020/connections', 'label' => 'menu.int_connections', 'icon' => 'bi-hdd-network', 'actions' => $crud],
+            ['func' => 'jobs',        'url' => 'sys020/jobs',        'label' => 'menu.int_jobs',        'icon' => 'bi-arrow-left-right', 'actions' => $crud],
+            ['func' => 'runs',        'url' => 'sys020/runs',        'label' => 'menu.int_runs',        'icon' => 'bi-clock-history', 'actions' => ['view', 'edit']],
+            ['func' => 'inbox',       'url' => 'sys020/inbox',       'label' => 'menu.int_inbox',       'icon' => 'bi-inbox', 'actions' => ['view', 'edit']],
+            ['func' => 'settings',    'url' => 'sys020/settings',    'label' => 'menu.int_settings',    'icon' => 'bi-sliders', 'actions' => ['view', 'edit']],
+        ],
+    ],
+    'sys021' => [
+        'icon' => 'bi-cloud-arrow-up', 'label' => 'module.sys021',
+        'items' => [
+            ['func' => 'apis',     'url' => 'sys021/apis',     'label' => 'menu.api_apis',     'icon' => 'bi-braces', 'actions' => $crud],
+            ['func' => 'keys',     'url' => 'sys021/keys',     'label' => 'menu.api_keys',     'icon' => 'bi-key', 'actions' => $crud],
+            ['func' => 'logs',     'url' => 'sys021/logs',     'label' => 'menu.api_logs',     'icon' => 'bi-activity', 'actions' => ['view']],
+            ['func' => 'settings', 'url' => 'sys021/settings', 'label' => 'menu.api_settings', 'icon' => 'bi-sliders', 'actions' => ['view', 'edit']],
+        ],
+    ],
+    'sys022' => [
+        'icon' => 'bi-alarm', 'label' => 'module.sys022',
+        'items' => [
+            ['func' => 'tasks',    'url' => 'sys022/tasks',    'label' => 'menu.sch_tasks',    'icon' => 'bi-list-task', 'actions' => $crud],
+            ['func' => 'runs',     'url' => 'sys022/runs',     'label' => 'menu.sch_runs',     'icon' => 'bi-clock-history', 'actions' => ['view', 'edit']],
+            ['func' => 'settings', 'url' => 'sys022/settings', 'label' => 'menu.sch_settings', 'icon' => 'bi-sliders', 'actions' => ['view', 'edit']],
+        ],
+    ],
+    'sys023' => [
+        'icon' => 'bi-ui-checks-grid', 'label' => 'module.sys023',
+        'items' => [
+            ['func' => 'fields', 'url' => 'sys023/fields', 'label' => 'menu.cf_fields', 'icon' => 'bi-input-cursor', 'actions' => $crud],
+            ['func' => 'values', 'url' => 'sys023/values', 'label' => 'menu.cf_values', 'icon' => 'bi-table', 'actions' => ['view', 'edit']],
+        ],
+    ],
+    'sys024' => [
+        'icon' => 'bi-shield-lock', 'label' => 'module.sys024',
+        'items' => [
+            ['func' => 'policy',     'url' => 'sys024/policy',     'label' => 'menu.sec_policy',     'icon' => 'bi-shield-check', 'actions' => ['view', 'edit']],
+            ['func' => 'iprules',    'url' => 'sys024/iprules',    'label' => 'menu.sec_iprules',    'icon' => 'bi-globe2', 'actions' => $crud],
+            ['func' => 'events',     'url' => 'sys024/events',     'label' => 'menu.sec_events',     'icon' => 'bi-exclamation-triangle', 'actions' => ['view', 'edit']],
+            ['func' => 'sessions',   'url' => 'sys024/sessions',   'label' => 'menu.sec_sessions',   'icon' => 'bi-person-lock', 'actions' => ['view', 'edit']],
+            ['func' => 'encryption', 'url' => 'sys024/encryption', 'label' => 'menu.sec_encryption', 'icon' => 'bi-file-lock2', 'actions' => ['view', 'edit']],
+        ],
+    ],
+    'sys025' => [
+        'icon' => 'bi-tools', 'label' => 'module.sys025',
+        'items' => [
+            ['func' => 'status',   'url' => 'sys025/status',   'label' => 'menu.mt_status',   'icon' => 'bi-heart-pulse', 'actions' => ['view', 'edit']],
+            ['func' => 'windows',  'url' => 'sys025/windows',  'label' => 'menu.mt_windows',  'icon' => 'bi-calendar-event', 'actions' => $crud],
+            ['func' => 'logs',     'url' => 'sys025/logs',     'label' => 'menu.mt_logs',     'icon' => 'bi-journal-text', 'actions' => ['view', 'add']],
+            ['func' => 'settings', 'url' => 'sys025/settings', 'label' => 'menu.mt_settings', 'icon' => 'bi-sliders', 'actions' => ['view', 'edit']],
+        ],
+    ],
 ];

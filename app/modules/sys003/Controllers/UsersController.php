@@ -11,6 +11,7 @@ use App\Core\Repo;
 /** Quan ly tai khoan: tao/sua/khoa/mo khoa, gan node (1 user thuoc 1 hoac nhieu node), dat lai mat khau, phien, lich su dang nhap. */
 class UsersController extends CrudController
 {
+    protected string $cfEntity = 'users';
     protected string $table = 'sys003users';
     protected string $permFunc = 'users';
     protected string $titleKey = 'menu.users';
@@ -135,8 +136,11 @@ class UsersController extends CrudController
             return t('msg.password_required');
         }
         if ($pw !== '') {
-            if ($err = Auth::passwordError($pw)) {
+            if ($err = Auth::passwordError($pw, $old ? (int) $old['id'] : null)) {
                 return $err;
+            }
+            if ($old) {
+                \App\Core\Security\Sec::rememberPassword((int) $old['id']);
             }
             $data['password_hash'] = Auth::hashPassword($pw);
             $data['password_changed_at'] = Repo::now();

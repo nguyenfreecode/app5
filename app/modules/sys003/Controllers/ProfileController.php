@@ -56,7 +56,7 @@ class ProfileController extends BaseController
             $p1 = (string) $this->request->getPost('password');
             $p2 = (string) $this->request->getPost('password2');
             $err = !password_verify($cur, $user['password_hash']) ? t('msg.current_password_wrong')
-                : ($p1 !== $p2 ? t('msg.password_mismatch') : Auth::passwordError($p1));
+                : ($p1 !== $p2 ? t('msg.password_mismatch') : Auth::passwordError($p1, (int) $user['id']));
             if (!$err && password_verify($p1, $user['password_hash'])) {
                 $err = t('msg.password_same');
             }
@@ -64,6 +64,7 @@ class ProfileController extends BaseController
                 $this->flash('danger', $err);
                 return $this->redirect('sys003/profile/password');
             }
+            \App\Core\Security\Sec::rememberPassword((int) $user['id']);
             Logger::operation('update', 'change own password');
             Repo::update('sys003users', $user['id'], ['password_hash' => Auth::hashPassword($p1), 'password_changed_at' => Repo::now(), 'must_change_password' => 0]);
             Repo::exec('UPDATE sys003sessions SET revoked_at = ?, revoked_by = ? WHERE user_id = ? AND revoked_at IS NULL AND session_token <> ?',

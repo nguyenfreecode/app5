@@ -16,6 +16,8 @@ abstract class BaseController extends Controller
     protected string $permFunc = '';
     /** Cac action khong can dang nhap. */
     protected array $publicActions = [];
+    /** Controller API (xac thuc bang key/token, khong dung phien) mien kiem tra CSRF. */
+    protected bool $csrfExempt = false;
     /** Action -> thao tac quyen. Controller con co the them/ghi de. */
     protected array $actionPerm = [];
     private array $defaultActionPerm = [
@@ -26,6 +28,16 @@ abstract class BaseController extends Controller
     public function beforeExecuteRoute(Dispatcher $d)
     {
         $action = $d->getActionName();
+        if (!\App\Core\Security\Sec::ipAllowed(Auth::clientIp())) {
+            http_response_code(403);
+            exit('403 Forbidden (IP)');
+        }
+        if (!$this->csrfExempt && $d->getControllerName() !== 'auth' && ($mt = \App\Core\Maint\Maint::blocking()) && !di('acl')->isSuper() && di('auth')->check()) {
+            http_response_code(503);
+            header('Retry-After: 300');
+            echo \App\Core\Maint\Maint::page($mt);
+            exit;
+        }
         $public = $action === 'forbidden' || in_array($action, $this->publicActions, true);
 
         if (!$public && !di('auth')->check()) {
@@ -42,7 +54,7 @@ abstract class BaseController extends Controller
             exit;
         }
 
-        if ($this->request->isPost() && !Csrf::valid()) {
+        if ($this->request->isPost() && !$this->csrfExempt && !Csrf::valid()) {
             http_response_code(419);
             exit('CSRF token invalid. Please reload the page.');
         }

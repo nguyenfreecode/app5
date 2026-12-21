@@ -25,7 +25,9 @@ require APP_PATH . '/core/Bootstrap.php';
     echo date('c') . ' cache: ' . \App\Core\Cache\Cache::tick() . "\n";
     if ((int) date('i') === 23) {
         \App\Core\Report\Report::purgeHistory();
+        \App\Core\Ai\Ai::purge();
     }
+    echo date('c') . ' scheduler: ' . \App\Core\Scheduler\Scheduler::tick() . "\n";
     foreach (\App\Core\Backup\Backup::runDue() as $l) {
         echo date('c') . " backup $l\n";
     }

@@ -41,6 +41,13 @@ final class Bootstrap
         'sys016' => 'App\\Modules\\Sys016',
         'sys017' => 'App\\Modules\\Sys017',
         'sys018' => 'App\\Modules\\Sys018',
+        'sys019' => 'App\\Modules\\Sys019',
+        'sys020' => 'App\\Modules\\Sys020',
+        'sys021' => 'App\\Modules\\Sys021',
+        'sys022' => 'App\\Modules\\Sys022',
+        'sys023' => 'App\\Modules\\Sys023',
+        'sys024' => 'App\\Modules\\Sys024',
+        'sys025' => 'App\\Modules\\Sys025',
     ];
 
     public function run(): void
