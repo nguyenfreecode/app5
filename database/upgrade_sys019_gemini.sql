@@ -1,0 +1,8 @@
+-- Them nha cung cap Google Gemini cho sys019 (an toan khi chay lai). Chay sau upgrade_sys019.sql
+USE app5;
+ALTER TABLE sys019models MODIFY provider ENUM('builtin','openai','ollama','anthropic','gemini') NOT NULL DEFAULT 'builtin';
+INSERT INTO sys001keys (key_code, module, created_at, created_by) SELECT 'ai.p.gemini', 'ai', NOW(), 1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys001keys WHERE key_code = 'ai.p.gemini');
+INSERT INTO sys001translations (key_id, language_id, content, created_at, created_by) SELECT k.id, 1, 'Google Gemini', NOW(), 1 FROM sys001keys k WHERE k.key_code = 'ai.p.gemini' AND NOT EXISTS (SELECT 1 FROM sys001translations x WHERE x.key_id = k.id AND x.language_id = 1);
+INSERT INTO sys001translations (key_id, language_id, content, created_at, created_by) SELECT k.id, 2, 'Google Gemini', NOW(), 1 FROM sys001keys k WHERE k.key_code = 'ai.p.gemini' AND NOT EXISTS (SELECT 1 FROM sys001translations x WHERE x.key_id = k.id AND x.language_id = 2);
+INSERT INTO sys001translations (key_id, language_id, content, created_at, created_by) SELECT k.id, 3, 'Google Gemini', NOW(), 1 FROM sys001keys k WHERE k.key_code = 'ai.p.gemini' AND NOT EXISTS (SELECT 1 FROM sys001translations x WHERE x.key_id = k.id AND x.language_id = 3);
+INSERT IGNORE INTO sys019models (code, name, provider, endpoint, model_name, timeout_s, max_tokens, temperature, price_in, price_out, enabled, is_default, note, created_at, created_by) VALUES ('GEMINI','Google Gemini (mẫu)','gemini','https://generativelanguage.googleapis.com','gemini-2.5-flash',60,1024,0.2,0,0,0,0,'Mẫu - nhập API key (Google AI Studio) rồi bật',NOW(),1);

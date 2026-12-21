@@ -5,7 +5,7 @@ namespace App\Core\Ai;
 
 use App\Core\Secret;
 
-/** Goi mo hinh AI qua HTTP: OpenAI-tuong thich (OpenAI, Azure/vLLM/LM Studio/Ollama /v1), Ollama native, Anthropic. Khong follow redirect, gioi han kich thuoc phan hoi. */
+/** Goi mo hinh AI qua HTTP: OpenAI-tuong thich (OpenAI, Azure/vLLM/LM Studio/Ollama /v1), Ollama native, Anthropic, Google Gemini. Khong follow redirect, gioi han kich thuoc phan hoi. */
 final class Client
 {
     private const MAX_BODY = 2097152;
@@ -52,6 +52,31 @@ final class Client
                     }
                 }
                 return ['text' => $text, 'in' => (int) ($r['usage']['input_tokens'] ?? 0), 'out' => (int) ($r['usage']['output_tokens'] ?? 0)];
+            case 'gemini':
+                $base = $base ?: 'https://generativelanguage.googleapis.com';
+                $name = preg_replace('#^models/#', '', trim($name));
+                if (!preg_match('/^[A-Za-z0-9._-]{1,80}$/', $name)) {
+                    throw new AiException('ai.err.model_name');
+                }
+                $url = $base . '/v1beta/models/' . $name . ':generateContent';
+                $sys = '';
+                $contents = [];
+                foreach ($messages as $x) {
+                    if ($x['role'] === 'system') {
+                        $sys .= ($sys ? "\n" : '') . $x['content'];
+                    } else {
+                        $contents[] = ['role' => $x['role'] === 'assistant' ? 'model' : 'user', 'parts' => [['text' => (string) $x['content']]]];
+                    }
+                }
+                $h = ['Content-Type: application/json', 'x-goog-api-key: ' . $key];
+                $body = ['contents' => $contents, 'generationConfig' => ['maxOutputTokens' => $maxTok, 'temperature' => min(2.0, $temp)]]
+                    + ($sys !== '' ? ['systemInstruction' => ['parts' => [['text' => $sys]]]] : []);
+                $r = self::post($url, $h, $body, (int) $m['timeout_s']);
+                $text = '';
+                foreach ((array) ($r['candidates'][0]['content']['parts'] ?? []) as $c) {
+                    $text .= (string) ($c['text'] ?? '');
+                }
+                return ['text' => $text, 'in' => (int) ($r['usageMetadata']['promptTokenCount'] ?? 0), 'out' => (int) ($r['usageMetadata']['candidatesTokenCount'] ?? 0)];
         }
         throw new AiException('ai.err.provider');
     }

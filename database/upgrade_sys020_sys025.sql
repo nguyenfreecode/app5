@@ -188,6 +188,10 @@ CREATE TABLE IF NOT EXISTS sys025logs (
 
 
 -- Khoa & ban dich moi
+INSERT INTO sys001keys (key_code, module, created_at, created_by) SELECT 'ai.p.gemini', 'ai', NOW(), 1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys001keys WHERE key_code = 'ai.p.gemini');
+INSERT INTO sys001translations (key_id, language_id, content, created_at, created_by) SELECT k.id, 1, 'Google Gemini', NOW(), 1 FROM sys001keys k WHERE k.key_code = 'ai.p.gemini' AND NOT EXISTS (SELECT 1 FROM sys001translations x WHERE x.key_id = k.id AND x.language_id = 1);
+INSERT INTO sys001translations (key_id, language_id, content, created_at, created_by) SELECT k.id, 2, 'Google Gemini', NOW(), 1 FROM sys001keys k WHERE k.key_code = 'ai.p.gemini' AND NOT EXISTS (SELECT 1 FROM sys001translations x WHERE x.key_id = k.id AND x.language_id = 2);
+INSERT INTO sys001translations (key_id, language_id, content, created_at, created_by) SELECT k.id, 3, 'Google Gemini', NOW(), 1 FROM sys001keys k WHERE k.key_code = 'ai.p.gemini' AND NOT EXISTS (SELECT 1 FROM sys001translations x WHERE x.key_id = k.id AND x.language_id = 3);
 INSERT INTO sys001keys (key_code, module, created_at, created_by) SELECT 'api.acts_as', 'api', NOW(), 1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys001keys WHERE key_code = 'api.acts_as');
 INSERT INTO sys001translations (key_id, language_id, content, created_at, created_by) SELECT k.id, 1, 'Chạy với quyền người dùng', NOW(), 1 FROM sys001keys k WHERE k.key_code = 'api.acts_as' AND NOT EXISTS (SELECT 1 FROM sys001translations x WHERE x.key_id = k.id AND x.language_id = 1);
 INSERT INTO sys001translations (key_id, language_id, content, created_at, created_by) SELECT k.id, 2, 'Acts as user', NOW(), 1 FROM sys001keys k WHERE k.key_code = 'api.acts_as' AND NOT EXISTS (SELECT 1 FROM sys001translations x WHERE x.key_id = k.id AND x.language_id = 2);

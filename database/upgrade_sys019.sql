@@ -12,7 +12,7 @@ CREATE TABLE IF NOT EXISTS sys019models (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   code VARCHAR(40) NOT NULL,
   name VARCHAR(100) NOT NULL,
-  provider ENUM('builtin','openai','ollama','anthropic') NOT NULL DEFAULT 'builtin',
+  provider ENUM('builtin','openai','ollama','anthropic','gemini') NOT NULL DEFAULT 'builtin',
   endpoint VARCHAR(300) NULL,
   model_name VARCHAR(100) NULL,
   api_key_enc TEXT NULL,
@@ -861,7 +861,8 @@ INSERT IGNORE INTO sys019models (code, name, provider, endpoint, model_name, tim
   ('BUILTIN', 'Engine nội bộ (offline)', 'builtin', NULL, NULL, 60, 1024, '0.2', 0, 0, 1, 1, 'Chạy hoàn toàn offline, không gửi dữ liệu ra ngoài', '2026-12-15 08:00:00', 1),
   ('OPENAI', 'OpenAI / tương thích (mẫu)', 'openai', 'https://api.openai.com/v1', 'gpt-4o-mini', 60, 1024, '0.2', '0.15', '0.6', 0, 0, 'Mẫu - nhập API key rồi bật', '2026-12-15 08:00:00', 1),
   ('OLLAMA', 'Ollama cục bộ (mẫu)', 'ollama', 'http://localhost:11434', 'llama3.1', 120, 1024, '0.2', 0, 0, 0, 0, 'Mẫu - mô hình chạy trong mạng nội bộ', '2026-12-15 08:00:00', 1),
-  ('CLAUDE', 'Anthropic (mẫu)', 'anthropic', 'https://api.anthropic.com', 'claude-sonnet-4-5', 60, 1024, '0.2', 3, 15, 0, 0, 'Mẫu - nhập API key rồi bật', '2026-12-15 08:00:00', 1);
+  ('CLAUDE', 'Anthropic (mẫu)', 'anthropic', 'https://api.anthropic.com', 'claude-sonnet-4-5', 60, 1024, '0.2', 3, 15, 0, 0, 'Mẫu - nhập API key rồi bật', '2026-12-15 08:00:00', 1),
+  ('GEMINI', 'Google Gemini (mẫu)', 'gemini', 'https://generativelanguage.googleapis.com', 'gemini-2.5-flash', 60, 1024, '0.2', 0, 0, 0, 0, 'Mẫu - nhập API key (Google AI Studio) rồi bật', '2026-12-15 08:00:00', 1);
 
 INSERT IGNORE INTO sys019schemas (code, name, keywords, fields, enabled, created_at, created_by) VALUES
   ('INVOICE', 'Hóa đơn', 'hóa đơn,invoice,vat,mã số thuế,tax', '[{"key": "so_hoa_don", "label": "Số hóa đơn", "type": "text", "labels": ["Số hóa đơn", "Invoice No", "Số"], "regex": ""}, {"key": "ngay", "label": "Ngày hóa đơn", "type": "date", "labels": ["Ngày", "Date"], "regex": ""}, {"key": "mst", "label": "Mã số thuế", "type": "text", "labels": ["Mã số thuế", "MST", "Tax code"], "regex": ""}, {"key": "email", "label": "Email", "type": "email", "labels": [], "regex": ""}, {"key": "tong_tien", "label": "Tổng tiền", "type": "money", "labels": ["Tổng cộng", "Tổng tiền", "Total", "Amount due"], "regex": ""}]', 1, '2026-12-15 08:00:00', 1),

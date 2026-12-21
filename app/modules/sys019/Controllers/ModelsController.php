@@ -58,7 +58,7 @@ class ModelsController extends BaseController
         $prov = $builtin ? 'builtin' : (string) $this->post('provider', 'openai');
         $code = strtoupper((string) $this->post('code', $old['code'] ?? ''));
         $name = mb_substr((string) $this->post('name', ''), 0, 100);
-        if (!in_array($prov, ['openai', 'ollama', 'anthropic', 'builtin'], true) || !preg_match('/^[A-Z][A-Z0-9_.-]{1,39}$/', $code) || $name === '' || (!$old && $prov === 'builtin')) {
+        if (!in_array($prov, ['openai', 'ollama', 'anthropic', 'gemini', 'builtin'], true) || !preg_match('/^[A-Z][A-Z0-9_.-]{1,39}$/', $code) || $name === '' || (!$old && $prov === 'builtin')) {
             $this->flash('danger', t('msg.invalid_value'));
             return $this->redirect($back);
         }

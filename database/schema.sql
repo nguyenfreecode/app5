@@ -1207,7 +1207,7 @@ CREATE TABLE IF NOT EXISTS sys019models (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   code VARCHAR(40) NOT NULL,
   name VARCHAR(100) NOT NULL,
-  provider ENUM('builtin','openai','ollama','anthropic') NOT NULL DEFAULT 'builtin',
+  provider ENUM('builtin','openai','ollama','anthropic','gemini') NOT NULL DEFAULT 'builtin',
   endpoint VARCHAR(300) NULL,
   model_name VARCHAR(100) NULL,
   api_key_enc TEXT NULL,
