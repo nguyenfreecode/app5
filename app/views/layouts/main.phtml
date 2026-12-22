@@ -2,6 +2,28 @@
 $d = di('dispatcher');
 $curMod = $d->getModuleName();
 $curCtl = $d->getControllerName();
+$groupDefs = require APP_PATH . '/config/groups.php';
+$tree = [];   // nhom ung dung => [module => [mod, items da loc quyen]]
+foreach (di('menu') as $modName => $mod) {
+    $items = array_filter($mod['items'], fn($i) => can($modName . '.' . $i['func'] . '.view'));
+    if ($items) {
+        $tree[$mod['group'] ?? (preg_match('/^[a-z]+/i', $modName, $gm) ? strtolower($gm[0]) : 'other')][$modName] = [$mod, $items];
+    }
+}
+$order = array_flip(array_keys($groupDefs));
+uksort($tree, fn($a, $b) => ($order[$a] ?? 999) <=> ($order[$b] ?? 999));
+$curApp = null;   // ung dung hien tai: theo module dang mo, neu khong thi ung dung dung gan nhat
+foreach ($tree as $gk => $gm2) {
+    if (isset($gm2[$curMod])) { $curApp = $gk; }
+}
+try {
+    $sess = di('session');
+    if ($curApp === null) { $curApp = (string) ($_GET['app'] ?? '') ?: (string) $sess->get('cur_app', ''); }
+    if (!isset($tree[$curApp])) { $curApp = (string) array_key_first($tree); }
+    $sess->set('cur_app', $curApp);
+} catch (\Throwable $ex) {
+    if (!isset($tree[$curApp])) { $curApp = (string) array_key_first($tree); }
+}
 $user = di('auth')->user();
 $lang = di('lang');
 $flash = (array) di('session')->get('flash', []);
@@ -17,7 +39,7 @@ $appName = di('config')['app_name'];
   <link rel="stylesheet" href="<?= asset('bootstrap-icons/bootstrap-icons.min.css') ?>">
   <link rel="stylesheet" href="<?= asset('adminlte/css/adminlte.min.css') ?>">
   <link rel="stylesheet" href="<?= asset('app.css') ?>">
-  <style>html, body { background: url(<?= asset('img/bg-app.jpg') ?>) no-repeat center center fixed; -webkit-background-size: cover; -moz-background-size: cover; -o-background-size: cover; background-size: cover; }</style>
+  <style>html, body { background: url(<?= asset('img/bg-app.jpg') ?>) no-repeat center center fixed; -webkit-background-size: cover; -moz-background-size: cover; -o-background-size: cover; background-size: cover; } .app-sidebar .nav-treeview { padding-left: .9rem; } .app-header .dropdown-menu-end { right: 0; left: auto; } @media (hover: hover) and (min-width: 768px) { .app-header .dropdown:hover > .dropdown-menu { display: block; margin-top: 0; top: 100%; } }</style>
 </head>
 <body class="layout-fixed sidebar-expand-lg bg-body-tertiary">
 <div class="app-wrapper">
@@ -26,6 +48,17 @@ $appName = di('config')['app_name'];
       <ul class="navbar-nav">
         <li class="nav-item"><a class="nav-link" data-lte-toggle="sidebar" href="#" role="button"><i class="bi bi-list"></i></a></li>
         <li class="nav-item d-none d-md-block"><a href="<?= url('') ?>" class="nav-link"><?= e(t('menu.home')) ?></a></li>
+        <?php if (count($tree) > 0): $cd = $groupDefs[$curApp] ?? ['icon' => 'bi-folder', 'label' => null]; ?>
+        <li class="nav-item dropdown">
+          <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown" role="button"><i class="bi <?= e($cd['icon']) ?>"></i> <span class="d-none d-sm-inline"><?= e($cd['label'] ? t($cd['label']) : strtoupper($curApp)) ?></span></a>
+          <ul class="dropdown-menu">
+            <li><h6 class="dropdown-header"><?= e(t('menu.apps')) ?></h6></li>
+            <?php foreach ($tree as $gk => $gmods): $gd = $groupDefs[$gk] ?? ['icon' => 'bi-folder', 'label' => null]; ?>
+              <li><a class="dropdown-item <?= $gk === $curApp ? 'active' : '' ?>" href="<?= url('') ?>?app=<?= e($gk) ?>"><i class="bi <?= e($gd['icon']) ?>"></i> <?= e($gd['label'] ? t($gd['label']) : strtoupper($gk)) ?></a></li>
+            <?php endforeach; ?>
+          </ul>
+        </li>
+        <?php endif; ?>
       </ul>
       <ul class="navbar-nav ms-auto">
       <?php if (can('sys016.search.view')): ?><form class="d-none d-md-flex align-items-center position-relative me-2" action="<?= url('sys016/search') ?>" method="get" autocomplete="off" style="min-width:240px"><div class="input-group input-group-sm"><input type="search" name="q" id="gSearch" class="form-control" maxlength="200" placeholder="<?= e(t('srch.placeholder_short')) ?>"><button class="btn btn-outline-secondary"><i class="bi bi-search"></i></button></div><div id="gSuggest" class="list-group position-absolute shadow-sm w-100" style="z-index:1050;display:none;top:100%"></div></form><?php endif; ?>
@@ -76,30 +109,13 @@ $appName = di('config')['app_name'];
         <ul class="nav sidebar-menu flex-column" data-lte-toggle="treeview" role="menu" data-accordion="true">
           <li class="nav-item"><a href="<?= url('') ?>" class="nav-link <?= $curCtl === 'home' ? 'active' : '' ?>"><i class="nav-icon bi bi-speedometer2"></i><p><?= e(t('menu.dashboard')) ?></p></a></li>
           <?php
-          $groupDefs = require APP_PATH . '/config/groups.php';
-          $tree = [];   // nhom => [module => items da loc quyen]
-          foreach (di('menu') as $modName => $mod) {
-              $items = array_filter($mod['items'], fn($i) => can($modName . '.' . $i['func'] . '.view'));
-              if ($items) {
-                  $tree[$mod['group'] ?? (preg_match('/^[a-z]+/i', $modName, $gm) ? strtolower($gm[0]) : 'other')][$modName] = [$mod, $items];
-              }
-          }
-          foreach ($tree as $gKey => $mods):
-              $gDef = $groupDefs[$gKey] ?? ['icon' => 'bi-folder', 'label' => null];
-              $gOpen = isset($mods[$curMod]); ?>
-            <li class="nav-item <?= $gOpen ? 'menu-open' : '' ?>">
-              <a href="#" class="nav-link <?= $gOpen ? 'active' : '' ?>"><i class="nav-icon bi <?= e($gDef['icon']) ?>"></i><p><?= e($gDef['label'] ? t($gDef['label']) : strtoupper($gKey)) ?> <i class="nav-arrow bi bi-chevron-right"></i></p></a>
+          foreach (($tree[$curApp] ?? []) as $modName => [$mod, $items]): $open = $curMod === $modName; ?>
+            <li class="nav-item <?= $open ? 'menu-open' : '' ?>">
+              <a href="#" class="nav-link <?= $open ? 'active' : '' ?>"><i class="nav-icon bi <?= e($mod['icon']) ?>"></i><p><?= e(t($mod['label'])) ?> <i class="nav-arrow bi bi-chevron-right"></i></p></a>
               <ul class="nav nav-treeview">
-              <?php foreach ($mods as $modName => [$mod, $items]): $open = $curMod === $modName; ?>
-                <li class="nav-item <?= $open ? 'menu-open' : '' ?>">
-                  <a href="#" class="nav-link <?= $open ? 'active' : '' ?>"><i class="nav-icon bi <?= e($mod['icon']) ?>"></i><p><?= e(t($mod['label'])) ?> <i class="nav-arrow bi bi-chevron-right"></i></p></a>
-                  <ul class="nav nav-treeview">
-                    <?php foreach ($items as $i): $act = $open && strtolower(explode('/', $i['url'])[1]) === $curCtl; ?>
-                      <li class="nav-item"><a href="<?= url($i['url']) ?>" class="nav-link <?= $act ? 'active' : '' ?>"><i class="nav-icon bi <?= e($i['icon'] ?? 'bi-circle') ?>"></i><p><?= e(t($i['label'])) ?></p></a></li>
-                    <?php endforeach; ?>
-                  </ul>
-                </li>
-              <?php endforeach; ?>
+                <?php foreach ($items as $i): $act = $open && strtolower(explode('/', $i['url'])[1]) === $curCtl; ?>
+                  <li class="nav-item"><a href="<?= url($i['url']) ?>" class="nav-link <?= $act ? 'active' : '' ?>"><i class="nav-icon bi <?= e($i['icon'] ?? 'bi-circle') ?>"></i><p><?= e(t($i['label'])) ?></p></a></li>
+                <?php endforeach; ?>
               </ul>
             </li>
           <?php endforeach; ?>
@@ -142,17 +158,12 @@ document.addEventListener('click',function(e){if(!b.contains(e.target)&&e.target
     var q = inp.value.trim().toLowerCase();
     root.querySelectorAll('li.nav-item').forEach(function(li){ li.style.display = ''; if (li.dataset.fo) { li.classList.remove('menu-open'); delete li.dataset.fo; } });
     if (!q) return;
-    var leaves = root.querySelectorAll('ul.nav-treeview ul.nav-treeview > li.nav-item');
-    leaves.forEach(function(li){ if (li.textContent.toLowerCase().indexOf(q) < 0) li.style.display = 'none'; });
-    root.querySelectorAll('ul.nav-treeview ul.nav-treeview').forEach(function(ul){
-      var mod = ul.parentElement, vis = ul.querySelectorAll(':scope > li:not([style*="none"])').length;
-      var modMatch = mod.querySelector(':scope > a').textContent.toLowerCase().indexOf(q) >= 0;
-      if (modMatch) { ul.querySelectorAll(':scope > li').forEach(function(li){ li.style.display = ''; }); vis = 1; }
+    root.querySelectorAll('ul.nav-treeview > li.nav-item').forEach(function(li){ if (li.textContent.toLowerCase().indexOf(q) < 0) li.style.display = 'none'; });
+    root.querySelectorAll(':scope > li.nav-item').forEach(function(mod){
+      var ul = mod.querySelector(':scope > ul'); if (!ul) return;
+      var vis = ul.querySelectorAll(':scope > li:not([style*="none"])').length;
+      if (mod.querySelector(':scope > a').textContent.toLowerCase().indexOf(q) >= 0) { ul.querySelectorAll(':scope > li').forEach(function(li){ li.style.display = ''; }); vis = 1; }
       mod.style.display = vis ? '' : 'none'; if (vis && !mod.classList.contains('menu-open')) { mod.classList.add('menu-open'); mod.dataset.fo = 1; }
-    });
-    root.querySelectorAll(':scope > li.nav-item').forEach(function(g){
-      var any = g.querySelectorAll(':scope > ul > li:not([style*="none"])').length;
-      if (g.querySelector(':scope > ul')) { g.style.display = any ? '' : 'none'; if (any && !g.classList.contains('menu-open')) { g.classList.add('menu-open'); g.dataset.fo = 1; } }
     });
   });
 })();
