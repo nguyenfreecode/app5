@@ -1,0 +1,22 @@
+<?php $cls = ['draft' => 'secondary', 'pending' => 'warning', 'approved' => 'success', 'rejected' => 'danger', 'revision' => 'info', 'cancelled' => 'dark']; ?>
+<div class="card">
+  <div class="card-header"><form class="row g-2 align-items-center" method="get">
+    <div class="col-auto"><input type="search" name="q" value="<?= e($q) ?>" class="form-control form-control-sm" placeholder="<?= e(t('common.search')) ?>"></div>
+    <div class="col-auto"><select name="status" class="form-select form-select-sm"><option value=""><?= e(t('field.status')) ?></option>
+      <?php foreach (array_keys($cls) as $s): ?><option value="<?= $s ?>" <?= $st === $s ? 'selected' : '' ?>><?= e(t('bp.st.' . $s)) ?></option><?php endforeach; ?></select></div>
+    <div class="col-auto form-check"><input class="form-check-input" type="checkbox" name="trash" value="1" id="tr" <?= $trash ? 'checked' : '' ?>> <label class="form-check-label small" for="tr"><?= e(t('common.trash')) ?></label></div>
+    <div class="col-auto"><button class="btn btn-sm btn-outline-primary"><i class="bi bi-search"></i> <?= e(t('common.search')) ?></button></div>
+    <div class="col text-end"><?php if (can('bsn001.products.add')): ?><a href="<?= url('bsn001/products/create') ?>" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg"></i> <?= e(t('common.add')) ?></a><?php endif; ?></div>
+  </form></div>
+  <div class="card-body p-0 table-responsive"><table class="table table-sm table-hover table-striped mb-0 align-middle">
+    <thead><tr><th><?= e(t('field.code')) ?></th><th><?= e(t('field.name')) ?></th><th><?= e(t('bp.category')) ?></th><th class="text-end"><?= e(t('bp.price')) ?></th><th><?= e(t('field.scope_node')) ?></th><th><?= e(t('field.status')) ?></th><th></th></tr></thead><tbody>
+    <?php foreach ($pg['rows'] as $r): ?>
+      <tr><td><code><?= e($r['code']) ?></code></td><td><?= e($r['name']) ?></td><td><?= e((string) $r['category']) ?></td><td class="text-end"><?= e(fmt_number($r['price'])) ?></td>
+        <td><small><?= e($r['node_code']) ?></small></td>
+        <td><span class="badge text-bg-<?= $cls[$r['status']] ?>"><?= e(t('bp.st.' . $r['status'])) ?></span><?= $r['approval_mode'] ? ' <small class="text-muted">' . e(t('bp.mode.' . $r['approval_mode'])) . '</small>' : '' ?></td>
+        <td class="text-end"><a class="btn btn-sm btn-outline-secondary" href="<?= url('bsn001/products/view/' . (int) $r['id']) ?>"><i class="bi bi-eye"></i></a></td></tr>
+    <?php endforeach; ?>
+    <?php if (!$pg['rows']): ?><tr><td colspan="7" class="text-center text-muted py-4"><?= e(t('common.no_data')) ?></td></tr><?php endif; ?>
+    </tbody></table></div>
+  <div class="card-footer"><?php $this->partial('partials/pager', ['pg' => $pg]); ?></div>
+</div>

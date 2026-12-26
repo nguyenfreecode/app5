@@ -893,20 +893,30 @@ INSERT IGNORE INTO sys004role_permissions (role_id, permission_id) SELECT r.id, 
 INSERT IGNORE INTO sys004role_permissions (role_id, permission_id) SELECT r.id, p.id FROM sys004roles r, sys004permissions p WHERE r.code = 'MANAGER' AND p.code = 'sys007.requests.approve';
 
 -- DU LIEU MAU (tuy chon - xoa phan nay neu khong can)
-INSERT IGNORE INTO sys003users (id, username, employee_code, email, password_hash, full_name, phone, language_id, status, allow_internet, must_change_password, password_changed_at, created_at, created_by) VALUES (7, 'abc.admin', 'NV007', 'abc.admin@app5.local', '$2y$10$iur7u70chuGi/wobvN8Ez.wEN8Pdl7385au0IsOl40AY2RUcG35Qy', 'Quản trị công ty ABC', '0900000007', 1, 'active', 1, 0, NOW(), NOW(), 1);
+INSERT IGNORE INTO sys003users (id, username, employee_code, email, password_hash, full_name, phone, language_id, status, allow_internet, must_change_password, password_changed_at, created_at, created_by) VALUES (7, 'abc.admin', 'NV007', 'abc.admin@app5.local', '$2y$10$a/21.NcNVxtHklTEt3HnIOsJEZ0PadKOCOn22Q5bVwU6O/ZaMQJtS', 'Quản trị công ty ABC', '0900000007', 1, 'active', 1, 0, NOW(), NOW(), 1);
 INSERT IGNORE INTO sys003user_nodes (user_id, node_id, is_primary) VALUES (7, 1, 1);
 INSERT IGNORE INTO sys004user_roles (id, user_id, role_id, node_id, include_children, created_at, created_by) VALUES (7, 7, 2, 1, 1, NOW(), 1);
 INSERT IGNORE INTO sys007policies (id, code, name, doc_type, node_id, description, allow_self_approve, status, created_at, created_by) VALUES
   (1, 'DEMO_EXPENSE', 'Phê duyệt chi phí', 'demo.expense', NULL, 'Cấp 1: Quản lý; cấp 2: Quản trị công ty khi từ 10.000.000', 0, 'active', '2026-12-15 08:00:00', 1),
   (2, 'DEMO_L1', 'Duyệt một cấp (Quản lý)', 'demo.purchase', NULL, 'Một cấp duyệt bởi vai trò Quản lý', 0, 'active', '2026-12-15 08:00:00', 1);
 
+INSERT IGNORE INTO sys007policies (id, code, name, doc_type, node_id, description, allow_self_approve, status, created_at, created_by) VALUES
+  (3, 'BSN001_PRODUCT', 'Duyệt sản phẩm', 'bsn001.products', NULL, 'Cấp 1: Quản lý; cấp 2: Quản trị công ty khi giá từ 10.000.000', 0, 'active', '2026-12-15 08:00:00', 1);
+
 INSERT IGNORE INTO sys007policy_levels (id, policy_id, level_no, name, approver_type, approver_id, mode, amount_min, created_at, created_by) VALUES
   (1, 1, 1, 'Quản lý duyệt', 'role', 4, 'any', NULL, '2026-12-15 08:00:00', 1),
   (2, 1, 2, 'Quản trị công ty duyệt', 'role', 2, 'any', 10000000, '2026-12-15 08:00:00', 1),
   (3, 2, 1, 'Quản lý duyệt', 'role', 4, 'any', NULL, '2026-12-15 08:00:00', 1);
 
+INSERT IGNORE INTO sys007policy_levels (id, policy_id, level_no, name, approver_type, approver_id, mode, amount_min, created_at, created_by) VALUES
+  (4, 3, 1, 'Quản lý duyệt', 'role', 4, 'any', NULL, '2026-12-15 08:00:00', 1),
+  (5, 3, 2, 'Quản trị công ty duyệt', 'role', 2, 'any', 10000000, '2026-12-15 08:00:00', 1);
+
 INSERT IGNORE INTO sys006workflows (id, code, name, doc_type, node_id, description, version, status, created_at, created_by) VALUES
   (1, 'WF_PURCHASE', 'Quy trình mua hàng', 'demo.purchase', NULL, 'Duyệt -> (từ 10 triệu: kiểm tra ngân sách và pháp lý song song) -> thực hiện', 1, 'active', '2026-12-15 08:00:00', 1);
+
+INSERT IGNORE INTO sys006workflows (id, code, name, doc_type, node_id, description, version, status, created_at, created_by) VALUES
+  (2, 'WF_BSN001_PRODUCT', 'Quy trình duyệt sản phẩm', 'bsn001.products', NULL, 'Duyệt (chính sách BSN001_PRODUCT) -> kiểm tra dữ liệu chuẩn -> kết thúc', 1, 'active', '2026-12-15 08:00:00', 1);
 
 INSERT IGNORE INTO sys006steps (id, workflow_id, code, name, step_type, sort_order, assignee_type, assignee_id, policy_id, created_at, created_by) VALUES
   (1, 1, 'START', 'Bắt đầu', 'start', 1, 'none', NULL, NULL, '2026-12-15 08:00:00', 1),
@@ -919,6 +929,12 @@ INSERT IGNORE INTO sys006steps (id, workflow_id, code, name, step_type, sort_ord
   (8, 1, 'EXEC', 'Thực hiện mua hàng', 'task', 8, 'requester', NULL, NULL, '2026-12-15 08:00:00', 1),
   (9, 1, 'END', 'Kết thúc', 'end', 9, 'none', NULL, NULL, '2026-12-15 08:00:00', 1);
 
+INSERT IGNORE INTO sys006steps (id, workflow_id, code, name, step_type, sort_order, assignee_type, assignee_id, policy_id, created_at, created_by) VALUES
+  (10, 2, 'START', 'Bắt đầu', 'start', 1, 'none', NULL, NULL, '2026-12-15 08:00:00', 1),
+  (11, 2, 'APPROVE', 'Duyệt sản phẩm', 'approval', 2, 'none', NULL, 3, '2026-12-15 08:00:00', 1),
+  (12, 2, 'CHECK', 'Kiểm tra dữ liệu chuẩn', 'task', 3, 'role', 2, NULL, '2026-12-15 08:00:00', 1),
+  (13, 2, 'END', 'Kết thúc', 'end', 4, 'none', NULL, NULL, '2026-12-15 08:00:00', 1);
+
 INSERT IGNORE INTO sys006transitions (id, workflow_id, from_step_id, to_step_id, action, label, condition_field, condition_op, condition_value, is_default, sort_order, created_at, created_by) VALUES
   (1, 1, 1, 2, 'next', NULL, NULL, NULL, NULL, 0, 1, '2026-12-15 08:00:00', 1),
   (2, 1, 2, 3, 'approve', NULL, NULL, NULL, NULL, 0, 2, '2026-12-15 08:00:00', 1),
@@ -930,4 +946,9 @@ INSERT IGNORE INTO sys006transitions (id, workflow_id, from_step_id, to_step_id,
   (8, 1, 6, 7, 'next', NULL, NULL, NULL, NULL, 0, 8, '2026-12-15 08:00:00', 1),
   (9, 1, 7, 8, 'next', NULL, NULL, NULL, NULL, 0, 9, '2026-12-15 08:00:00', 1),
   (10, 1, 8, 9, 'next', NULL, NULL, NULL, NULL, 0, 10, '2026-12-15 08:00:00', 1);
+
+INSERT IGNORE INTO sys006transitions (id, workflow_id, from_step_id, to_step_id, action, label, condition_field, condition_op, condition_value, is_default, sort_order, created_at, created_by) VALUES
+  (11, 2, 10, 11, 'next', NULL, NULL, NULL, NULL, 0, 11, '2026-12-15 08:00:00', 1),
+  (12, 2, 11, 12, 'approve', NULL, NULL, NULL, NULL, 0, 12, '2026-12-15 08:00:00', 1),
+  (13, 2, 12, 13, 'next', NULL, NULL, NULL, NULL, 0, 13, '2026-12-15 08:00:00', 1);
 

@@ -14,7 +14,7 @@ $order = array_flip(array_keys($groupDefs));
 uksort($tree, fn($a, $b) => ($order[$a] ?? 999) <=> ($order[$b] ?? 999));
 $curApp = null;   // ung dung hien tai: theo module dang mo, neu khong thi ung dung dung gan nhat
 foreach ($tree as $gk => $gm2) {
-    if (isset($gm2[$curMod])) { $curApp = $gk; }
+    if ($curCtl !== 'home' && isset($gm2[$curMod])) { $curApp = $gk; }
 }
 try {
     $sess = di('session');
@@ -91,8 +91,8 @@ $appName = di('config')['app_name'];
             <li><a class="dropdown-item" href="<?= url('sys003/profile/password') ?>"><i class="bi bi-key"></i> <?= e(t('menu.change_password')) ?></a></li>
             <li><hr class="dropdown-divider"></li>
             <li>
-              <form method="post" action="<?= url('sys003/auth/logout') ?>" class="px-3"><?= csrf_field() ?>
-                <button class="btn btn-link p-0 text-decoration-none"><i class="bi bi-box-arrow-right"></i> <?= e(t('menu.logout')) ?></button>
+              <form method="post" action="<?= url('sys003/auth/logout') ?>" class="m-0"><?= csrf_field() ?>
+                <button class="dropdown-item"><i class="bi bi-box-arrow-right"></i> <?= e(t('menu.logout')) ?></button>
               </form>
             </li>
           </ul>

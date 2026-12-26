@@ -1,0 +1,24 @@
+<form method="post" action="<?= url('bsn001/nodecfg/save') ?>"><?= csrf_field() ?>
+<div class="card mb-3"><div class="card-header"><strong><?= e(t('bp.default_cfg')) ?></strong></div>
+  <div class="card-body row g-3">
+    <div class="col-md-6"><label class="form-label"><?= e(t('bp.default_require')) ?></label>
+      <select class="form-select" name="default_require_approval" <?= $canEdit ? '' : 'disabled' ?>><option value="1" <?= $def ? 'selected' : '' ?>><?= e(t('bp.need')) ?></option><option value="0" <?= $def ? '' : 'selected' ?>><?= e(t('bp.no_need')) ?></option></select></div>
+    <div class="col-md-6"><label class="form-label"><?= e(t('bp.use_workflow')) ?></label>
+      <select class="form-select" name="use_workflow" <?= $canEdit ? '' : 'disabled' ?>><option value="1" <?= $useWf ? 'selected' : '' ?>><?= e(t('bp.yes')) ?></option><option value="0" <?= $useWf ? '' : 'selected' ?>><?= e(t('bp.no')) ?></option></select>
+      <div class="form-text"><?= e(t('bp.use_workflow_hint')) ?></div></div>
+  </div></div>
+<div class="card"><div class="card-header"><strong><?= e(t('bp.node_cfg')) ?></strong> <span class="text-muted small"><?= e(t('bp.node_cfg_hint')) ?></span></div>
+  <div class="card-body p-0 table-responsive"><table class="table table-sm table-striped mb-0 align-middle">
+    <thead><tr><th><?= e(t('field.scope_node')) ?></th><th style="width:220px"><?= e(t('bp.setting')) ?></th><th><?= e(t('bp.effective')) ?></th><th><?= e(t('bp.process')) ?></th></tr></thead><tbody>
+    <?php foreach ($rows as $n): $cur = $n['require_approval'] === null ? 'inherit' : (string) (int) $n['require_approval']; ?>
+      <tr><td><?= str_repeat('&nbsp;&nbsp;&nbsp;', max(0, (int) $n['level'] - 1)) ?><?= e($n['code']) ?> · <?= e($n['name']) ?></td>
+        <td><select class="form-select form-select-sm" name="cfg[<?= (int) $n['id'] ?>]" <?= $canEdit ? '' : 'disabled' ?>>
+          <option value="inherit" <?= $cur === 'inherit' ? 'selected' : '' ?>><?= e(t('bp.inherit')) ?></option>
+          <option value="1" <?= $cur === '1' ? 'selected' : '' ?>><?= e(t('bp.need')) ?></option>
+          <option value="0" <?= $cur === '0' ? 'selected' : '' ?>><?= e(t('bp.no_need')) ?></option></select></td>
+        <td><span class="badge text-bg-<?= $n['effective'] ? 'warning' : 'success' ?>"><?= e(t($n['effective'] ? 'bp.need' : 'bp.no_need')) ?></span>
+          <small class="text-muted"><?= $n['source'] ? ($cur === 'inherit' ? e(t('bp.from_parent')) : '') : e(t('bp.from_default')) ?></small></td>
+        <td><small><?= e(t('bp.mode.' . $n['mode'])) ?></small></td></tr>
+    <?php endforeach; ?></tbody></table></div>
+  <?php if ($canEdit): ?><div class="card-footer"><button class="btn btn-primary"><i class="bi bi-save"></i> <?= e(t('common.save')) ?></button></div><?php endif; ?>
+</div></form>

@@ -1,0 +1,27 @@
+<?php $cls = ['draft' => 'secondary', 'pending' => 'warning', 'approved' => 'success', 'rejected' => 'danger', 'revision' => 'info', 'cancelled' => 'dark']; $id = (int) $p['id']; ?>
+<div class="card mb-3">
+  <div class="card-header d-flex flex-wrap gap-2 align-items-center">
+    <a href="<?= url('bsn001/products') ?>" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i> <?= e(t('common.back')) ?></a>
+    <strong><?= e($p['name']) ?></strong> <span class="badge text-bg-<?= $cls[$p['status']] ?>"><?= e(t('bp.st.' . $p['status'])) ?></span><?php if ($deleted): ?> <span class="badge text-bg-dark"><?= e(t('common.trash')) ?></span><?php endif; ?>
+    <span class="ms-auto d-flex gap-2">
+      <?php if ($canEdit): ?><a class="btn btn-sm btn-outline-primary" href="<?= url('bsn001/products/edit/' . $id) ?>"><i class="bi bi-pencil"></i> <?= e(t('common.edit')) ?></a><?php endif; ?>
+      <?php foreach ([['canSubmit', 'submit', 'bi-send', 'success', 'bp.submit'], ['canResubmit', 'resubmit', 'bi-arrow-repeat', 'success', 'bp.resubmit'], ['canRecall', 'recall', 'bi-arrow-counterclockwise', 'warning', 'bp.recall'], ['canDelete', 'delete', 'bi-trash', 'outline-danger', 'common.delete']] as [$v, $act, $ic, $bc, $lb]): if (!$$v) { continue; } ?>
+        <form method="post" action="<?= url('bsn001/products/' . $act) ?>" <?= $act === 'recall' ? 'data-confirm="' . e(t('msg.confirm_cancel')) . '"' : ($act === 'delete' ? 'data-confirm="' . e(t('msg.confirm_delete')) . '"' : '') ?>><?= csrf_field() ?><input type="hidden" name="id" value="<?= $id ?>"><button class="btn btn-sm btn-<?= $bc ?>"><i class="bi <?= $ic ?>"></i> <?= e(t($lb)) ?></button></form>
+      <?php endforeach; ?>
+      <?php if ($deleted && can('bsn001.products.delete')): ?><form method="post" action="<?= url('bsn001/products/restore') ?>"><?= csrf_field() ?><input type="hidden" name="id" value="<?= $id ?>"><button class="btn btn-sm btn-outline-success"><i class="bi bi-arrow-counterclockwise"></i> <?= e(t('common.restore')) ?></button></form><?php endif; ?>
+    </span>
+  </div>
+  <div class="card-body"><dl class="row mb-0">
+    <dt class="col-sm-3"><?= e(t('field.code')) ?></dt><dd class="col-sm-9"><code><?= e($p['code']) ?></code></dd>
+    <dt class="col-sm-3"><?= e(t('bp.category')) ?></dt><dd class="col-sm-9"><?= e((string) $p['category']) ?: '—' ?></dd>
+    <dt class="col-sm-3"><?= e(t('bp.price')) ?></dt><dd class="col-sm-9"><?= e(fmt_number($p['price'])) ?> <?= e((string) $p['unit']) ? '/ ' . e((string) $p['unit']) : '' ?></dd>
+    <dt class="col-sm-3"><?= e(t('field.scope_node')) ?></dt><dd class="col-sm-9"><?= e($node['code'] . ' · ' . $node['name']) ?></dd>
+    <?php if ($p['description']): ?><dt class="col-sm-3"><?= e(t('field.description')) ?></dt><dd class="col-sm-9"><?= nl2br(e($p['description'])) ?></dd><?php endif; ?>
+    <dt class="col-sm-3"><?= e(t('bp.approval_cfg')) ?></dt><dd class="col-sm-9">
+      <span class="badge text-bg-<?= $need ? 'warning' : 'success' ?>"><?= e(t($need ? 'bp.need' : 'bp.no_need')) ?></span>
+      <small class="text-muted"><?= $srcNode ? e(t('bp.cfg_from', ['node' => $srcNode['code']])) : e(t('bp.from_default')) ?> · <?= e(t('bp.process')) ?>: <?= e(t('bp.mode.' . $mode)) ?></small></dd>
+    <?php if ($p['approval_mode']): ?><dt class="col-sm-3"><?= e(t('bp.last_submit')) ?></dt><dd class="col-sm-9"><?= e(t('bp.mode.' . $p['approval_mode'])) ?> · <?= e(fmt_datetime($p['submitted_at'])) ?><?= $p['finished_at'] ? ' → ' . e(fmt_datetime($p['finished_at'])) : '' ?></dd><?php endif; ?>
+    <?php if ($req): ?><dt class="col-sm-3"><?= e(t('menu.requests')) ?></dt><dd class="col-sm-9"><a href="<?= url('sys007/requests/view/' . (int) $req['id']) ?>">#<?= (int) $req['id'] ?></a> <span class="badge text-bg-secondary"><?= e(t('status.' . $req['status'])) ?></span> <small class="text-muted"><?= e((string) $req['policy_code']) ?> · <?= e(t('ap.round')) ?> <?= (int) $req['round'] ?></small></dd><?php endif; ?>
+    <?php if ($inst): ?><dt class="col-sm-3"><?= e(t('menu.workflows')) ?></dt><dd class="col-sm-9"><code><?= e($inst['wf_code']) ?></code> <span class="badge text-bg-secondary">v<?= (int) $inst['wf_version'] ?></span> · <a href="<?= url('sys006/instances/view/' . (int) $inst['id']) ?>"><?= e(t('menu.instances')) ?> #<?= (int) $inst['id'] ?></a> <span class="badge text-bg-info"><?= e($inst['status']) ?></span></dd><?php endif; ?>
+  </dl></div>
+</div>

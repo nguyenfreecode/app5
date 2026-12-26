@@ -11,12 +11,13 @@ $acls = ['submit' => 'primary', 'resubmit' => 'primary', 'approve' => 'success',
     <?php if ($canCancel): ?><form method="post" action="<?= url('sys007/requests/cancel') ?>" class="ms-auto" data-confirm="<?= e(t('msg.confirm_cancel')) ?>"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $r['id'] ?>"><button class="btn btn-sm btn-outline-danger"><i class="bi bi-x-octagon"></i> <?= e(t('common.cancel_run')) ?></button></form><?php endif; ?>
   </div>
   <div class="card-body"><dl class="row mb-0">
-    <dt class="col-sm-3"><?= e(t('field.doc_type')) ?></dt><dd class="col-sm-9"><?= e($r['doc_type']) ?> <?= (int) $r['doc_id'] ? '#' . (int) $r['doc_id'] : '' ?> <small class="text-muted"><?= e($r['policy_code']) ?></small></dd>
+    <dt class="col-sm-3"><?= e(t('field.doc_type')) ?></dt><dd class="col-sm-9"><?= e($r['doc_type']) ?> <?= (int) $r['doc_id'] ? '#' . (int) $r['doc_id'] : '' ?> </dd>
+    <?php if ($r['policy_code']): ?><dt class="col-sm-3"><?= e(t('menu.policies')) ?></dt><dd class="col-sm-9"><code><?= e($r['policy_code']) ?></code> <?= e($r['policy_name']) ?></dd><?php endif; ?>
     <dt class="col-sm-3"><?= e(t('field.amount')) ?></dt><dd class="col-sm-9"><?= e(fmt_number($r['amount'])) ?></dd>
     <dt class="col-sm-3"><?= e(t('field.user')) ?></dt><dd class="col-sm-9"><?= e($r['full_name']) ?> (<?= e($r['username']) ?>) · <?= e(fmt_datetime($r['created_at'])) ?></dd>
     <dt class="col-sm-3"><?= e(t('field.scope_node')) ?></dt><dd class="col-sm-9"><?= e($r['node_code'] ? $r['node_code'] . ' · ' . $r['node_name'] : '—') ?></dd>
     <?php if ($r['note']): ?><dt class="col-sm-3"><?= e(t('field.note')) ?></dt><dd class="col-sm-9"><?= nl2br(e($r['note'])) ?></dd><?php endif; ?>
-    <?php if ($r['workflow_instance_id']): ?><dt class="col-sm-3"><?= e(t('menu.workflows')) ?></dt><dd class="col-sm-9"><a href="<?= url('sys006/instances/view/' . (int) $r['workflow_instance_id']) ?>">#<?= (int) $r['workflow_instance_id'] ?></a></dd><?php endif; ?>
+    <?php if ($r['workflow_instance_id']): ?><dt class="col-sm-3"><?= e(t('menu.workflows')) ?></dt><dd class="col-sm-9"><?php if ($r['wf_code']): ?><code><?= e($r['wf_code']) ?></code> <span class="badge text-bg-secondary">v<?= (int) $r['wf_version'] ?></span> <?= e($r['wf_name']) ?> · <?php endif; ?><a href="<?= url('sys006/instances/view/' . (int) $r['workflow_instance_id']) ?>"><?= e(t('menu.instances')) ?> #<?= (int) $r['workflow_instance_id'] ?></a></dd><?php endif; ?>
     <?php if ($r['finished_at']): ?><dt class="col-sm-3"><?= e(t('field.finished')) ?></dt><dd class="col-sm-9"><?= e(fmt_datetime($r['finished_at'])) ?></dd><?php endif; ?>
   </dl></div>
 </div>

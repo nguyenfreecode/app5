@@ -69,6 +69,13 @@ App5 hướng đến:
 - Tìm kiếm tập trung (Search).
 - Bộ nhớ đệm tập trung (Cache).
 - Báo cáo và phân tích dữ liệu (Report).
+- Trợ lý AI: hỏi đáp dữ liệu, dự báo, trích xuất tài liệu; có engine nội bộ chạy offline.
+- Tích hợp hệ thống ngoài qua REST (Integration).
+- Cổng API dùng API key/token (API).
+- Lập lịch tác vụ tự động (Scheduler).
+- Trường dữ liệu tùy chỉnh (Custom Fields).
+- Chính sách bảo mật và phát hiện bất thường (Security).
+- Bảo trì hệ thống (Maintenance).
 - Nhật ký thao tác (Operation Log).
 - Nhật ký thay đổi dữ liệu (Data Change Log).
 - Xóa mềm (Soft Delete) và khôi phục dữ liệu.
@@ -101,6 +108,13 @@ Các PHP extensions cần thiết:
 - `mbstring`
 - `pdo_mysql`
 - `zip` (phục vụ đọc/ghi XLSX)
+- `openssl` (mã hóa mật khẩu SMTP, API key và bí mật kết nối)
+- `curl` (bắt buộc cho SYS020; nên có cho SYS019 khi gọi mô hình AI bên ngoài)
+
+Công cụ dòng lệnh tùy chọn, chỉ cần khi SYS019 đọc PDF hoặc ảnh (phải có trong `PATH` và PHP được phép dùng `proc_open`):
+
+- `pdftotext`, `pdftoppm` (Poppler): đọc PDF.
+- `tesseract` (kèm gói ngôn ngữ `vie`): OCR ảnh và PDF quét.
 
 Apache cần bật `mod_rewrite` và cấu hình `AllowOverride All`.
 
@@ -129,6 +143,7 @@ App5 được thiết kế để vận hành trong mạng nội bộ mà không 
 - Email có thể sử dụng SMTP nội bộ hoặc chế độ ghi nhật ký.
 - Monitoring có thể theo dõi hệ thống nội bộ.
 - Các chức năng nghiệp vụ cốt lõi không yêu cầu dịch vụ Cloud.
+- AI mặc định dùng engine nội bộ, không gửi dữ liệu ra ngoài; có thể nối Ollama trong mạng LAN. Chỉ cần Internet khi bật nhà cung cấp Cloud.
 
 ---
 
@@ -175,6 +190,8 @@ extension=gd
 extension=mbstring
 extension=pdo_mysql
 extension=zip
+extension=openssl
+extension=curl
 ```
 
 Bật `mod_rewrite` trong Apache và cấu hình `AllowOverride All` cho thư mục `htdocs`.
@@ -196,6 +213,10 @@ C:\xampp\mysql\bin\mysql -u root < database\schema.sql
 
 C:\xampp\mysql\bin\mysql -u root < database\seed.sql
 ```
+
+`schema.sql` và `seed.sql` đã bao gồm SYS001–SYS025 và BSN001, không cần chạy thêm các file `upgrade_*.sql`.
+
+**Cảnh báo:** `schema.sql` xóa và tạo lại các bảng (`DROP TABLE`). Chỉ dùng khi cài mới; với hệ thống đang có dữ liệu, xem mục 16.
 
 ### Bước 4. Cấu hình kết nối
 
@@ -259,6 +280,8 @@ app/
     search.php
     cache.php
     reports.php
+    customfields.php
+    scheduler.php
 
   core/
     Bootstrap
@@ -281,15 +304,26 @@ app/
     Documents
     BaseController
     CrudController
+    Report/
+    Io/
+    Mail/
+    Backup/
+    Monitor/
+    Ai/
+    Integration/
+    Api/
+    Scheduler/
+    CustomFields/
+    Security/
+    Maint/
 
   modules/
     sys001/
     sys002/
     sys003/
     ...
-    sys018/
+    sys025/
     bsn001/
-    bsn002/
 
   views/
     layouts/
@@ -305,6 +339,11 @@ database/
   upgrade_sys013_sys014.sql
   upgrade_sys015_sys016.sql
   upgrade_sys017_sys018.sql
+  upgrade_sys019.sql
+  upgrade_sys019_gemini.sql
+  upgrade_sys020_sys025.sql
+  upgrade_bsn001.sql
+  *_schema.sql            (cấu trúc bảng tách riêng theo module)
 
 public/
   index.php
@@ -312,6 +351,7 @@ public/
 
 bin/
   cron.php
+  auto_cron.bat
 
 storage/
   sessions/
@@ -323,9 +363,9 @@ storage/
 
 ---
 
-## 10. Các module hệ thống (SYS001–SYS018)
+## 10. Các module (SYS001–SYS025, BSN001)
 
-App5 hiện có 18 module hệ thống cốt lõi. Các module này cung cấp nền tảng dùng chung cho những module nghiệp vụ được phát triển sau này.
+App5 hiện có 25 module hệ thống cung cấp nền tảng dùng chung, và module nghiệp vụ đầu tiên BSN001 (Sản phẩm) làm mẫu tích hợp Workflow và Approval.
 
 ### 10.1. Quản lý ngôn ngữ và tổ chức
 
@@ -374,6 +414,52 @@ App5 hiện có 18 module hệ thống cốt lõi. Các module này cung cấp n
 | SYS016 | Tìm kiếm (Search) | `sys016settings`, `sys016sources`, `sys016index`, `sys016saved`, `sys016logs` | Tìm kiếm tập trung nhiều module; chế độ thông minh/chính xác/chứa/nâng cao; không phân biệt dấu tiếng Việt; lọc theo loại/đơn vị/ngày; gợi ý khi gõ; lưu bộ lọc; nhật ký từ khóa không có kết quả; kết quả luôn tuân thủ quyền truy cập của người dùng; chỉ mục cập nhật qua cron hoặc từ module nghiệp vụ. |
 | SYS017 | Bộ nhớ đệm (Cache) | `sys017settings`, `sys017namespaces`, `sys017stats`, `sys017rules`, `sys017logs` | Cache tập trung trên tập tin, không cần Redis/Memcached; TTL theo namespace; bật/tắt và giới hạn số mục; giới hạn dung lượng toàn cục; tự xóa khi bảng nguồn thay đổi; xem/xóa từng mục; làm mới và dọn theo quy tắc; thống kê hit/miss; tích hợp cấu hình hệ thống, RBAC và báo cáo. |
 | SYS018 | Báo cáo (Report) | `sys018settings`, `sys018templates`, `sys018access`, `sys018runs` | Xây dựng mẫu báo cáo dùng chung; chọn nguồn dữ liệu, cột, bộ lọc, tham số, nhóm, thống kê, sắp xếp và biểu đồ; hỗ trợ dữ liệu tổng hợp xuyên module; không sử dụng SQL tự do; luôn áp dụng quyền xem của module nguồn; chia sẻ mẫu; xuất Excel/PDF/CSV/JSON; lịch sử chạy và cache kết quả qua SYS017. |
+
+### 10.7. Trí tuệ nhân tạo (AI)
+
+| Module | Tên | Bảng dữ liệu | Chức năng |
+|---|---|---|---|
+| SYS019 | AI | `sys019settings`, `sys019models`, `sys019model_roles`, `sys019quotas`, `sys019usage`, `sys019conversations`, `sys019messages`, `sys019schemas`, `sys019docs` | Hỏi đáp và tra cứu dữ liệu theo quyền người dùng; phân tích và dự báo chuỗi thời gian theo tháng; nhận diện loại tài liệu và trích xuất trường theo lược đồ (mẫu có sẵn: hóa đơn, hợp đồng, đơn đặt hàng); quản lý mô hình `builtin`, OpenAI và tương thích, Ollama, Anthropic, Google Gemini; giới hạn mô hình theo vai trò; hạn mức yêu cầu/ngày, token/tháng, chi phí/tháng; thống kê sử dụng và chi phí. |
+
+### 10.8. Tích hợp, API và tác vụ tự động
+
+| Module | Tên | Bảng dữ liệu | Chức năng |
+|---|---|---|---|
+| SYS020 | Tích hợp (Integration) | `sys020settings`, `sys020connections`, `sys020jobs`, `sys020runs`, `sys020inbox` | Kết nối REST với xác thực Basic/Bearer/API key; kiểm tra kết nối; đồng bộ đẩy (push) từ nguồn dữ liệu báo cáo hoặc kéo (pull) về hộp dữ liệu nhận; ánh xạ trường; chạy thủ công hoặc định kỳ; tự thử lại với thời gian chờ tăng dần; lịch sử và cảnh báo khi thất bại. |
+| SYS021 | API | `sys021settings`, `sys021apis`, `sys021keys`, `sys021tokens`, `sys021logs` | Công bố API JSON chỉ đọc theo phiên bản; chọn trường được phép trả về; API key gắn với một người dùng và theo quyền của người đó; token ngắn hạn; giới hạn tần suất, hạn mức ngày, IP cho phép và ngày hết hạn theo key; nhật ký gọi API. |
+| SYS022 | Lập lịch (Scheduler) | `sys022settings`, `sys022tasks`, `sys022runs` | Lập lịch theo khoảng phút, ngày, tuần, tháng, một lần hoặc chạy thủ công; tham số tác vụ; thử lại với thời gian chờ tăng dần; lịch sử kết quả; cảnh báo quản trị khi thất bại. |
+
+### 10.9. Trường tùy chỉnh, bảo mật và bảo trì
+
+| Module | Tên | Bảng dữ liệu | Chức năng |
+|---|---|---|---|
+| SYS023 | Trường tùy chỉnh (Custom Fields) | `sys023fields`, `sys023values` | Thêm trường mà không đổi cấu trúc bảng; các kiểu văn bản, văn bản dài, số, ngày, danh sách, hộp kiểm, email, điện thoại; bắt buộc, giá trị mặc định, thứ tự, gợi ý; điều kiện hiển thị `ma=giá trị` hoặc `ma!=giá trị`. |
+| SYS024 | Bảo mật (Security) | `sys024settings`, `sys024iprules`, `sys024events`, `sys024pwhistory` | Độ phức tạp, thời hạn và lịch sử mật khẩu; giới hạn phiên đồng thời; danh sách IP cho phép/chặn theo CIDR; phát hiện đăng nhập sai dồn dập, IP lạ, ngoài giờ và xóa hàng loạt; xử lý sự kiện bảo mật; quản lý phiên; kiểm kê bí mật và xoay khóa mã hóa. |
+| SYS025 | Bảo trì (Maintenance) | `sys025settings`, `sys025windows`, `sys025logs` | Lịch bảo trì ở chế độ thông báo hoặc chặn truy cập; báo trước cho người dùng; kiểm tra sức khỏe hệ thống sau bảo trì bằng bộ kiểm tra của SYS015; dọn tập tin tạm và phiên cũ; lịch sử bảo trì và nâng cấp. |
+
+### 10.10. Module nghiệp vụ mẫu
+
+| Module | Tên | Bảng dữ liệu | Chức năng |
+|---|---|---|---|
+| BSN001 | Sản phẩm | `bsn001settings`, `bsn001node_settings`, `bsn001products` | Quản lý sản phẩm theo đơn vị; tìm kiếm, lọc trạng thái, xóa mềm và khôi phục; gửi duyệt, gửi lại, thu hồi; cấu hình từng đơn vị có cần phê duyệt hay không. |
+
+**Cách xử lý khi gửi duyệt**
+
+| Chế độ | Điều kiện | Kết quả |
+|---|---|---|
+| `none` | Đơn vị không cần phê duyệt | Sản phẩm được duyệt ngay |
+| `workflow` | Cần phê duyệt, bật "dùng quy trình" và có quy trình Active phù hợp | Chạy qua SYS006 |
+| `approval` | Cần phê duyệt, các trường hợp còn lại | Gửi thẳng đến SYS007 |
+
+- Cấu hình của đơn vị được kế thừa từ đơn vị cha gần nhất có thiết lập; nếu không có thì dùng giá trị mặc định của module.
+- Trạng thái: `draft`, `pending`, `approved`, `rejected`, `revision`, `cancelled`.
+- Chỉ sửa được khi ở trạng thái nháp, bị từ chối, yêu cầu chỉnh sửa hoặc đã hủy. Không xóa được khi đang chờ duyệt.
+- Mã sản phẩm là duy nhất trên toàn hệ thống, kể cả sản phẩm đã xóa mềm.
+- Kết quả được trả về qua `Svc::onApproval` và `Svc::onWorkflow`, khai báo trong `app/config/hooks.php`.
+
+Dữ liệu mẫu: chính sách `BSN001_PRODUCT` (Quản lý duyệt; giá từ 10 triệu thêm cấp Quản trị công ty), quy trình `WF_BSN001_PRODUCT` (Duyệt → Kiểm tra dữ liệu chuẩn → Kết thúc), sản phẩm `SP-001`, `SP-002`.
+
+BSN001 hiện chưa tích hợp đánh số (SYS009), tập tin đính kèm (SYS010), nhập/xuất (SYS012), tìm kiếm (SYS016), báo cáo (SYS018) và trường tùy chỉnh (SYS023).
 
 ---
 
@@ -558,9 +644,74 @@ Tập tin đính kèm chỉ được xem/tải khi người dùng có quyền xe
 
 Dữ liệu nhập luôn đi qua `check()` để đảm bảo quyền và điều kiện nghiệp vụ.
 
+### 11.7. API (SYS021)
+
+Xác thực bằng header `Authorization: Bearer <key hoặc token>` hoặc `X-API-Key: <key>`.
+
+| Phương thức | Đường dẫn | Chức năng |
+|---|---|---|
+| GET | `/sys021/gateway` | Danh sách API mà key được dùng |
+| POST | `/sys021/gateway/token` | Đổi key lấy token ngắn hạn (mặc định 3600 giây) |
+| GET | `/sys021/gateway/data/{version}/{code}` | Đọc dữ liệu |
+
+Tham số đọc dữ liệu: `page`, `size`, `fields`, `sort` (thêm `-` phía trước để giảm dần), `filter[trường]=giá trị`.
+
+```bash
+curl -H "X-API-Key: ak_..." "http://localhost/app5/sys021/gateway/data/v1/users?page=1&size=20&sort=-username"
+```
+
+- CSDL chỉ lưu SHA-256 của key, vì vậy phải lưu lại key ngay khi tạo.
+- API hiện chỉ hỗ trợ đọc và truy cập tối đa 5.000 dòng đầu của mỗi truy vấn.
+- Lỗi có dạng `{"error":{"code":"...","status":401}}`; vượt giới hạn trả về 429 kèm `Retry-After`.
+- API mẫu: `users`, `nodes`, `documents` (phiên bản `v1`).
+
+### 11.8. Integration (SYS020)
+
+- **Push** lấy dữ liệu từ nguồn của SYS018 theo quyền của người dùng được chọn (`run_as`), gửi theo lô dạng JSON.
+- **Pull** đọc mảng JSON (hoặc mảng trong `items`, `data`, `results`) và lưu vào `sys020inbox`. Dữ liệu kéo về không tự ghi vào bảng nghiệp vụ; module nghiệp vụ phải tự xử lý.
+- Ánh xạ trường (dùng cho push): mỗi dòng một cặp `trường_nguồn = trường_đích`.
+- Lỗi kết nối, HTTP 5xx, 408 và 429 được thử lại; các lỗi 4xx khác được coi là lỗi cấu hình và không thử lại.
+
+### 11.9. Scheduler (SYS022)
+
+Để thêm tác vụ, khai báo phương thức tĩnh nhận `array $params` và trả về chuỗi kết quả trong `app/config/scheduler.php`:
+
+```php
+'bsn001.daily' => [\App\Modules\Bsn001\Jobs::class, 'daily', 'sch.h.bsn001_daily'],
+```
+
+Phần tử thứ ba là khóa dịch. Sau đó tạo tác vụ trong SYS022; tham số có dạng `ten=gia tri`, phân cách bằng `;` hoặc xuống dòng. Ném exception để báo thất bại.
+
+### 11.10. Custom Fields (SYS023)
+
+1. Khai báo đối tượng trong `app/config/customfields.php`: mã => [bảng, khóa dịch, quyền sửa giá trị].
+2. Với Controller kế thừa `CrudController`, đặt `protected string $cfEntity = 'ma_doi_tuong';` để trường tự hiển thị, kiểm tra và lưu cùng form.
+3. Với form tự viết, dùng `CustomFields::render()`, `validate()` và `save()`.
+
+Người dùng, đơn vị và danh mục tài liệu đã tích hợp vào form. Tài liệu và yêu cầu phê duyệt hiện nhập giá trị tại màn hình SYS023.
+
+### 11.11. AI (SYS019)
+
+```php
+$model = \App\Core\Ai\Ai::pickModel($userId, $modelId);
+
+if ($model && $model['provider'] !== 'builtin') {
+    $r = \App\Core\Ai\Ai::call($userId, $model, 'summary', [
+        ['role' => 'user', 'content' => \App\Core\Ai\Ai::mask($text)]
+    ]);
+    // $r['text'], $r['in'], $r['out'], $r['cost'], $r['ms']
+}
+```
+
+- `Ai::call()` tự kiểm tra bật/tắt, hạn mức và ghi nhận chi phí; ném `AiException` khi lỗi.
+- `Ai::call()` không tự che dữ liệu: gọi `Ai::mask()` để che email và số điện thoại trước khi gửi ra ngoài.
+- Chatbot chỉ đọc dữ liệu người dùng được phép xem, không có khả năng ghi. Nếu mô hình ngoài lỗi, chatbot trả lời bằng kết quả nội bộ.
+- Dự báo dùng phương pháp thống kê (tuyến tính, trung bình trượt, Holt, mùa vụ), không cần mô hình ngoài.
+- Các mô hình ngoài trong dữ liệu mẫu đang tắt; cần nhập API key (nếu có), kiểm tra tên mô hình rồi bật.
+
 ---
 
-## 12. Email, Backup, Monitoring, Search, Cache và Report
+## 12. Cron, Email, Backup, Security và Maintenance
 
 Các chức năng nền cần chạy định kỳ được xử lý bởi:
 
@@ -580,6 +731,20 @@ Các tác vụ gồm:
 - Cập nhật chỉ mục Search.
 - Gộp thống kê và chạy quy tắc Cache.
 - Dọn lịch sử báo cáo.
+- Dọn lịch sử AI.
+- Chạy các tác vụ đến hạn của Scheduler (SYS022).
+
+Tác vụ SYS022 có sẵn trong dữ liệu mẫu:
+
+| Mã | Lịch | Chức năng |
+|---|---|---|
+| `INT_TICK` | Mỗi phút | Chạy tích hợp đến hạn (SYS020) |
+| `MAINT_TICK` | Mỗi phút | Cập nhật lịch bảo trì, gửi thông báo trước (SYS025) |
+| `SEC_SCAN` | 15 phút | Quét hành vi bất thường (SYS024) |
+| `API_PURGE`, `INT_PURGE`, `SCH_PURGE` | Hằng ngày, 02:00–02:20 | Dọn nhật ký và lịch sử |
+| `MAINT_CLEANUP` | Hằng ngày, 02:30 | Dọn dữ liệu tạm |
+
+Tắt các tác vụ này sẽ làm phần tự động tương ứng ngừng chạy.
 
 **Windows – Task Scheduler**
 
@@ -638,15 +803,29 @@ http://erp.congty.local/app5
 - Không sao lưu `config.php` và khóa `storage/.appkey`.
 - Phải tự lưu trữ hai thành phần này ở nơi an toàn.
 - Mất khóa `.appkey` sẽ phải nhập lại mật khẩu SMTP.
+- Khóa này cũng mã hóa API key của mô hình AI (SYS019) và bí mật kết nối (SYS020); mất khóa thì phải nhập lại cả hai.
 - Phục hồi cần quyền CREATE/DROP trên CSDL.
 - Kiểm tra sâu cần thêm quyền CREATE DATABASE.
 - Phục hồi chỉ ghi đè các bảng có trong bản sao lưu; các bảng `sys014*` không bị ảnh hưởng.
+
+### 12.5. Xoay khóa mã hóa (SYS024)
+
+- Chức năng xoay khóa mã hóa lại bí mật của SYS013, SYS019, SYS020 bằng khóa mới và giữ khóa cũ tại `storage/.appkey.bak.<thời gian>`.
+- Sao lưu CSDL trước khi xoay khóa và lưu lại `storage/.appkey` mới ở nơi an toàn.
+- Bí mật trong bản sao lưu CSDL tạo trước khi xoay chỉ giải mã được bằng khóa cũ; giữ khóa cũ chừng nào còn cần các bản đó.
+- Không đưa `storage/.appkey` và các file `.appkey.bak.*` lên Git (`.gitignore` đã loại trừ các file này).
+
+### 12.6. Chế độ bảo trì (SYS025)
+
+- Chế độ `block` trả về HTTP 503 cho người dùng đã đăng nhập, trừ quản trị hệ thống toàn quyền.
+- Cổng API không bị chặn bởi chế độ này; tắt API trong cài đặt SYS021 nếu cần.
+- Việc chặn áp dụng theo thời gian đã đặt (có thể trễ khoảng 30 giây do cache); thông báo trước và kiểm tra sau bảo trì cần cron.
 
 ---
 
 ## 13. Quy ước phát triển module nghiệp vụ mới
 
-Ví dụ phát triển module `bsn001`.
+Ví dụ phát triển module `bsn001`. Có thể tham khảo mã nguồn thực tế tại `app/modules/bsn001` và `app/views/bsn001`.
 
 ### Bước 1. Tạo cấu trúc module
 
@@ -773,6 +952,14 @@ Các cơ chế bảo mật đã được triển khai:
 - Sao lưu và phục hồi chỉ dành cho quản trị toàn quyền.
 - Kiểm tra chống zip-slip khi phục hồi dữ liệu.
 
+Bổ sung từ SYS019–SYS024:
+
+- API key của mô hình AI và bí mật kết nối tích hợp cũng được mã hóa AES-256-GCM.
+- Key và token của cổng API chỉ lưu dạng SHA-256; quyền theo người dùng gắn với key.
+- Chính sách mật khẩu, giới hạn phiên, danh sách IP và cảnh báo hành vi bất thường cấu hình tại SYS024. Địa chỉ loopback luôn được phép để tránh tự khóa máy chủ.
+- Chatbot che email và số điện thoại trong câu hỏi hiện tại và dữ liệu ngữ cảnh trước khi gửi đến mô hình ngoài (`mask_pii`, mặc định bật). Lịch sử hội thoại gửi kèm và văn bản tài liệu cần trích xuất chưa được che; với tài liệu nhạy cảm nên dùng engine nội bộ hoặc mô hình trong LAN.
+- Kết nối AI và tích hợp chỉ cho phép HTTP/HTTPS, không theo chuyển hướng và chặn địa chỉ link-local/metadata.
+
 ### 15.1. Cấu hình Email
 
 Mặc định:
@@ -804,7 +991,14 @@ database/upgrade_sys010_sys012.sql
 database/upgrade_sys013_sys014.sql
 database/upgrade_sys015_sys016.sql
 database/upgrade_sys017_sys018.sql
+database/upgrade_sys019.sql
+database/upgrade_sys020_sys025.sql
+database/upgrade_bsn001.sql
 ```
+
+- Nếu đã cài một phần, chỉ chạy tiếp từ file tương ứng với module còn thiếu.
+- `upgrade_sys019_gemini.sql` chỉ cần khi đã cài SYS019 từ trước lúc có Google Gemini; bản `upgrade_sys019.sql` hiện tại đã bao gồm.
+- Dữ liệu mẫu trong `upgrade_sys006_sys007.sql` và `upgrade_bsn001.sql` dùng ID cố định cho chính sách và quy trình. Nếu hệ thống đã có chính sách hoặc quy trình tự tạo, hãy xóa phần `DU LIEU MAU` trước khi chạy để tránh cấp duyệt hoặc bước mẫu gắn nhầm vào bản ghi có sẵn.
 
 Các file nâng cấp được thiết kế để có thể chạy lại an toàn. Phần dữ liệu mẫu ở cuối file là tùy chọn.
 
@@ -824,6 +1018,10 @@ Từ điển ngôn ngữ tự làm mới sau khi import, không cần xóa `stor
 - Cache lưu trên tập tin tại `storage/cache/data`, không yêu cầu Redis hoặc Memcached.
 - Trên Windows, Monitoring lấy CPU/RAM qua PowerShell/WMI và cần bật `shell_exec` cho chức năng này.
 - Các tác vụ định kỳ yêu cầu cấu hình cron mỗi phút.
+- API (SYS021) chỉ đọc, tối đa 5.000 dòng đầu mỗi truy vấn.
+- Tích hợp (SYS020) giới hạn số dòng mỗi lần chạy theo cài đặt `max_rows` (dữ liệu mẫu: 500) và phản hồi tối đa 4 MB.
+- AI đọc tối đa 30 trang đầu của PDF có văn bản và OCR 3 trang đầu của PDF quét; văn bản tối đa 200.000 ký tự.
+- `bin/auto_cron.bat` chạy `bin/cron.php` lặp lại mỗi 60 giây, dùng thay cho Task Scheduler khi thử nghiệm. File tự nhận thư mục cài đặt và cần `php` có trong `PATH`.
 
 ---
 
@@ -831,7 +1029,7 @@ Từ điển ngôn ngữ tự làm mới sau khi import, không cần xóa `stor
 
 **Đang trong giai đoạn phát triển.**
 
-App5 hiện đã xây dựng 18 module hệ thống cốt lõi, bao gồm:
+App5 hiện đã xây dựng 25 module hệ thống và 1 module nghiệp vụ mẫu, bao gồm:
 
 - Ngôn ngữ.
 - Cây tổ chức.
@@ -851,6 +1049,14 @@ App5 hiện đã xây dựng 18 module hệ thống cốt lõi, bao gồm:
 - Search.
 - Cache.
 - Report.
+- AI.
+- Integration.
+- API.
+- Scheduler.
+- Custom Fields.
+- Security.
+- Maintenance.
+- Sản phẩm (BSN001 – module nghiệp vụ mẫu).
 
 Giai đoạn tiếp theo tập trung vào phát triển các module nghiệp vụ, mở rộng khả năng tích hợp và hoàn thiện nền tảng để có thể triển khai trong môi trường doanh nghiệp thực tế.
 
@@ -873,6 +1079,12 @@ Giai đoạn tiếp theo tập trung vào phát triển các module nghiệp v�
 - [x] Tìm kiếm tập trung.
 - [x] Bộ nhớ đệm.
 - [x] Báo cáo.
+- [x] Trợ lý AI.
+- [x] Tích hợp hệ thống ngoài và cổng API.
+- [x] Lập lịch tác vụ.
+- [x] Trường dữ liệu tùy chỉnh.
+- [x] Chính sách bảo mật và bảo trì hệ thống.
+- [x] Module nghiệp vụ mẫu (BSN001 – Sản phẩm).
 - [ ] Phát triển các module nghiệp vụ dùng chung.
 - [ ] Phát triển các module nghiệp vụ ERP.
 - [ ] Hoàn thiện tài liệu và dữ liệu mẫu.

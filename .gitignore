@@ -11,6 +11,10 @@
 # Log files
 /storage/logs/*
 
+# Encryption key and rotated backups (secret)
+/storage/.appkey
+/storage/.appkey.bak.*
+
 # Keep directory structure
 !/storage/sessions/.gitkeep
 !/storage/tmp/.gitkeep

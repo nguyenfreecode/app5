@@ -1,10 +1,10 @@
 @echo off
 title PHP Cron Scheduler
 
-cd /d C:\xampp\htdocs\app5
+cd /d "%~dp0.."
 
 :loop
-php cron.php
+php bin\cron.php
 
 timeout /t 60 /nobreak >nul
 goto loop

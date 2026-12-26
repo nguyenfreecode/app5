@@ -63,9 +63,11 @@ class RequestsController extends BaseController
     private function load($id): ?array
     {
         [$vw, $vb] = $this->visible();
-        return Repo::one("SELECT t.*, u.username, u.full_name, n.code AS node_code, n.name AS node_name, p.code AS policy_code, p.allow_self_approve
+        return Repo::one("SELECT t.*, u.username, u.full_name, n.code AS node_code, n.name AS node_name, p.code AS policy_code, p.name AS policy_name, p.allow_self_approve,
+                            wi.workflow_id, w.code AS wf_code, w.name AS wf_name, w.version AS wf_version
                             FROM sys007requests t JOIN sys003users u ON u.id = t.requester_id
                        LEFT JOIN sys002nodes n ON n.id = t.node_id LEFT JOIN sys007policies p ON p.id = t.policy_id
+                       LEFT JOIN sys006instances wi ON wi.id = t.workflow_instance_id LEFT JOIN sys006workflows w ON w.id = wi.workflow_id
                            WHERE t.id = ? AND $vw", array_merge([(int) $id], $vb));
     }
 

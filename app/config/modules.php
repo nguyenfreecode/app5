@@ -213,4 +213,11 @@ return [
             ['func' => 'settings', 'url' => 'sys025/settings', 'label' => 'menu.mt_settings', 'icon' => 'bi-sliders', 'actions' => ['view', 'edit']],
         ],
     ],
+    'bsn001' => [
+        'icon' => 'bi-box-seam', 'label' => 'module.bsn001',
+        'items' => [
+            ['func' => 'products', 'url' => 'bsn001/products', 'label' => 'menu.bsn_products', 'icon' => 'bi-box', 'actions' => ['view', 'add', 'edit', 'delete']],
+            ['func' => 'nodecfg',  'url' => 'bsn001/nodecfg',  'label' => 'menu.bsn_nodecfg',  'icon' => 'bi-diagram-3', 'actions' => ['view', 'edit']],
+        ],
+    ],
 ];
