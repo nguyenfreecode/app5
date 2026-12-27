@@ -30,15 +30,15 @@ final class Bootstrap
         'sys005' => 'App\\Modules\\Sys005',
         'sys006' => 'App\\Modules\\Sys006',
         'sys007' => 'App\\Modules\\Sys007',
-        'sys008' => 'App\\Modules\\Sys008',
+        'com001' => 'App\\Modules\\Com001',
         'sys009' => 'App\\Modules\\Sys009',
-        'sys010' => 'App\\Modules\\Sys010',
-        'sys011' => 'App\\Modules\\Sys011',
+        'com003' => 'App\\Modules\\Com003',
+        'com004' => 'App\\Modules\\Com004',
         'sys012' => 'App\\Modules\\Sys012',
         'sys013' => 'App\\Modules\\Sys013',
         'sys014' => 'App\\Modules\\Sys014',
         'sys015' => 'App\\Modules\\Sys015',
-        'sys016' => 'App\\Modules\\Sys016',
+        'com002' => 'App\\Modules\\Com002',
         'sys017' => 'App\\Modules\\Sys017',
         'sys018' => 'App\\Modules\\Sys018',
         'sys019' => 'App\\Modules\\Sys019',
@@ -114,7 +114,7 @@ final class Bootstrap
     private function recordPerf(Application $app, string $uri, $response): void
     {
         try {
-            $module = preg_match('#^(sys\d{3}|bsn\d{3})(/|$)#', trim($uri, '/'), $mm) ? $mm[1] : 'other';
+            $module = preg_match('#^(sys\d{3}|com\d{3}|bsn\d{3})(/|$)#', trim($uri, '/'), $mm) ? $mm[1] : 'other';
             $code = (int) ($response->getStatusCode() ?: 200);
             \App\Core\Monitor\Monitor::record($module, trim($uri, '/'), (string) ($_SERVER['REQUEST_METHOD'] ?? 'GET'),
                 $code, (microtime(true) - (float) ($_SERVER['REQUEST_TIME_FLOAT'] ?? microtime(true))) * 1000, memory_get_peak_usage(true));

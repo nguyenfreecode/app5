@@ -53,7 +53,7 @@ class DocsController extends BaseController
         $files = [];
         try {
             [$vs, $vb] = Files::visibleSql($uid);
-            $files = Repo::all("SELECT t.id, t.original_name, t.ext FROM sys010files t WHERE t.deleted_at IS NULL AND ($vs) ORDER BY t.id DESC LIMIT 100", $vb);
+            $files = Repo::all("SELECT t.id, t.original_name, t.ext FROM com003files t WHERE t.deleted_at IS NULL AND ($vs) ORDER BY t.id DESC LIMIT 100", $vb);
             $files = array_values(array_filter($files, fn($f) => in_array(strtolower((string) $f['ext']), Docs::EXT, true)));
         } catch (\Throwable $e) {
         }
@@ -89,7 +89,7 @@ class DocsController extends BaseController
         }
         $fid = (int) $this->request->getPost('file_id', 'int', 0);
         if ($fid > 0) {
-            $f = Repo::find('sys010files', $fid);
+            $f = Repo::find('com003files', $fid);
             if ($f && Files::can($f, 'view', $uid)) {
                 $jobs[] = [mb_substr((string) $f['original_name'], 0, 200), 'file', $fid, [Files::fullPath($f), strtolower((string) $f['ext'])]];
             }

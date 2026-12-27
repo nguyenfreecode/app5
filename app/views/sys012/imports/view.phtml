@@ -10,7 +10,7 @@ $st = $j['status']; $jid = (int) $j['id']; ?>
         <form method="post" action="<?= url('sys012/imports/run') ?>" data-confirm="<?= e(t('io.confirm_run')) ?>"><?= csrf_field() ?><input type="hidden" name="id" value="<?= $jid ?>">
           <button class="btn btn-sm btn-success" <?= (int) $j['valid_rows'] === 0 ? 'disabled' : '' ?>><i class="bi bi-play-fill"></i> <?= e(t('io.run')) ?></button></form><?php endif; ?>
       <?php if ((int) $j['error_rows'] > 0): ?><a class="btn btn-sm btn-outline-danger" href="<?= url('sys012/imports/report/' . $jid) ?>"><i class="bi bi-download"></i> <?= e(t('io.error_report')) ?></a><?php endif; ?>
-      <?php if ($src): ?><a class="btn btn-sm btn-outline-secondary" href="<?= url('sys010/download/get/' . (int) $src['id']) ?>"><i class="bi bi-file-earmark-arrow-down"></i> <?= e(t('io.source_file')) ?></a><?php endif; ?>
+      <?php if ($src): ?><a class="btn btn-sm btn-outline-secondary" href="<?= url('com003/download/get/' . (int) $src['id']) ?>"><i class="bi bi-file-earmark-arrow-down"></i> <?= e(t('io.source_file')) ?></a><?php endif; ?>
       <?php if (can('sys012.imports.delete') && $st !== 'running'): ?><form method="post" action="<?= url('sys012/imports/delete') ?>" data-confirm="<?= e(t('msg.confirm_delete')) ?>"><?= csrf_field() ?><input type="hidden" name="id" value="<?= $jid ?>"><button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button></form><?php endif; ?></span>
   </div>
   <div class="card-body">

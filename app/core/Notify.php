@@ -4,7 +4,7 @@ declare(strict_types=1);
 namespace App\Core;
 
 /**
- * Thong bao dung chung (sys008). Module nghiep vu goi:
+ * Thong bao dung chung (com001). Module nghiep vu goi:
  *   Notify::toUsers([3, 5], ['title' => '...', 'body' => '...', 'category' => 'business', 'link' => 'bsn001/products/view/9']);
  *   Notify::toAudience('role', $roleId, [...]);   // user | role | node | all
  * Moi loi gui thong bao deu duoc nuot (khong lam hong nghiep vu goi no).
@@ -40,7 +40,7 @@ final class Notify
             }
             $aud = in_array($n['audience_type'] ?? '', ['system', 'user', 'role', 'node', 'all'], true) ? $n['audience_type'] : 'system';
             $nid = Repo::tx(function () use ($userIds, $n, $cat, $lvl, $link, $aud): int {
-                $id = Repo::insert('sys008notifications', [
+                $id = Repo::insert('com001notifications', [
                     'category' => $cat, 'level' => $lvl, 'title' => mb_substr(trim((string) $n['title']), 0, 200),
                     'body' => isset($n['body']) && $n['body'] !== '' ? (string) $n['body'] : null, 'link' => $link,
                     'msg_key' => $n['msg_key'] ?? null, 'msg_params' => isset($n['msg_params']) ? json_encode($n['msg_params'], JSON_UNESCAPED_UNICODE) : null,
@@ -48,7 +48,7 @@ final class Notify
                     'audience_type' => $aud, 'audience_id' => $n['audience_id'] ?? null, 'recipient_count' => count($userIds),
                 ], true, false);
                 if (array_key_exists('sender_id', $n)) {
-                    Repo::exec('UPDATE sys008notifications SET created_by = ? WHERE id = ?', [$n['sender_id'], $id]);
+                    Repo::exec('UPDATE com001notifications SET created_by = ? WHERE id = ?', [$n['sender_id'], $id]);
                 }
                 $now = Repo::now();
                 foreach (array_chunk($userIds, 200) as $chunk) {
@@ -57,7 +57,7 @@ final class Notify
                     foreach ($chunk as $u) {
                         array_push($bind, $id, $u, $now);
                     }
-                    Repo::exec("INSERT INTO sys008recipients (notification_id, user_id, created_at) VALUES $vals", $bind);
+                    Repo::exec("INSERT INTO com001recipients (notification_id, user_id, created_at) VALUES $vals", $bind);
                 }
                 return $id;
             });
@@ -119,19 +119,19 @@ final class Notify
     // ------------------------------------------------------------------ hop thu
     public static function unreadCount(int $userId): int
     {
-        return (int) Repo::val('SELECT COUNT(*) FROM sys008recipients r JOIN sys008notifications n ON n.id = r.notification_id AND n.deleted_at IS NULL
+        return (int) Repo::val('SELECT COUNT(*) FROM com001recipients r JOIN com001notifications n ON n.id = r.notification_id AND n.deleted_at IS NULL
                                  WHERE r.user_id = ? AND r.read_at IS NULL AND r.hidden_at IS NULL', [$userId]);
     }
 
     public static function latest(int $userId, int $limit = 6): array
     {
-        return Repo::all("SELECT n.*, r.id AS rid, r.read_at FROM sys008recipients r JOIN sys008notifications n ON n.id = r.notification_id AND n.deleted_at IS NULL
+        return Repo::all("SELECT n.*, r.id AS rid, r.read_at FROM com001recipients r JOIN com001notifications n ON n.id = r.notification_id AND n.deleted_at IS NULL
                            WHERE r.user_id = ? AND r.hidden_at IS NULL ORDER BY n.id DESC LIMIT " . (int) $limit, [$userId]);
     }
 
     public static function markRead(int $userId, ?int $notificationId = null): void
     {
-        $sql = 'UPDATE sys008recipients SET read_at = ? WHERE user_id = ? AND read_at IS NULL';
+        $sql = 'UPDATE com001recipients SET read_at = ? WHERE user_id = ? AND read_at IS NULL';
         $bind = [Repo::now(), $userId];
         if ($notificationId) {
             $sql .= ' AND notification_id = ?';

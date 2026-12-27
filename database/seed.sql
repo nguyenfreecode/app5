@@ -1117,15 +1117,15 @@ INSERT INTO sys001keys (id, key_code, module, description, created_at, created_b
   (1106, 'module.sys005', 'module', NULL, '2026-12-15 08:00:00', 1),
   (1107, 'module.sys006', 'module', NULL, '2026-12-15 08:00:00', 1),
   (1108, 'module.sys007', 'module', NULL, '2026-12-15 08:00:00', 1),
-  (1109, 'module.sys008', 'module', NULL, '2026-12-15 08:00:00', 1),
+  (1109, 'module.com001', 'module', NULL, '2026-12-15 08:00:00', 1),
   (1110, 'module.sys009', 'module', NULL, '2026-12-15 08:00:00', 1),
-  (1111, 'module.sys010', 'module', NULL, '2026-12-15 08:00:00', 1),
-  (1112, 'module.sys011', 'module', NULL, '2026-12-15 08:00:00', 1),
+  (1111, 'module.com003', 'module', NULL, '2026-12-15 08:00:00', 1),
+  (1112, 'module.com004', 'module', NULL, '2026-12-15 08:00:00', 1),
   (1113, 'module.sys012', 'module', NULL, '2026-12-15 08:00:00', 1),
   (1114, 'module.sys013', 'module', NULL, '2026-12-15 08:00:00', 1),
   (1115, 'module.sys014', 'module', NULL, '2026-12-15 08:00:00', 1),
   (1116, 'module.sys015', 'module', NULL, '2026-12-15 08:00:00', 1),
-  (1117, 'module.sys016', 'module', NULL, '2026-12-15 08:00:00', 1),
+  (1117, 'module.com002', 'module', NULL, '2026-12-15 08:00:00', 1),
   (1118, 'module.sys017', 'module', NULL, '2026-12-15 08:00:00', 1),
   (1119, 'module.sys018', 'module', NULL, '2026-12-15 08:00:00', 1),
   (1120, 'module.sys019', 'module', NULL, '2026-12-15 08:00:00', 1),
@@ -7559,32 +7559,32 @@ INSERT INTO sys004permissions (id, module, function_code, action, code, name, cr
   (50, 'sys007', 'requests', 'edit', 'sys007.requests.edit', 'Yêu cầu phê duyệt - Sửa', '2026-12-15 08:00:00', 1),
   (51, 'sys007', 'requests', 'delete', 'sys007.requests.delete', 'Yêu cầu phê duyệt - Xóa', '2026-12-15 08:00:00', 1),
   (52, 'sys007', 'requests', 'approve', 'sys007.requests.approve', 'Yêu cầu phê duyệt - Duyệt', '2026-12-15 08:00:00', 1),
-  (53, 'sys008', 'notifications', 'view', 'sys008.notifications.view', 'Quản lý thông báo - Xem', '2026-12-15 08:00:00', 1),
-  (54, 'sys008', 'notifications', 'add', 'sys008.notifications.add', 'Quản lý thông báo - Thêm', '2026-12-15 08:00:00', 1),
-  (55, 'sys008', 'notifications', 'delete', 'sys008.notifications.delete', 'Quản lý thông báo - Xóa', '2026-12-15 08:00:00', 1),
+  (53, 'com001', 'notifications', 'view', 'com001.notifications.view', 'Quản lý thông báo - Xem', '2026-12-15 08:00:00', 1),
+  (54, 'com001', 'notifications', 'add', 'com001.notifications.add', 'Quản lý thông báo - Thêm', '2026-12-15 08:00:00', 1),
+  (55, 'com001', 'notifications', 'delete', 'com001.notifications.delete', 'Quản lý thông báo - Xóa', '2026-12-15 08:00:00', 1),
   (56, 'sys009', 'rules', 'view', 'sys009.rules.view', 'Quy tắc đánh số - Xem', '2026-12-15 08:00:00', 1),
   (57, 'sys009', 'rules', 'add', 'sys009.rules.add', 'Quy tắc đánh số - Thêm', '2026-12-15 08:00:00', 1),
   (58, 'sys009', 'rules', 'edit', 'sys009.rules.edit', 'Quy tắc đánh số - Sửa', '2026-12-15 08:00:00', 1),
   (59, 'sys009', 'rules', 'delete', 'sys009.rules.delete', 'Quy tắc đánh số - Xóa', '2026-12-15 08:00:00', 1),
   (60, 'sys009', 'issued', 'view', 'sys009.issued.view', 'Mã đã cấp - Xem', '2026-12-15 08:00:00', 1),
   (61, 'sys009', 'issued', 'add', 'sys009.issued.add', 'Mã đã cấp - Thêm', '2026-12-15 08:00:00', 1),
-  (62, 'sys010', 'files', 'view', 'sys010.files.view', 'Tập tin - Xem', '2026-12-15 08:00:00', 1),
-  (63, 'sys010', 'files', 'add', 'sys010.files.add', 'Tập tin - Thêm', '2026-12-15 08:00:00', 1),
-  (64, 'sys010', 'files', 'edit', 'sys010.files.edit', 'Tập tin - Sửa', '2026-12-15 08:00:00', 1),
-  (65, 'sys010', 'files', 'delete', 'sys010.files.delete', 'Tập tin - Xóa', '2026-12-15 08:00:00', 1),
-  (66, 'sys010', 'types', 'view', 'sys010.types.view', 'Loại tập tin - Xem', '2026-12-15 08:00:00', 1),
-  (67, 'sys010', 'types', 'add', 'sys010.types.add', 'Loại tập tin - Thêm', '2026-12-15 08:00:00', 1),
-  (68, 'sys010', 'types', 'edit', 'sys010.types.edit', 'Loại tập tin - Sửa', '2026-12-15 08:00:00', 1),
-  (69, 'sys010', 'types', 'delete', 'sys010.types.delete', 'Loại tập tin - Xóa', '2026-12-15 08:00:00', 1),
-  (70, 'sys011', 'documents', 'view', 'sys011.documents.view', 'Tài liệu - Xem', '2026-12-15 08:00:00', 1),
-  (71, 'sys011', 'documents', 'add', 'sys011.documents.add', 'Tài liệu - Thêm', '2026-12-15 08:00:00', 1),
-  (72, 'sys011', 'documents', 'edit', 'sys011.documents.edit', 'Tài liệu - Sửa', '2026-12-15 08:00:00', 1),
-  (73, 'sys011', 'documents', 'delete', 'sys011.documents.delete', 'Tài liệu - Xóa', '2026-12-15 08:00:00', 1),
-  (74, 'sys011', 'documents', 'approve', 'sys011.documents.approve', 'Tài liệu - Duyệt', '2026-12-15 08:00:00', 1),
-  (75, 'sys011', 'categories', 'view', 'sys011.categories.view', 'Danh mục tài liệu - Xem', '2026-12-15 08:00:00', 1),
-  (76, 'sys011', 'categories', 'add', 'sys011.categories.add', 'Danh mục tài liệu - Thêm', '2026-12-15 08:00:00', 1),
-  (77, 'sys011', 'categories', 'edit', 'sys011.categories.edit', 'Danh mục tài liệu - Sửa', '2026-12-15 08:00:00', 1),
-  (78, 'sys011', 'categories', 'delete', 'sys011.categories.delete', 'Danh mục tài liệu - Xóa', '2026-12-15 08:00:00', 1),
+  (62, 'com003', 'files', 'view', 'com003.files.view', 'Tập tin - Xem', '2026-12-15 08:00:00', 1),
+  (63, 'com003', 'files', 'add', 'com003.files.add', 'Tập tin - Thêm', '2026-12-15 08:00:00', 1),
+  (64, 'com003', 'files', 'edit', 'com003.files.edit', 'Tập tin - Sửa', '2026-12-15 08:00:00', 1),
+  (65, 'com003', 'files', 'delete', 'com003.files.delete', 'Tập tin - Xóa', '2026-12-15 08:00:00', 1),
+  (66, 'com003', 'types', 'view', 'com003.types.view', 'Loại tập tin - Xem', '2026-12-15 08:00:00', 1),
+  (67, 'com003', 'types', 'add', 'com003.types.add', 'Loại tập tin - Thêm', '2026-12-15 08:00:00', 1),
+  (68, 'com003', 'types', 'edit', 'com003.types.edit', 'Loại tập tin - Sửa', '2026-12-15 08:00:00', 1),
+  (69, 'com003', 'types', 'delete', 'com003.types.delete', 'Loại tập tin - Xóa', '2026-12-15 08:00:00', 1),
+  (70, 'com004', 'documents', 'view', 'com004.documents.view', 'Tài liệu - Xem', '2026-12-15 08:00:00', 1),
+  (71, 'com004', 'documents', 'add', 'com004.documents.add', 'Tài liệu - Thêm', '2026-12-15 08:00:00', 1),
+  (72, 'com004', 'documents', 'edit', 'com004.documents.edit', 'Tài liệu - Sửa', '2026-12-15 08:00:00', 1),
+  (73, 'com004', 'documents', 'delete', 'com004.documents.delete', 'Tài liệu - Xóa', '2026-12-15 08:00:00', 1),
+  (74, 'com004', 'documents', 'approve', 'com004.documents.approve', 'Tài liệu - Duyệt', '2026-12-15 08:00:00', 1),
+  (75, 'com004', 'categories', 'view', 'com004.categories.view', 'Danh mục tài liệu - Xem', '2026-12-15 08:00:00', 1),
+  (76, 'com004', 'categories', 'add', 'com004.categories.add', 'Danh mục tài liệu - Thêm', '2026-12-15 08:00:00', 1),
+  (77, 'com004', 'categories', 'edit', 'com004.categories.edit', 'Danh mục tài liệu - Sửa', '2026-12-15 08:00:00', 1),
+  (78, 'com004', 'categories', 'delete', 'com004.categories.delete', 'Danh mục tài liệu - Xóa', '2026-12-15 08:00:00', 1),
   (79, 'sys012', 'imports', 'view', 'sys012.imports.view', 'Nhập dữ liệu - Xem', '2026-12-15 08:00:00', 1),
   (80, 'sys012', 'imports', 'add', 'sys012.imports.add', 'Nhập dữ liệu - Thêm', '2026-12-15 08:00:00', 1),
   (81, 'sys012', 'imports', 'edit', 'sys012.imports.edit', 'Nhập dữ liệu - Sửa', '2026-12-15 08:00:00', 1),
@@ -7627,15 +7627,15 @@ INSERT INTO sys004permissions (id, module, function_code, action, code, name, cr
   (118, 'sys015', 'checks', 'edit', 'sys015.checks.edit', 'Kiểm tra & ngưỡng cảnh báo - Sửa', '2026-12-15 08:00:00', 1),
   (119, 'sys015', 'settings', 'view', 'sys015.settings.view', 'Cài đặt giám sát - Xem', '2026-12-15 08:00:00', 1),
   (120, 'sys015', 'settings', 'edit', 'sys015.settings.edit', 'Cài đặt giám sát - Sửa', '2026-12-15 08:00:00', 1),
-  (121, 'sys016', 'search', 'view', 'sys016.search.view', 'Tìm kiếm - Xem', '2026-12-15 08:00:00', 1),
-  (122, 'sys016', 'saved', 'view', 'sys016.saved.view', 'Tìm kiếm đã lưu - Xem', '2026-12-15 08:00:00', 1),
-  (123, 'sys016', 'saved', 'add', 'sys016.saved.add', 'Tìm kiếm đã lưu - Thêm', '2026-12-15 08:00:00', 1),
-  (124, 'sys016', 'saved', 'delete', 'sys016.saved.delete', 'Tìm kiếm đã lưu - Xóa', '2026-12-15 08:00:00', 1),
-  (125, 'sys016', 'sources', 'view', 'sys016.sources.view', 'Nguồn & chỉ mục - Xem', '2026-12-15 08:00:00', 1),
-  (126, 'sys016', 'sources', 'edit', 'sys016.sources.edit', 'Nguồn & chỉ mục - Sửa', '2026-12-15 08:00:00', 1),
-  (127, 'sys016', 'logs', 'view', 'sys016.logs.view', 'Nhật ký & thống kê tìm kiếm - Xem', '2026-12-15 08:00:00', 1),
-  (128, 'sys016', 'settings', 'view', 'sys016.settings.view', 'Cài đặt tìm kiếm - Xem', '2026-12-15 08:00:00', 1),
-  (129, 'sys016', 'settings', 'edit', 'sys016.settings.edit', 'Cài đặt tìm kiếm - Sửa', '2026-12-15 08:00:00', 1),
+  (121, 'com002', 'search', 'view', 'com002.search.view', 'Tìm kiếm - Xem', '2026-12-15 08:00:00', 1),
+  (122, 'com002', 'saved', 'view', 'com002.saved.view', 'Tìm kiếm đã lưu - Xem', '2026-12-15 08:00:00', 1),
+  (123, 'com002', 'saved', 'add', 'com002.saved.add', 'Tìm kiếm đã lưu - Thêm', '2026-12-15 08:00:00', 1),
+  (124, 'com002', 'saved', 'delete', 'com002.saved.delete', 'Tìm kiếm đã lưu - Xóa', '2026-12-15 08:00:00', 1),
+  (125, 'com002', 'sources', 'view', 'com002.sources.view', 'Nguồn & chỉ mục - Xem', '2026-12-15 08:00:00', 1),
+  (126, 'com002', 'sources', 'edit', 'com002.sources.edit', 'Nguồn & chỉ mục - Sửa', '2026-12-15 08:00:00', 1),
+  (127, 'com002', 'logs', 'view', 'com002.logs.view', 'Nhật ký & thống kê tìm kiếm - Xem', '2026-12-15 08:00:00', 1),
+  (128, 'com002', 'settings', 'view', 'com002.settings.view', 'Cài đặt tìm kiếm - Xem', '2026-12-15 08:00:00', 1),
+  (129, 'com002', 'settings', 'edit', 'com002.settings.edit', 'Cài đặt tìm kiếm - Sửa', '2026-12-15 08:00:00', 1),
   (130, 'sys017', 'dashboard', 'view', 'sys017.dashboard.view', 'Tổng quan cache - Xem', '2026-12-15 08:00:00', 1),
   (131, 'sys017', 'dashboard', 'delete', 'sys017.dashboard.delete', 'Tổng quan cache - Xóa', '2026-12-15 08:00:00', 1),
   (132, 'sys017', 'namespaces', 'view', 'sys017.namespaces.view', 'Chính sách & TTL - Xem', '2026-12-15 08:00:00', 1),
@@ -8051,11 +8051,11 @@ INSERT INTO bsn001products (code, name, category, unit, price, node_id, descript
   ('SP-001', 'Bàn làm việc 1m6', 'Nội thất', 'cái', 2500000, 2, 'Sản phẩm mẫu (nháp, chưa gửi duyệt)', 'draft', NULL, NULL, NULL, '2026-12-15 08:00:00', 1),
   ('SP-002', 'Máy chủ rack 2U', 'Thiết bị CNTT', 'bộ', 45000000, 5, 'Đơn vị CNTT cấu hình không cần duyệt: gửi là duyệt luôn', 'approved', 'none', '2026-12-20 09:00:00', '2026-12-20 09:00:00', '2026-12-15 08:00:00', 1);
 
-INSERT INTO sys008notifications (id, category, level, title, body, msg_key, msg_params, link, source, ref_type, ref_id, audience_type, audience_id, recipient_count, created_at, created_by) VALUES
-  (1, 'system', 'info', 'Chào mừng đến app5', 'Đây là thông báo mẫu gửi cho toàn bộ người dùng. Bạn có thể gửi thông báo mới tại menu Thông báo.', NULL, NULL, NULL, 'sys008', NULL, NULL, 'all', NULL, 7, '2026-12-15 08:00:00', 1),
+INSERT INTO com001notifications (id, category, level, title, body, msg_key, msg_params, link, source, ref_type, ref_id, audience_type, audience_id, recipient_count, created_at, created_by) VALUES
+  (1, 'system', 'info', 'Chào mừng đến app5', 'Đây là thông báo mẫu gửi cho toàn bộ người dùng. Bạn có thể gửi thông báo mới tại menu Thông báo.', NULL, NULL, NULL, 'com001', NULL, NULL, 'all', NULL, 7, '2026-12-15 08:00:00', 1),
   (2, 'approval', 'warning', 'Cần bạn phê duyệt: Chi phí hội nghị (mẫu)', 'Cấp "Quản lý duyệt", số tiền 15.000.000.', 'nt.approval_request', '{"title": "Chi phí hội nghị (mẫu)", "level": "Quản lý duyệt", "amount": "15.000.000"}', 'sys007/requests', 'sys007', NULL, NULL, 'system', NULL, 1, '2026-12-15 08:00:00', 1);
 
-INSERT INTO sys008recipients (notification_id, user_id, read_at, hidden_at, created_at) VALUES
+INSERT INTO com001recipients (notification_id, user_id, read_at, hidden_at, created_at) VALUES
   (1, 1, '2026-12-15 09:00:00', NULL, '2026-12-15 08:00:00'),
   (1, 2, NULL, NULL, '2026-12-15 08:00:00'),
   (1, 3, NULL, NULL, '2026-12-15 08:00:00'),
@@ -8069,40 +8069,40 @@ INSERT INTO sys009rules (id, code, name, doc_type, node_id, prefix, suffix, date
   (1, 'NR_PO', 'Đánh số đơn mua hàng', 'demo.purchase', NULL, 'PO', '', 'YYYYMM', '-', 5, 1, 1, 'month', 'PO-202612-00001; đặt lại mỗi tháng', 'active', '2026-12-15 08:00:00', 1),
   (2, 'NR_EXP_ABC', 'Đánh số phiếu chi (công ty ABC)', 'demo.expense', 1, 'EXP', '', 'YY', '/', 4, 1, 1, 'year', 'EXP/26/0001; chỉ công ty ABC và đơn vị con', 'active', '2026-12-15 08:00:00', 1),
   (3, 'NR_INV', 'Đánh số hóa đơn theo đơn vị', 'demo.invoice', NULL, '{NODE}', '', 'YYYYMMDD', '-', 3, 1, 1, 'day', 'Mã đơn vị - ngày - số thứ tự (đặt lại mỗi ngày)', 'active', '2026-12-15 08:00:00', 1),
-  (4, 'NR_DOC', 'Đánh số tài liệu', 'sys011.documents', NULL, 'DOC', '', 'YYYY', '-', 4, 1, 1, 'year', 'DOC-2026-0001; dùng cho module Tài liệu (sys011)', 'active', '2026-12-15 08:00:00', 1);
+  (4, 'NR_DOC', 'Đánh số tài liệu', 'com004.documents', NULL, 'DOC', '', 'YYYY', '-', 4, 1, 1, 'year', 'DOC-2026-0001; dùng cho module Tài liệu (com004)', 'active', '2026-12-15 08:00:00', 1);
 
 INSERT INTO sys009counters (rule_id, period_key, last_no, updated_at) VALUES
   (1, '202611', 3, '2026-11-30 10:00:00'),
   (4, '2026', 1, '2026-12-15 08:00:00');
 
 INSERT INTO sys009issued (rule_id, code, seq_no, period_key, node_id, doc_type, doc_id, note, issued_by, issued_at) VALUES
-  (4, 'DOC-2026-0001', 1, '2026', 1, 'sys011.documents', 1, 'Mẫu', 1, '2026-12-15 08:00:00'),
+  (4, 'DOC-2026-0001', 1, '2026', 1, 'com004.documents', 1, 'Mẫu', 1, '2026-12-15 08:00:00'),
   (1, 'PO-202611-00001', 1, '202611', 2, 'demo.purchase', NULL, 'Mẫu', 1, '2026-11-05 09:00:00'),
   (1, 'PO-202611-00002', 2, '202611', 2, 'demo.purchase', NULL, 'Mẫu', 1, '2026-11-18 09:00:00'),
   (1, 'PO-202611-00003', 3, '202611', 3, 'demo.purchase', NULL, 'Mẫu', 1, '2026-11-30 10:00:00');
 
-INSERT INTO sys010types (id, code, name, extensions, max_size_kb, description, status, created_at, created_by) VALUES
+INSERT INTO com003types (id, code, name, extensions, max_size_kb, description, status, created_at, created_by) VALUES
   (1, 'IMAGE', 'Hình ảnh', 'jpg,jpeg,png,gif,webp', 5120, 'Ảnh', 'active', '2026-12-15 08:00:00', 1),
   (2, 'DOCUMENT', 'Tài liệu văn phòng', 'pdf,doc,docx,xls,xlsx,ppt,pptx,txt,odt,ods', 20480, 'Văn bản, bảng tính, trình chiếu', 'active', '2026-12-15 08:00:00', 1),
   (3, 'DATA', 'Dữ liệu', 'csv,tsv,json', 20480, 'Tập tin nhập/xuất dữ liệu (sys012)', 'active', '2026-12-15 08:00:00', 1),
   (4, 'ARCHIVE', 'Nén', 'zip,7z,rar', 51200, 'Tập tin nén', 'active', '2026-12-15 08:00:00', 1);
 
-INSERT INTO sys011categories (id, parent_id, code, name, sort_order, description, status, created_at, created_by) VALUES
+INSERT INTO com004categories (id, parent_id, code, name, sort_order, description, status, created_at, created_by) VALUES
   (1, NULL, 'POLICY', 'Chính sách', 1, 'Chính sách và quy định nội bộ', 'active', '2026-12-15 08:00:00', 1),
   (2, NULL, 'PROC', 'Quy trình', 2, 'Quy trình, hướng dẫn công việc', 'active', '2026-12-15 08:00:00', 1),
   (3, 2, 'PROC_IT', 'Quy trình CNTT', 1, NULL, 'active', '2026-12-15 08:00:00', 1),
   (4, NULL, 'FORM', 'Biểu mẫu', 3, NULL, 'active', '2026-12-15 08:00:00', 1);
 
-INSERT INTO sys011documents (id, doc_no, title, category_id, node_id, description, tags, confidentiality, status, current_version_id, version_count, owner_id, effective_date, submitted_at, reviewed_by, reviewed_at, created_at, created_by) VALUES
+INSERT INTO com004documents (id, doc_no, title, category_id, node_id, description, tags, confidentiality, status, current_version_id, version_count, owner_id, effective_date, submitted_at, reviewed_by, reviewed_at, created_at, created_by) VALUES
   (1, 'DOC-2026-0001', 'Quy chế làm việc nội bộ', 1, 1, 'Tài liệu mẫu của module Tài liệu.', 'nội quy, nhân sự', 'internal', 'approved', 2, 2, 1, '2026-12-15', '2026-12-15 08:20:00', 1, '2026-12-15 08:30:00', '2026-12-15 08:00:00', 1);
 
-INSERT INTO sys011versions (id, document_id, version_no, title, body, change_note, created_at, created_by) VALUES
+INSERT INTO com004versions (id, document_id, version_no, title, body, change_note, created_at, created_by) VALUES
   (1, 1, 1, 'Quy chế làm việc nội bộ', 'Phiên bản đầu tiên của quy chế (mẫu).', 'Bản đầu', '2026-12-15 08:00:00', 1),
   (2, 1, 2, 'Quy chế làm việc nội bộ', '1. Giờ làm việc: 08:00 - 17:00.
 2. Mọi tài liệu quan trọng phải được duyệt trước khi ban hành.
 (Nội dung mẫu)', 'Bổ sung nội dung', '2026-12-15 08:00:00', 1);
 
-INSERT INTO sys011history (document_id, version_id, action, user_id, comment, created_at) VALUES
+INSERT INTO com004history (document_id, version_id, action, user_id, comment, created_at) VALUES
   (1, 1, 'create', 1, 'Quy chế làm việc nội bộ', '2026-12-15 08:00:00'),
   (1, 2, 'version', 1, 'Bổ sung nội dung', '2026-12-15 08:10:00'),
   (1, 2, 'submit', 1, NULL, '2026-12-15 08:20:00'),
@@ -8150,7 +8150,7 @@ INSERT INTO sys015checks (code, category, unit, warn_value, crit_value, enabled,
   ('backup_age', 'backup', 'h', 36, 96, 0, '2026-12-15 08:00:00', 1),
   ('cron_heartbeat', 'cron', 'min', 5, 15, 1, '2026-12-15 08:00:00', 1);
 
-INSERT INTO sys016sources (entity, enabled) VALUES
+INSERT INTO com002sources (entity, enabled) VALUES
   ('nodes', 1),
   ('users', 1),
   ('roles', 1),

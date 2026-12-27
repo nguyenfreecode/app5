@@ -55,10 +55,10 @@ return [
             ['func' => 'requests', 'url' => 'sys007/requests', 'label' => 'menu.requests', 'icon' => 'bi-envelope-check', 'actions' => ['view', 'add', 'edit', 'delete', 'approve']],
         ],
     ],
-    'sys008' => [
-        'icon' => 'bi-bell', 'label' => 'module.sys008',
+    'com001' => [
+        'icon' => 'bi-bell', 'label' => 'module.com001',
         'items' => [
-            ['func' => 'notifications', 'url' => 'sys008/notifications', 'label' => 'menu.notifications', 'icon' => 'bi-megaphone', 'actions' => ['view', 'add', 'delete']],
+            ['func' => 'notifications', 'url' => 'com001/notifications', 'label' => 'menu.notifications', 'icon' => 'bi-megaphone', 'actions' => ['view', 'add', 'delete']],
         ],
     ],
     'sys009' => [
@@ -68,18 +68,18 @@ return [
             ['func' => 'issued', 'url' => 'sys009/issued', 'label' => 'menu.numbering_issued', 'icon' => 'bi-journal-check',     'actions' => ['view', 'add']],
         ],
     ],
-    'sys010' => [
-        'icon' => 'bi-folder2-open', 'label' => 'module.sys010',
+    'com003' => [
+        'icon' => 'bi-folder2-open', 'label' => 'module.com003',
         'items' => [
-            ['func' => 'files', 'url' => 'sys010/files', 'label' => 'menu.files',      'icon' => 'bi-files',       'actions' => $crud],
-            ['func' => 'types', 'url' => 'sys010/types', 'label' => 'menu.file_types', 'icon' => 'bi-file-earmark-check', 'actions' => $crud],
+            ['func' => 'files', 'url' => 'com003/files', 'label' => 'menu.files',      'icon' => 'bi-files',       'actions' => $crud],
+            ['func' => 'types', 'url' => 'com003/types', 'label' => 'menu.file_types', 'icon' => 'bi-file-earmark-check', 'actions' => $crud],
         ],
     ],
-    'sys011' => [
-        'icon' => 'bi-file-earmark-text', 'label' => 'module.sys011',
+    'com004' => [
+        'icon' => 'bi-file-earmark-text', 'label' => 'module.com004',
         'items' => [
-            ['func' => 'documents',  'url' => 'sys011/documents',  'label' => 'menu.documents',      'icon' => 'bi-file-earmark-richtext', 'actions' => ['view', 'add', 'edit', 'delete', 'approve']],
-            ['func' => 'categories', 'url' => 'sys011/categories', 'label' => 'menu.doc_categories', 'icon' => 'bi-tags',                      'actions' => $crud],
+            ['func' => 'documents',  'url' => 'com004/documents',  'label' => 'menu.documents',      'icon' => 'bi-file-earmark-richtext', 'actions' => ['view', 'add', 'edit', 'delete', 'approve']],
+            ['func' => 'categories', 'url' => 'com004/categories', 'label' => 'menu.doc_categories', 'icon' => 'bi-tags',                      'actions' => $crud],
         ],
     ],
     'sys012' => [
@@ -118,14 +118,14 @@ return [
             ['func' => 'settings',    'url' => 'sys015/settings',    'label' => 'menu.mon_settings',    'icon' => 'bi-sliders', 'actions' => ['view', 'edit']],
         ],
     ],
-    'sys016' => [
-        'icon' => 'bi-search', 'label' => 'module.sys016',
+    'com002' => [
+        'icon' => 'bi-search', 'label' => 'module.com002',
         'items' => [
-            ['func' => 'search',   'url' => 'sys016/search',  'label' => 'menu.search_page',     'icon' => 'bi-search', 'actions' => ['view']],
-            ['func' => 'saved',    'url' => 'sys016/saved',   'label' => 'menu.search_saved',    'icon' => 'bi-bookmark-star', 'actions' => ['view', 'add', 'delete']],
-            ['func' => 'sources',  'url' => 'sys016/sources', 'label' => 'menu.search_sources',  'icon' => 'bi-database-gear', 'actions' => ['view', 'edit']],
-            ['func' => 'logs',     'url' => 'sys016/logs',    'label' => 'menu.search_logs',     'icon' => 'bi-journal-check', 'actions' => ['view']],
-            ['func' => 'settings', 'url' => 'sys016/settings', 'label' => 'menu.search_settings', 'icon' => 'bi-sliders', 'actions' => ['view', 'edit']],
+            ['func' => 'search',   'url' => 'com002/search',  'label' => 'menu.search_page',     'icon' => 'bi-search', 'actions' => ['view']],
+            ['func' => 'saved',    'url' => 'com002/saved',   'label' => 'menu.search_saved',    'icon' => 'bi-bookmark-star', 'actions' => ['view', 'add', 'delete']],
+            ['func' => 'sources',  'url' => 'com002/sources', 'label' => 'menu.search_sources',  'icon' => 'bi-database-gear', 'actions' => ['view', 'edit']],
+            ['func' => 'logs',     'url' => 'com002/logs',    'label' => 'menu.search_logs',     'icon' => 'bi-journal-check', 'actions' => ['view']],
+            ['func' => 'settings', 'url' => 'com002/settings', 'label' => 'menu.search_settings', 'icon' => 'bi-sliders', 'actions' => ['view', 'edit']],
         ],
     ],
     'sys017' => [

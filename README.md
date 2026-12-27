@@ -162,6 +162,7 @@ Mỗi dữ liệu nghiệp vụ được gắn với phạm vi tổ chức tươ
 ### 6.2. Phân nhóm module
 
 - `sys`: Nhóm module hệ thống, cung cấp các chức năng dùng chung trên toàn nền tảng.
+- `com`: Nhóm module dùng chung giữa các nghiệp vụ (thông báo, tìm kiếm, tập tin, tài liệu).
 - `bsn`: Nhóm module nghiệp vụ, triển khai các hoạt động quản lý và vận hành doanh nghiệp.
 
 ### 6.3. Nguyên tắc kiến trúc
@@ -214,7 +215,7 @@ C:\xampp\mysql\bin\mysql -u root < database\schema.sql
 C:\xampp\mysql\bin\mysql -u root < database\seed.sql
 ```
 
-`schema.sql` và `seed.sql` đã bao gồm SYS001–SYS025 và BSN001, không cần chạy thêm các file `upgrade_*.sql`.
+`schema.sql` và `seed.sql` đã bao gồm SYS001–SYS025 (trừ 008, 010, 011, 016), COM001–COM004 và BSN001, không cần chạy thêm các file `upgrade_*.sql`.
 
 **Cảnh báo:** `schema.sql` xóa và tạo lại các bảng (`DROP TABLE`). Chỉ dùng khi cài mới; với hệ thống đang có dữ liệu, xem mục 16.
 
@@ -343,6 +344,8 @@ database/
   upgrade_sys019_gemini.sql
   upgrade_sys020_sys025.sql
   upgrade_bsn001.sql
+  upgrade_com001_com002.sql
+  upgrade_com003_com004.sql
   *_schema.sql            (cấu trúc bảng tách riêng theo module)
 
 public/
@@ -363,9 +366,9 @@ storage/
 
 ---
 
-## 10. Các module (SYS001–SYS025, BSN001)
+## 10. Các module (SYS, COM, BSN)
 
-App5 hiện có 25 module hệ thống cung cấp nền tảng dùng chung, và module nghiệp vụ đầu tiên BSN001 (Sản phẩm) làm mẫu tích hợp Workflow và Approval.
+App5 hiện có 21 module hệ thống cung cấp nền tảng, 4 module dùng chung, và module nghiệp vụ đầu tiên BSN001 (Sản phẩm) làm mẫu tích hợp Workflow và Approval.
 
 ### 10.1. Quản lý ngôn ngữ và tổ chức
 
@@ -382,21 +385,18 @@ App5 hiện có 25 module hệ thống cung cấp nền tảng dùng chung, và 
 | SYS004 | Phân quyền | `sys004roles`, `sys004permissions`, `sys004role_permissions`, `sys004user_roles` | Quản lý vai trò và kế thừa vai trò; quyền `module.chức_năng.thao_tác` (Xem/Thêm/Sửa/Xóa/Duyệt); ma trận quyền; gán nhiều vai trò theo phạm vi node; kiểm tra quyền tại Backend và Frontend. |
 | SYS005 | Nhật ký | `sys005operation_logs`, `sys005data_logs` | Operation Log và Data Change Log; lưu dữ liệu trước/sau dạng JSON; tìm kiếm, lọc, xuất CSV; trigger MariaDB hỗ trợ chặn UPDATE/DELETE. |
 
-### 10.3. Workflow, Approval, Notification và Numbering
+### 10.3. Workflow, Approval và Numbering
 
 | Module | Tên | Bảng dữ liệu | Chức năng |
 |---|---|---|---|
 | SYS006 | Quy trình (Workflow) | `sys006workflows`, `sys006steps`, `sys006transitions`, `sys006instances`, `sys006tasks`, `sys006arrivals`, `sys006history` | Thiết kế quy trình theo loại chứng từ và phạm vi đơn vị; hỗ trợ Bắt đầu, Công việc, Phê duyệt, Rẽ nhánh điều kiện, Tách song song, Hợp nhất, Kết thúc; chuyển tiếp có điều kiện; giao người xử lý theo người gửi/người dùng/vai trò/đơn vị; kiểm tra thiết kế trước khi kích hoạt; sao chép phiên bản; theo dõi lượt chạy, lịch sử và Công việc của tôi. |
 | SYS007 | Phê duyệt (Approval) | `sys007policies`, `sys007policy_levels`, `sys007requests`, `sys007request_levels`, `sys007history` | Chính sách theo loại chứng từ; nhiều cấp phê duyệt tuần tự; ngưỡng số tiền; người duyệt theo người dùng/vai trò/đơn vị; chế độ một người hoặc tất cả; Duyệt/Từ chối/Yêu cầu chỉnh sửa và gửi lại; hủy yêu cầu; chặn tự duyệt; hộp thư Chờ tôi duyệt và lịch sử đầy đủ. |
-| SYS008 | Thông báo (Notification) | `sys008notifications`, `sys008recipients` | Chuông thông báo và hộp thư; chưa đọc/đã đọc, lọc, ẩn; gửi thủ công đến người dùng/vai trò/đơn vị (kèm đơn vị con)/toàn hệ thống; kiểm soát phạm vi; theo dõi tỷ lệ đã đọc; thu hồi và khôi phục; thông báo đa ngôn ngữ tự phát sinh từ Workflow, Approval và các chức năng hệ thống. |
 | SYS009 | Đánh số (Numbering) | `sys009rules`, `sys009counters`, `sys009issued` | Quy tắc mã với tiền tố, hậu tố, `{NODE}`, ngày `YYYY/YY/MM/DD`, ký tự ngăn cách, độ dài số, số bắt đầu, bước tăng; đặt lại theo năm/tháng/ngày; phạm vi công ty/đơn vị; cấp số nguyên tử, duy nhất; xem bộ đếm, đặt số kế tiếp và lịch sử mã đã cấp. |
 
-### 10.4. Tập tin, tài liệu và nhập/xuất
+### 10.4. Nhập/xuất
 
 | Module | Tên | Bảng dữ liệu | Chức năng |
 |---|---|---|---|
-| SYS010 | Tập tin (File) | `sys010types`, `sys010files`, `sys010acl`, `sys010access_logs` | Kho tập tin tập trung ngoài web root (`storage/files`), tên ngẫu nhiên; tải lên nhiều tập tin; tải về/xem trước; xóa mềm và khôi phục; quản lý loại tập tin, đuôi và dung lượng tối đa; chặn file thực thi, kiểm tra đuôi kép và MIME; chia sẻ theo người dùng/vai trò/đơn vị với quyền xem, tải, quản lý; nhật ký truy cập; tập tin đính kèm kế thừa quyền bản ghi cha. |
-| SYS011 | Tài liệu (Document) | `sys011categories`, `sys011documents`, `sys011versions`, `sys011acl`, `sys011history` | Danh mục dạng cây; soạn thảo trực tiếp hoặc đính kèm tập tin; mỗi lần lưu tạo phiên bản; xem lại và khôi phục bằng cách tạo phiên bản mới; quản lý lịch sử; tự cấp số bằng SYS009; phân loại công khai/nội bộ/mật; chia sẻ xem/sửa/chia sẻ/duyệt; luồng nháp → chờ duyệt → đã duyệt → lưu trữ; tìm kiếm và lọc. |
 | SYS012 | Nhập/Xuất (Import/Export) | `sys012jobs`, `sys012job_rows` | Nhập CSV/TSV/JSON/XLSX; chạy thử xác thực, báo lỗi từng dòng và xuất báo cáo lỗi; nhập trong giao dịch với chế độ chỉ thêm/chỉ cập nhật/thêm-hoặc-cập nhật; xử lý lỗi theo cấu hình; xuất CSV/TSV/XLSX/PDF/JSON theo phạm vi quyền; tập tin mẫu; lưu lịch sử và tập tin nguồn/kết quả qua SYS010. |
 
 ### 10.5. Email, sao lưu và giám sát
@@ -407,11 +407,10 @@ App5 hiện có 25 module hệ thống cung cấp nền tảng dùng chung, và 
 | SYS014 | Sao lưu & Phục hồi (Backup & Recovery) | `sys014schedules`, `sys014backups`, `sys014restores` | Sao lưu CSDL, tập tin hoặc toàn bộ thành ZIP; bao gồm `database.sql`, `files/`, `manifest.json` có SHA-256; sao lưu thủ công/theo lịch; giữ N bản gần nhất; kiểm tra toàn vẹn và kiểm tra sâu bằng CSDL tạm; tải lên/tải về; phục hồi có bản sao lưu an toàn, chế độ bảo trì và tự quay về nếu lỗi. Chỉ quản trị hệ thống toàn quyền được sử dụng. |
 | SYS015 | Giám sát (Monitoring) | `sys015settings`, `sys015metrics`, `sys015perf`, `sys015slow`, `sys015checks`, `sys015incidents` | Theo dõi CPU, RAM, ổ đĩa, CSDL, thư mục lưu trữ, lỗi ứng dụng, thời gian phản hồi theo module và request chậm; dashboard thời gian thực; các phép kiểm tra có ngưỡng cảnh báo/nghiêm trọng; tự mở và đóng sự cố; gửi thông báo và email; lưu lịch sử tài nguyên và sự cố. |
 
-### 10.6. Tìm kiếm, bộ nhớ đệm và báo cáo
+### 10.6. Bộ nhớ đệm và báo cáo
 
 | Module | Tên | Bảng dữ liệu | Chức năng |
 |---|---|---|---|
-| SYS016 | Tìm kiếm (Search) | `sys016settings`, `sys016sources`, `sys016index`, `sys016saved`, `sys016logs` | Tìm kiếm tập trung nhiều module; chế độ thông minh/chính xác/chứa/nâng cao; không phân biệt dấu tiếng Việt; lọc theo loại/đơn vị/ngày; gợi ý khi gõ; lưu bộ lọc; nhật ký từ khóa không có kết quả; kết quả luôn tuân thủ quyền truy cập của người dùng; chỉ mục cập nhật qua cron hoặc từ module nghiệp vụ. |
 | SYS017 | Bộ nhớ đệm (Cache) | `sys017settings`, `sys017namespaces`, `sys017stats`, `sys017rules`, `sys017logs` | Cache tập trung trên tập tin, không cần Redis/Memcached; TTL theo namespace; bật/tắt và giới hạn số mục; giới hạn dung lượng toàn cục; tự xóa khi bảng nguồn thay đổi; xem/xóa từng mục; làm mới và dọn theo quy tắc; thống kê hit/miss; tích hợp cấu hình hệ thống, RBAC và báo cáo. |
 | SYS018 | Báo cáo (Report) | `sys018settings`, `sys018templates`, `sys018access`, `sys018runs` | Xây dựng mẫu báo cáo dùng chung; chọn nguồn dữ liệu, cột, bộ lọc, tham số, nhóm, thống kê, sắp xếp và biểu đồ; hỗ trợ dữ liệu tổng hợp xuyên module; không sử dụng SQL tự do; luôn áp dụng quyền xem của module nguồn; chia sẻ mẫu; xuất Excel/PDF/CSV/JSON; lịch sử chạy và cache kết quả qua SYS017. |
 
@@ -437,7 +436,16 @@ App5 hiện có 25 module hệ thống cung cấp nền tảng dùng chung, và 
 | SYS024 | Bảo mật (Security) | `sys024settings`, `sys024iprules`, `sys024events`, `sys024pwhistory` | Độ phức tạp, thời hạn và lịch sử mật khẩu; giới hạn phiên đồng thời; danh sách IP cho phép/chặn theo CIDR; phát hiện đăng nhập sai dồn dập, IP lạ, ngoài giờ và xóa hàng loạt; xử lý sự kiện bảo mật; quản lý phiên; kiểm kê bí mật và xoay khóa mã hóa. |
 | SYS025 | Bảo trì (Maintenance) | `sys025settings`, `sys025windows`, `sys025logs` | Lịch bảo trì ở chế độ thông báo hoặc chặn truy cập; báo trước cho người dùng; kiểm tra sức khỏe hệ thống sau bảo trì bằng bộ kiểm tra của SYS015; dọn tập tin tạm và phiên cũ; lịch sử bảo trì và nâng cấp. |
 
-### 10.10. Module nghiệp vụ mẫu
+### 10.10. Module dùng chung
+
+| Module | Tên | Bảng dữ liệu | Chức năng |
+|---|---|---|---|
+| COM001 | Thông báo (Notification) | `com001notifications`, `com001recipients` | Chuông thông báo và hộp thư; chưa đọc/đã đọc, lọc, ẩn; gửi thủ công đến người dùng/vai trò/đơn vị (kèm đơn vị con)/toàn hệ thống; kiểm soát phạm vi; theo dõi tỷ lệ đã đọc; thu hồi và khôi phục; thông báo đa ngôn ngữ tự phát sinh từ Workflow, Approval và các chức năng hệ thống. |
+| COM002 | Tìm kiếm (Search) | `com002settings`, `com002sources`, `com002index`, `com002saved`, `com002logs` | Tìm kiếm tập trung nhiều module; chế độ thông minh/chính xác/chứa/nâng cao; không phân biệt dấu tiếng Việt; lọc theo loại/đơn vị/ngày; gợi ý khi gõ; lưu bộ lọc; nhật ký từ khóa không có kết quả; kết quả luôn tuân thủ quyền truy cập của người dùng; chỉ mục cập nhật qua cron hoặc từ module nghiệp vụ. |
+| COM003 | Tập tin (File) | `com003types`, `com003files`, `com003acl`, `com003access_logs` | Kho tập tin tập trung ngoài web root (`storage/files`), tên ngẫu nhiên; tải lên nhiều tập tin; tải về/xem trước; xóa mềm và khôi phục; quản lý loại tập tin, đuôi và dung lượng tối đa; chặn file thực thi, kiểm tra đuôi kép và MIME; chia sẻ theo người dùng/vai trò/đơn vị với quyền xem, tải, quản lý; nhật ký truy cập; tập tin đính kèm kế thừa quyền bản ghi cha. |
+| COM004 | Tài liệu (Document) | `com004categories`, `com004documents`, `com004versions`, `com004acl`, `com004history` | Danh mục dạng cây; soạn thảo trực tiếp hoặc đính kèm tập tin; mỗi lần lưu tạo phiên bản; xem lại và khôi phục bằng cách tạo phiên bản mới; quản lý lịch sử; tự cấp số bằng SYS009; phân loại công khai/nội bộ/mật; chia sẻ xem/sửa/chia sẻ/duyệt; luồng nháp → chờ duyệt → đã duyệt → lưu trữ; tìm kiếm và lọc. |
+
+### 10.11. Module nghiệp vụ mẫu
 
 | Module | Tên | Bảng dữ liệu | Chức năng |
 |---|---|---|---|
@@ -459,7 +467,7 @@ App5 hiện có 25 module hệ thống cung cấp nền tảng dùng chung, và 
 
 Dữ liệu mẫu: chính sách `BSN001_PRODUCT` (Quản lý duyệt; giá từ 10 triệu thêm cấp Quản trị công ty), quy trình `WF_BSN001_PRODUCT` (Duyệt → Kiểm tra dữ liệu chuẩn → Kết thúc), sản phẩm `SP-001`, `SP-002`.
 
-BSN001 hiện chưa tích hợp đánh số (SYS009), tập tin đính kèm (SYS010), nhập/xuất (SYS012), tìm kiếm (SYS016), báo cáo (SYS018) và trường tùy chỉnh (SYS023).
+BSN001 hiện chưa tích hợp đánh số (SYS009), tập tin đính kèm (COM003), nhập/xuất (SYS012), tìm kiếm (COM002), báo cáo (SYS018) và trường tùy chỉnh (SYS023).
 
 ---
 
@@ -630,8 +638,8 @@ Tập tin đính kèm chỉ được xem/tải khi người dùng có quyền xe
 - Quyền xem/sửa/chia sẻ/duyệt được kiểm tra theo từng tài liệu qua `Documents::perms($doc)`.
 - Thay đổi nội dung sử dụng `Documents::addVersion()`.
 - Khôi phục nội dung tạo phiên bản mới.
-- Phê duyệt tài liệu sử dụng quyền `sys011.documents.approve`, không đi qua SYS007.
-- Có thể sử dụng SYS009 để tự động cấp số tài liệu theo loại `sys011.documents`.
+- Phê duyệt tài liệu sử dụng quyền `com004.documents.approve`, không đi qua SYS007.
+- Có thể sử dụng SYS009 để tự động cấp số tài liệu theo loại `com004.documents`.
 
 ### 11.6. Import/Export
 
@@ -905,6 +913,7 @@ App5 sử dụng cấu trúc menu bên trái gồm 3 cấp:
 Nhóm menu mặc định được xác định từ tiền tố mã module:
 
 - `sys001`, `sys002`...: Nhóm Hệ thống (`sys`).
+- `com001`, `com002`...: Nhóm Dùng chung (`com`).
 - `bsn001`, `bsn002`...: Nhóm Nghiệp vụ (`bsn`).
 
 Khi phát triển module mới, hệ thống có thể tự xác định nhóm theo tiền tố mà không cần cấu hình bổ sung.
@@ -994,11 +1003,19 @@ database/upgrade_sys017_sys018.sql
 database/upgrade_sys019.sql
 database/upgrade_sys020_sys025.sql
 database/upgrade_bsn001.sql
+database/upgrade_com001_com002.sql
+database/upgrade_com003_com004.sql
 ```
 
 - Nếu đã cài một phần, chỉ chạy tiếp từ file tương ứng với module còn thiếu.
 - `upgrade_sys019_gemini.sql` chỉ cần khi đã cài SYS019 từ trước lúc có Google Gemini; bản `upgrade_sys019.sql` hiện tại đã bao gồm.
 - Dữ liệu mẫu trong `upgrade_sys006_sys007.sql` và `upgrade_bsn001.sql` dùng ID cố định cho chính sách và quy trình. Nếu hệ thống đã có chính sách hoặc quy trình tự tạo, hãy xóa phần `DU LIEU MAU` trước khi chạy để tránh cấp duyệt hoặc bước mẫu gắn nhầm vào bản ghi có sẵn.
+
+`upgrade_com001_com002.sql` chuyển SYS008 thành COM001 và SYS016 thành COM002 (đổi tên bảng, giữ dữ liệu và quyền đã gán). Sau khi chạy file này, không chạy lại `upgrade_sys008_sys009.sql` và `upgrade_sys015_sys016.sql` vì sẽ tạo lại bảng cũ rỗng.
+
+`upgrade_com003_com004.sql` (chạy sau file trên) chuyển SYS010 thành COM003 và SYS011 thành COM004. Sau đó không chạy lại `upgrade_sys010_sys012.sql`.
+
+**Sau khi chạy hai file `upgrade_com*`:** xóa cache (các file `*.cache` trong `storage/cache/data` và `storage/cache/lang_*.php`), nếu không người dùng có thể gặp lỗi 403 do cache quyền cũ.
 
 Các file nâng cấp được thiết kế để có thể chạy lại an toàn. Phần dữ liệu mẫu ở cuối file là tùy chọn.
 
@@ -1029,7 +1046,7 @@ Từ điển ngôn ngữ tự làm mới sau khi import, không cần xóa `stor
 
 **Đang trong giai đoạn phát triển.**
 
-App5 hiện đã xây dựng 25 module hệ thống và 1 module nghiệp vụ mẫu, bao gồm:
+App5 hiện đã xây dựng 21 module hệ thống, 4 module dùng chung và 1 module nghiệp vụ mẫu, bao gồm:
 
 - Ngôn ngữ.
 - Cây tổ chức.

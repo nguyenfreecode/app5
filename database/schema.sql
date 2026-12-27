@@ -469,17 +469,17 @@ CREATE TABLE IF NOT EXISTS sys007history (
   CONSTRAINT fk_ah_req FOREIGN KEY (request_id) REFERENCES sys007requests(id)
 ) ENGINE=InnoDB;
 
-DROP TABLE IF EXISTS sys009issued, sys009counters, sys009rules, sys008recipients, sys008notifications;
+DROP TABLE IF EXISTS sys009issued, sys009counters, sys009rules, com001recipients, com001notifications;
 
 -- =====================================================================
--- sys008 Notification + sys009 Numbering (MariaDB 10.11)
+-- com001 Notification + sys009 Numbering (MariaDB 10.11)
 -- Dung chung cho: schema.sql (cai moi) va upgrade_sys008_sys009.sql (nang cap CSDL dang chay)
 -- =====================================================================
 
 -- ---------------------------------------------------------------------
--- sys008 - Notification
+-- com001 - Notification
 -- ---------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS sys008notifications (
+CREATE TABLE IF NOT EXISTS com001notifications (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   category ENUM('business','task','approval','result','system') NOT NULL DEFAULT 'system',
   level ENUM('info','success','warning','danger') NOT NULL DEFAULT 'info',
@@ -500,7 +500,7 @@ CREATE TABLE IF NOT EXISTS sys008notifications (
   PRIMARY KEY (id), KEY ix_nt_cat (category), KEY ix_nt_ref (ref_type, ref_id), KEY ix_nt_created (created_at)
 ) ENGINE=InnoDB;
 
-CREATE TABLE IF NOT EXISTS sys008recipients (
+CREATE TABLE IF NOT EXISTS com001recipients (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   notification_id BIGINT UNSIGNED NOT NULL,
   user_id INT UNSIGNED NOT NULL,
@@ -508,7 +508,7 @@ CREATE TABLE IF NOT EXISTS sys008recipients (
   hidden_at DATETIME NULL,                     -- nguoi nhan an khoi hop thu (lich su van giu)
   created_at DATETIME NOT NULL,
   PRIMARY KEY (id), UNIQUE KEY uq_rc (notification_id, user_id), KEY ix_rc_user (user_id, read_at, hidden_at),
-  CONSTRAINT fk_rc_nt FOREIGN KEY (notification_id) REFERENCES sys008notifications(id),
+  CONSTRAINT fk_rc_nt FOREIGN KEY (notification_id) REFERENCES com001notifications(id),
   CONSTRAINT fk_rc_user FOREIGN KEY (user_id) REFERENCES sys003users(id)
 ) ENGINE=InnoDB;
 
@@ -568,19 +568,19 @@ DROP TABLE IF EXISTS bsn001products, bsn001node_settings, bsn001settings;
 DROP TABLE IF EXISTS sys025logs, sys025windows, sys025settings, sys024pwhistory, sys024events, sys024iprules, sys024settings, sys023values, sys023fields, sys022runs, sys022tasks, sys022settings, sys021logs, sys021tokens, sys021keys, sys021apis, sys021settings, sys020inbox, sys020runs, sys020jobs, sys020connections, sys020settings;
 DROP TABLE IF EXISTS sys019docs, sys019schemas, sys019messages, sys019conversations, sys019usage, sys019quotas, sys019model_roles, sys019models, sys019settings;
 DROP TABLE IF EXISTS sys018runs, sys018access, sys018templates, sys018settings, sys017logs, sys017rules, sys017stats, sys017namespaces, sys017settings;
-DROP TABLE IF EXISTS sys016logs, sys016saved, sys016index, sys016sources, sys016settings, sys015incidents, sys015checks, sys015slow, sys015perf, sys015metrics, sys015settings;
+DROP TABLE IF EXISTS com002logs, com002saved, com002index, com002sources, com002settings, sys015incidents, sys015checks, sys015slow, sys015perf, sys015metrics, sys015settings;
 DROP TABLE IF EXISTS sys014restores, sys014backups, sys014schedules, sys013settings, sys013attempts, sys013messages, sys013batches, sys013template_langs, sys013templates, sys013accounts;
-DROP TABLE IF EXISTS sys012job_rows, sys012jobs, sys011history, sys011acl, sys011versions, sys011documents, sys011categories, sys010access_logs, sys010acl, sys010files, sys010types;
+DROP TABLE IF EXISTS sys012job_rows, sys012jobs, com004history, com004acl, com004versions, com004documents, com004categories, com003access_logs, com003acl, com003files, com003types;
 
 -- =====================================================================
--- sys010 File + sys011 Document + sys012 Import/Export (MariaDB 10.11)
+-- com003 File + com004 Document + sys012 Import/Export (MariaDB 10.11)
 -- Dung chung cho schema.sql (cai moi) va upgrade_sys010_sys012.sql (nang cap)
 -- =====================================================================
 
 -- ---------------------------------------------------------------------
--- sys010 - File Management
+-- com003 - File Management
 -- ---------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS sys010types (          -- loai tap tin: dinh dang + dung luong toi da
+CREATE TABLE IF NOT EXISTS com003types (          -- loai tap tin: dinh dang + dung luong toi da
   id INT UNSIGNED NOT NULL AUTO_INCREMENT,
   code VARCHAR(30) NOT NULL,
   name VARCHAR(100) NOT NULL,
@@ -594,7 +594,7 @@ CREATE TABLE IF NOT EXISTS sys010types (          -- loai tap tin: dinh dang + d
   PRIMARY KEY (id), UNIQUE KEY uq_ft_code (code)
 ) ENGINE=InnoDB;
 
-CREATE TABLE IF NOT EXISTS sys010files (
+CREATE TABLE IF NOT EXISTS com003files (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   type_id INT UNSIGNED NULL,
   original_name VARCHAR(255) NOT NULL,
@@ -615,11 +615,11 @@ CREATE TABLE IF NOT EXISTS sys010files (
   updated_at DATETIME NULL, updated_by INT UNSIGNED NULL,
   deleted_at DATETIME NULL, deleted_by INT UNSIGNED NULL,
   PRIMARY KEY (id), KEY ix_f_ref (ref_type, ref_id), KEY ix_f_owner (owner_id), KEY ix_f_node (node_id), KEY ix_f_hash (sha256),
-  CONSTRAINT fk_f_type FOREIGN KEY (type_id) REFERENCES sys010types(id),
+  CONSTRAINT fk_f_type FOREIGN KEY (type_id) REFERENCES com003types(id),
   CONSTRAINT fk_f_node FOREIGN KEY (node_id) REFERENCES sys002nodes(id)
 ) ENGINE=InnoDB;
 
-CREATE TABLE IF NOT EXISTS sys010acl (            -- chia se tap tin cho nguoi dung / vai tro / don vi
+CREATE TABLE IF NOT EXISTS com003acl (            -- chia se tap tin cho nguoi dung / vai tro / don vi
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   file_id BIGINT UNSIGNED NOT NULL,
   subject_type ENUM('user','role','node') NOT NULL,
@@ -627,10 +627,10 @@ CREATE TABLE IF NOT EXISTS sys010acl (            -- chia se tap tin cho nguoi d
   level ENUM('view','download','manage') NOT NULL DEFAULT 'download',
   created_at DATETIME NOT NULL, created_by INT UNSIGNED NULL,
   PRIMARY KEY (id), UNIQUE KEY uq_facl (file_id, subject_type, subject_id),
-  CONSTRAINT fk_facl_file FOREIGN KEY (file_id) REFERENCES sys010files(id)
+  CONSTRAINT fk_facl_file FOREIGN KEY (file_id) REFERENCES com003files(id)
 ) ENGINE=InnoDB;
 
-CREATE TABLE IF NOT EXISTS sys010access_logs (    -- nhat ky truy cap tap tin (khong sua/xoa)
+CREATE TABLE IF NOT EXISTS com003access_logs (    -- nhat ky truy cap tap tin (khong sua/xoa)
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   file_id BIGINT UNSIGNED NOT NULL,
   user_id INT UNSIGNED NULL,
@@ -638,13 +638,13 @@ CREATE TABLE IF NOT EXISTS sys010access_logs (    -- nhat ky truy cap tap tin (k
   ip VARCHAR(45) NULL,
   created_at DATETIME NOT NULL,
   PRIMARY KEY (id), KEY ix_fal_file (file_id, created_at),
-  CONSTRAINT fk_fal_file FOREIGN KEY (file_id) REFERENCES sys010files(id)
+  CONSTRAINT fk_fal_file FOREIGN KEY (file_id) REFERENCES com003files(id)
 ) ENGINE=InnoDB;
 
 -- ---------------------------------------------------------------------
--- sys011 - Document Management
+-- com004 - Document Management
 -- ---------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS sys011categories (
+CREATE TABLE IF NOT EXISTS com004categories (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT,
   parent_id INT UNSIGNED NULL,
   code VARCHAR(50) NOT NULL,
@@ -656,12 +656,12 @@ CREATE TABLE IF NOT EXISTS sys011categories (
   updated_at DATETIME NULL, updated_by INT UNSIGNED NULL,
   deleted_at DATETIME NULL, deleted_by INT UNSIGNED NULL,
   PRIMARY KEY (id), UNIQUE KEY uq_dc_code (code), KEY ix_dc_parent (parent_id),
-  CONSTRAINT fk_dc_parent FOREIGN KEY (parent_id) REFERENCES sys011categories(id)
+  CONSTRAINT fk_dc_parent FOREIGN KEY (parent_id) REFERENCES com004categories(id)
 ) ENGINE=InnoDB;
 
-CREATE TABLE IF NOT EXISTS sys011documents (
+CREATE TABLE IF NOT EXISTS com004documents (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-  doc_no VARCHAR(80) NULL,                        -- ma tai lieu (cap tu dong boi sys009 neu co quy tac sys011.documents)
+  doc_no VARCHAR(80) NULL,                        -- ma tai lieu (cap tu dong boi sys009 neu co quy tac com004.documents)
   title VARCHAR(250) NOT NULL,
   category_id INT UNSIGNED NULL,
   node_id INT UNSIGNED NOT NULL,                  -- cong ty/don vi so huu
@@ -679,25 +679,25 @@ CREATE TABLE IF NOT EXISTS sys011documents (
   deleted_at DATETIME NULL, deleted_by INT UNSIGNED NULL,
   PRIMARY KEY (id), UNIQUE KEY uq_doc_no (doc_no), KEY ix_doc_cat (category_id), KEY ix_doc_node (node_id), KEY ix_doc_status (status),
   FULLTEXT KEY ft_doc (title, description, tags),
-  CONSTRAINT fk_doc_cat FOREIGN KEY (category_id) REFERENCES sys011categories(id),
+  CONSTRAINT fk_doc_cat FOREIGN KEY (category_id) REFERENCES com004categories(id),
   CONSTRAINT fk_doc_node FOREIGN KEY (node_id) REFERENCES sys002nodes(id)
 ) ENGINE=InnoDB;
 
-CREATE TABLE IF NOT EXISTS sys011versions (
+CREATE TABLE IF NOT EXISTS com004versions (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   document_id BIGINT UNSIGNED NOT NULL,
   version_no INT UNSIGNED NOT NULL,
   title VARCHAR(250) NOT NULL,                    -- tieu de tai thoi diem phien ban
   body MEDIUMTEXT NULL,                           -- noi dung van ban (tai lieu soan truc tiep)
-  file_id BIGINT UNSIGNED NULL,                   -- tep dinh kem phien ban (sys010)
+  file_id BIGINT UNSIGNED NULL,                   -- tep dinh kem phien ban (com003)
   change_note VARCHAR(500) NULL,
   created_at DATETIME NOT NULL, created_by INT UNSIGNED NULL,
   PRIMARY KEY (id), UNIQUE KEY uq_ver (document_id, version_no),
-  CONSTRAINT fk_ver_doc FOREIGN KEY (document_id) REFERENCES sys011documents(id),
-  CONSTRAINT fk_ver_file FOREIGN KEY (file_id) REFERENCES sys010files(id)
+  CONSTRAINT fk_ver_doc FOREIGN KEY (document_id) REFERENCES com004documents(id),
+  CONSTRAINT fk_ver_file FOREIGN KEY (file_id) REFERENCES com003files(id)
 ) ENGINE=InnoDB;
 
-CREATE TABLE IF NOT EXISTS sys011acl (            -- chia se: quyen rieng tren tung tai lieu
+CREATE TABLE IF NOT EXISTS com004acl (            -- chia se: quyen rieng tren tung tai lieu
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   document_id BIGINT UNSIGNED NOT NULL,
   subject_type ENUM('user','role','node') NOT NULL,
@@ -707,10 +707,10 @@ CREATE TABLE IF NOT EXISTS sys011acl (            -- chia se: quyen rieng tren t
   can_approve TINYINT(1) NOT NULL DEFAULT 0,      -- xem luon duoc phep
   created_at DATETIME NOT NULL, created_by INT UNSIGNED NULL,
   PRIMARY KEY (id), UNIQUE KEY uq_dacl (document_id, subject_type, subject_id),
-  CONSTRAINT fk_dacl_doc FOREIGN KEY (document_id) REFERENCES sys011documents(id)
+  CONSTRAINT fk_dacl_doc FOREIGN KEY (document_id) REFERENCES com004documents(id)
 ) ENGINE=InnoDB;
 
-CREATE TABLE IF NOT EXISTS sys011history (        -- lich su chinh sua / thao tac (khong sua/xoa)
+CREATE TABLE IF NOT EXISTS com004history (        -- lich su chinh sua / thao tac (khong sua/xoa)
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   document_id BIGINT UNSIGNED NOT NULL,
   version_id BIGINT UNSIGNED NULL,
@@ -720,7 +720,7 @@ CREATE TABLE IF NOT EXISTS sys011history (        -- lich su chinh sua / thao ta
   changes TEXT NULL,                              -- JSON {truong:[cu,moi]}
   created_at DATETIME NOT NULL,
   PRIMARY KEY (id), KEY ix_dh_doc (document_id, id),
-  CONSTRAINT fk_dh_doc FOREIGN KEY (document_id) REFERENCES sys011documents(id)
+  CONSTRAINT fk_dh_doc FOREIGN KEY (document_id) REFERENCES com004documents(id)
 ) ENGINE=InnoDB;
 
 -- ---------------------------------------------------------------------
@@ -749,8 +749,8 @@ CREATE TABLE IF NOT EXISTS sys012jobs (
   updated_at DATETIME NULL, updated_by INT UNSIGNED NULL,
   deleted_at DATETIME NULL, deleted_by INT UNSIGNED NULL,
   PRIMARY KEY (id), KEY ix_job_kind (kind, entity, status), KEY ix_job_user (created_by),
-  CONSTRAINT fk_job_src FOREIGN KEY (source_file_id) REFERENCES sys010files(id),
-  CONSTRAINT fk_job_res FOREIGN KEY (result_file_id) REFERENCES sys010files(id)
+  CONSTRAINT fk_job_src FOREIGN KEY (source_file_id) REFERENCES com003files(id),
+  CONSTRAINT fk_job_res FOREIGN KEY (result_file_id) REFERENCES com003files(id)
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS sys012job_rows (       -- ket qua tung dong (loi + mau dong hop le)
@@ -943,7 +943,7 @@ CREATE TABLE IF NOT EXISTS sys014restores (       -- lich su phuc hoi
 
 SET FOREIGN_KEY_CHECKS = 1;
 
--- sys015 Giam sat he thong + sys016 Tim kiem (MariaDB 10.11)
+-- sys015 Giam sat he thong + com002 Tim kiem (MariaDB 10.11)
 -- Dung chung cho schema.sql (cai moi) va upgrade_sys015_sys016.sql (nang cap)
 
 CREATE TABLE IF NOT EXISTS sys015settings (
@@ -1034,12 +1034,12 @@ CREATE TABLE IF NOT EXISTS sys015incidents (
   KEY idx_opened (opened_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS sys016settings (
+CREATE TABLE IF NOT EXISTS com002settings (
   setting_key   VARCHAR(60) NOT NULL PRIMARY KEY,
   setting_value VARCHAR(500) NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS sys016sources (
+CREATE TABLE IF NOT EXISTS com002sources (
   entity          VARCHAR(30) NOT NULL PRIMARY KEY,
   enabled         TINYINT(1) NOT NULL DEFAULT 1,
   doc_count       INT UNSIGNED NOT NULL DEFAULT 0,
@@ -1049,7 +1049,7 @@ CREATE TABLE IF NOT EXISTS sys016sources (
   last_error      VARCHAR(300) NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS sys016index (
+CREATE TABLE IF NOT EXISTS com002index (
   id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   entity      VARCHAR(30) NOT NULL,
   ref_id      BIGINT UNSIGNED NOT NULL,
@@ -1069,7 +1069,7 @@ CREATE TABLE IF NOT EXISTS sys016index (
   FULLTEXT KEY ft_all (code_f, title_f, body_f)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS sys016saved (
+CREATE TABLE IF NOT EXISTS com002saved (
   id           BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   user_id      BIGINT UNSIGNED NOT NULL,
   name         VARCHAR(150) NOT NULL,
@@ -1079,7 +1079,7 @@ CREATE TABLE IF NOT EXISTS sys016saved (
   KEY idx_user (user_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS sys016logs (
+CREATE TABLE IF NOT EXISTS com002logs (
   id           BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   user_id      BIGINT UNSIGNED NULL,
   keyword      VARCHAR(200) NOT NULL,

@@ -9,7 +9,7 @@ use App\Core\Io\Io;
 use App\Core\Io\Jobs;
 use App\Core\Logger;
 use App\Core\Repo;
-use App\Modules\Sys010\Controllers\FilesController;
+use App\Modules\Com003\Controllers\FilesController;
 
 /** Nhap du lieu: tai tep -> xac thuc (chay thu) -> xem loi -> chay nhap -> lich su / bao cao loi. */
 class ImportsController extends BaseController
@@ -32,7 +32,7 @@ class ImportsController extends BaseController
             $where[] = 't.status = ?';
             $bind[] = $st;
         }
-        $pg = Repo::page('t.*, u.username, f.original_name AS src_name', 'sys012jobs t LEFT JOIN sys003users u ON u.id = t.created_by LEFT JOIN sys010files f ON f.id = t.source_file_id',
+        $pg = Repo::page('t.*, u.username, f.original_name AS src_name', 'sys012jobs t LEFT JOIN sys003users u ON u.id = t.created_by LEFT JOIN com003files f ON f.id = t.source_file_id',
             $where, $bind, 't.id DESC', $this->page());
         $this->render('sys012/imports/index', ['title' => t('menu.imports'), 'pg' => $pg, 'kind' => 'import', 'status' => $st]);
     }
@@ -104,7 +104,7 @@ class ImportsController extends BaseController
         }
         $this->render('sys012/imports/view', [
             'title' => t('io.import_job') . ' #' . $j['id'], 'j' => $j, 'e' => Io::entity((string) $j['entity']),
-            'src' => $j['source_file_id'] ? Repo::find('sys010files', (int) $j['source_file_id'], true) : null,
+            'src' => $j['source_file_id'] ? Repo::find('com003files', (int) $j['source_file_id'], true) : null,
             'errors' => Repo::all("SELECT * FROM sys012job_rows WHERE job_id = ? AND status = 'error' ORDER BY row_no LIMIT 200", [$j['id']]),
             'samples' => Repo::all("SELECT * FROM sys012job_rows WHERE job_id = ? AND status = 'ok' ORDER BY row_no LIMIT 20", [$j['id']]),
         ]);

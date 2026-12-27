@@ -23,7 +23,7 @@ class ExportsController extends BaseController
     public function indexAction()
     {
         [$vw, $vb] = Jobs::visibleSql();
-        $pg = Repo::page('t.*, u.username, f.original_name AS res_name', 'sys012jobs t LEFT JOIN sys003users u ON u.id = t.created_by LEFT JOIN sys010files f ON f.id = t.result_file_id',
+        $pg = Repo::page('t.*, u.username, f.original_name AS res_name', 'sys012jobs t LEFT JOIN sys003users u ON u.id = t.created_by LEFT JOIN com003files f ON f.id = t.result_file_id',
             ["t.kind = 'export'", 't.deleted_at IS NULL', $vw], $vb, 't.id DESC', $this->page());
         $this->render('sys012/exports/index', ['title' => t('menu.exports'), 'pg' => $pg]);
     }
@@ -65,7 +65,7 @@ class ExportsController extends BaseController
             return $this->redirect('sys012/exports');
         }
         $this->render('sys012/exports/view', ['title' => t('io.export_job') . ' #' . $j['id'], 'j' => $j, 'e' => Io::entity((string) $j['entity']),
-            'res' => $j['result_file_id'] ? Repo::find('sys010files', (int) $j['result_file_id'], true) : null, 'opt' => json_decode((string) $j['options'], true) ?: []]);
+            'res' => $j['result_file_id'] ? Repo::find('com003files', (int) $j['result_file_id'], true) : null, 'opt' => json_decode((string) $j['options'], true) ?: []]);
     }
 
     public function deleteAction()

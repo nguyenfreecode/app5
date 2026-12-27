@@ -29,7 +29,7 @@ final class Jobs
     {
         $job = Repo::find('sys012jobs', $jobId);
         $e = Io::entity((string) $job['entity']);
-        $src = Repo::find('sys010files', (int) $job['source_file_id']);
+        $src = Repo::find('com003files', (int) $job['source_file_id']);
         try {
             if (!$e || !$src) {
                 throw new \RuntimeException(t('msg.not_found'));
@@ -56,7 +56,7 @@ final class Jobs
     {
         $job = Repo::find('sys012jobs', $jobId);
         $e = Io::entity((string) $job['entity']);
-        $src = Repo::find('sys010files', (int) $job['source_file_id']);
+        $src = Repo::find('com003files', (int) $job['source_file_id']);
         Repo::update('sys012jobs', $jobId, ['status' => 'running', 'started_at' => Repo::now()], true, false);
         try {
             if (!$e || !$src) {

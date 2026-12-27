@@ -4,7 +4,7 @@ declare(strict_types=1);
 namespace App\Core;
 
 /**
- * Quan ly tap tin tap trung (sys010).
+ * Quan ly tap tin tap trung (com003).
  *   $id = Files::store($_FILES-like array, ['node_id' => 5, 'ref_type' => 'bsn001orders', 'ref_id' => 9]);
  *   Files::forRef('bsn001orders', 9);   Files::can($file, 'download');
  * Tap tin luu ngoai thu muc public (storage/files), ten ngau nhien, chi tai qua controller co kiem tra quyen.
@@ -47,7 +47,7 @@ final class Files
     /** Loai tap tin theo duoi (dang hoat dong). */
     public static function typeFor(string $ext): ?array
     {
-        foreach (Repo::all("SELECT * FROM sys010types WHERE status = 'active' AND deleted_at IS NULL ORDER BY id") as $t) {
+        foreach (Repo::all("SELECT * FROM com003types WHERE status = 'active' AND deleted_at IS NULL ORDER BY id") as $t) {
             if (in_array($ext, array_map('trim', explode(',', strtolower((string) $t['extensions']))), true)) {
                 return $t;
             }
@@ -140,7 +140,7 @@ final class Files
         @chmod($dest, 0664);
         $uid = Repo::uid();
         try {
-            $id = Repo::insert('sys010files', [
+            $id = Repo::insert('com003files', [
                 'type_id' => $type['id'], 'original_name' => $name, 'ext' => $ext, 'mime' => $mime, 'size' => $size,
                 'sha256' => hash_file('sha256', $dest), 'stored_path' => $rel,
                 'title' => $opt['title'] ?? null, 'description' => $opt['description'] ?? null,
@@ -166,7 +166,7 @@ final class Files
     public static function log(int $fileId, string $action): void
     {
         try {
-            Repo::exec('INSERT INTO sys010access_logs (file_id, user_id, action, ip, created_at) VALUES (?, ?, ?, ?, ?)', [$fileId, Repo::uid(), $action, Auth::clientIp(), Repo::now()]);
+            Repo::exec('INSERT INTO com003access_logs (file_id, user_id, action, ip, created_at) VALUES (?, ?, ?, ?, ?)', [$fileId, Repo::uid(), $action, Auth::clientIp(), Repo::now()]);
         } catch (\Throwable $e) {
         }
     }
@@ -191,13 +191,13 @@ final class Files
         }
         $node = $f['node_id'] ? (int) $f['node_id'] : null;
         if ($node !== null) {
-            if ($acl->canNode('sys010.files.edit', $node) || $acl->canNode('sys010.files.delete', $node)) {
+            if ($acl->canNode('com003.files.edit', $node) || $acl->canNode('com003.files.delete', $node)) {
                 return 3;
             }
-            if ($acl->canNode('sys010.files.view', $node)) {
+            if ($acl->canNode('com003.files.view', $node)) {
                 $best = 2;
             }
-        } elseif ($acl->scope('sys010.files.view') === null) {
+        } elseif ($acl->scope('com003.files.view') === null) {
             $best = 2;
         }
         if ($f['visibility'] === 'all') {
@@ -205,7 +205,7 @@ final class Files
         } elseif ($f['visibility'] === 'node' && Access::inNodeTree($uid, $node)) {
             $best = max($best, 2);
         }
-        foreach (Repo::all('SELECT * FROM sys010acl WHERE file_id = ?', [$f['id']]) as $a) {
+        foreach (Repo::all('SELECT * FROM com003acl WHERE file_id = ?', [$f['id']]) as $a) {
             if (Access::matches($a, $uid)) {
                 $best = max($best, self::LEVEL[$a['level']]);
             }
@@ -246,8 +246,8 @@ final class Files
         }
         $or = ['t.owner_id = ?'];
         $bind = [$uid];
-        [$sw, $sb] = $acl->scopeSql('sys010.files.view', 't.node_id');
-        if ($acl->scope('sys010.files.view') === null) {
+        [$sw, $sb] = $acl->scopeSql('com003.files.view', 't.node_id');
+        if ($acl->scope('com003.files.view') === null) {
             $or[] = '1=1';
         } else {
             $or[] = "($sw AND t.node_id IS NOT NULL)";
@@ -260,7 +260,7 @@ final class Files
             $or[] = "(t.visibility = 'node' AND t.ref_type IS NULL AND t.node_id IN ($ph))";
             $bind = array_merge($bind, $nb);
         }
-        [$ae, $ab] = Access::aclExists('sys010acl', 'file_id', 't', $uid);
+        [$ae, $ab] = Access::aclExists('com003acl', 'file_id', 't', $uid);
         $or[] = $ae;
         return ['(' . implode(' OR ', $or) . ')', array_merge($bind, $ab)];
     }
@@ -271,7 +271,7 @@ final class Files
     {
         $uid ??= (int) di('auth')->id();
         $out = [];
-        foreach (Repo::all('SELECT f.*, u.username AS owner_name FROM sys010files f LEFT JOIN sys003users u ON u.id = f.owner_id WHERE f.ref_type = ? AND f.ref_id = ? AND f.deleted_at IS NULL ORDER BY f.id', [$type, $id]) as $f) {
+        foreach (Repo::all('SELECT f.*, u.username AS owner_name FROM com003files f LEFT JOIN sys003users u ON u.id = f.owner_id WHERE f.ref_type = ? AND f.ref_id = ? AND f.deleted_at IS NULL ORDER BY f.id', [$type, $id]) as $f) {
             if (self::can($f, 'view', $uid)) {
                 $out[] = $f;
             }

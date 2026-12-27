@@ -1,11 +1,11 @@
 <?php
 /**
- * Nguon tim kiem (sys016). Moi nguon = 1 doi tuong nghiep vu duoc lap chi muc vao sys016index.
+ * Nguon tim kiem (com002). Moi nguon = 1 doi tuong nghiep vu duoc lap chi muc vao com002index.
  *  label    : khoa dich ten doi tuong        icon : bi-*          perm : quyen xem ('' = chi can dang nhap, quyen xem rieng trong 'visible')
  *  index    : select (id, code, title, body, node_id, upd), from (alias bang chinh la t), where, upd (bieu thuc thoi diem cap nhat)
  *  visible  : fn(int $uid): [sql, bind]  dieu kien SQL tren bang goc (alias t) = chinh quy tac xem cua module do -> ket qua khong bao gio vuot quyen
  *  url      : duong dan mo ban ghi ({id})
- * Module nghiep vu moi: them 1 muc o day roi bam "Lap chi muc" o sys016 > Nguon; khi du lieu doi goi \App\Core\Search\Search::touch('ten', $id).
+ * Module nghiep vu moi: them 1 muc o day roi bam "Lap chi muc" o com002 > Nguon; khi du lieu doi goi \App\Core\Search\Search::touch('ten', $id).
  */
 return [
     'nodes' => [
@@ -31,14 +31,14 @@ return [
         'visible' => fn(int $uid) => ['1=1', []],
     ],
     'documents' => [
-        'label' => 'srch.ent.documents', 'icon' => 'bi-journal-text', 'perm' => '', 'url' => 'sys011/documents/view/{id}',
-        'index' => ['select' => "t.id, t.doc_no AS code, t.title, CONCAT_WS(' ', t.description, t.tags, (SELECT SUBSTRING(v.body, 1, 15000) FROM sys011versions v WHERE v.id = t.current_version_id)) AS body, t.node_id",
-            'from' => 'sys011documents t', 'where' => 't.deleted_at IS NULL', 'upd' => "GREATEST(COALESCE(t.updated_at, t.created_at), COALESCE((SELECT v.created_at FROM sys011versions v WHERE v.id = t.current_version_id), t.created_at))"],
+        'label' => 'srch.ent.documents', 'icon' => 'bi-journal-text', 'perm' => '', 'url' => 'com004/documents/view/{id}',
+        'index' => ['select' => "t.id, t.doc_no AS code, t.title, CONCAT_WS(' ', t.description, t.tags, (SELECT SUBSTRING(v.body, 1, 15000) FROM com004versions v WHERE v.id = t.current_version_id)) AS body, t.node_id",
+            'from' => 'com004documents t', 'where' => 't.deleted_at IS NULL', 'upd' => "GREATEST(COALESCE(t.updated_at, t.created_at), COALESCE((SELECT v.created_at FROM com004versions v WHERE v.id = t.current_version_id), t.created_at))"],
         'visible' => fn(int $uid) => \App\Core\Documents::visibleSql($uid),
     ],
     'files' => [
-        'label' => 'srch.ent.files', 'icon' => 'bi-paperclip', 'perm' => '', 'url' => 'sys010/files/view/{id}',
-        'index' => ['select' => "t.id, t.ext AS code, COALESCE(NULLIF(t.title, ''), t.original_name) AS title, CONCAT_WS(' ', t.original_name, t.description) AS body, t.node_id", 'from' => 'sys010files t', 'where' => 't.deleted_at IS NULL', 'upd' => 't.updated_at'],
+        'label' => 'srch.ent.files', 'icon' => 'bi-paperclip', 'perm' => '', 'url' => 'com003/files/view/{id}',
+        'index' => ['select' => "t.id, t.ext AS code, COALESCE(NULLIF(t.title, ''), t.original_name) AS title, CONCAT_WS(' ', t.original_name, t.description) AS body, t.node_id", 'from' => 'com003files t', 'where' => 't.deleted_at IS NULL', 'upd' => 't.updated_at'],
         'visible' => fn(int $uid) => \App\Core\Files::visibleSql($uid),
     ],
     'requests' => [
@@ -69,8 +69,8 @@ return [
         'visible' => fn(int $uid) => di('acl')->scopeSql('sys009.issued.view', 't.node_id'),
     ],
     'notifications' => [
-        'label' => 'srch.ent.notifications', 'icon' => 'bi-bell', 'perm' => '', 'url' => 'sys008/inbox/open/{id}',
-        'index' => ['select' => 't.id, t.category AS code, t.title, t.body, NULL AS node_id', 'from' => 'sys008notifications t', 'where' => 't.deleted_at IS NULL', 'upd' => 't.updated_at'],
-        'visible' => fn(int $uid) => ['EXISTS (SELECT 1 FROM sys008recipients r WHERE r.notification_id = t.id AND r.user_id = ? AND r.hidden_at IS NULL)', [$uid]],
+        'label' => 'srch.ent.notifications', 'icon' => 'bi-bell', 'perm' => '', 'url' => 'com001/inbox/open/{id}',
+        'index' => ['select' => 't.id, t.category AS code, t.title, t.body, NULL AS node_id', 'from' => 'com001notifications t', 'where' => 't.deleted_at IS NULL', 'upd' => 't.updated_at'],
+        'visible' => fn(int $uid) => ['EXISTS (SELECT 1 FROM com001recipients r WHERE r.notification_id = t.id AND r.user_id = ? AND r.hidden_at IS NULL)', [$uid]],
     ],
 ];

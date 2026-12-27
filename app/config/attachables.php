@@ -5,7 +5,7 @@ use App\Core\Approval;
 use App\Core\Repo;
 
 /**
- * Dang ky doi tuong co the dinh kem tap tin (sys010).
+ * Dang ky doi tuong co the dinh kem tap tin (com003).
  * ref_type (thuong la ten bang) => [
  *   'view' => fn(int $id, int $uid): bool   // duoc xem/tai tap tin dinh kem
  *   'edit' => fn(int $id, int $uid): bool   // duoc them/xoa tap tin dinh kem
@@ -45,11 +45,11 @@ return [
         },
         'node' => static fn (int $id): int => (int) Repo::val('SELECT node_id FROM sys007requests WHERE id = ?', [$id]),
     ],
-    // tep cua phien ban tai lieu (sys011): thua huong quyen tu tai lieu
-    'sys011versions' => [
+    // tep cua phien ban tai lieu (com004): thua huong quyen tu tai lieu
+    'com004versions' => [
         'view' => static fn (int $id, int $uid): bool => \App\Core\Documents::forVersion($id, $uid, 'view'),
         'edit' => static fn (int $id, int $uid): bool => \App\Core\Documents::forVersion($id, $uid, 'edit'),
-        'node' => static fn (int $id): int => (int) Repo::val('SELECT d.node_id FROM sys011versions v JOIN sys011documents d ON d.id = v.document_id WHERE v.id = ?', [$id]),
+        'node' => static fn (int $id): int => (int) Repo::val('SELECT d.node_id FROM com004versions v JOIN com004documents d ON d.id = v.document_id WHERE v.id = ?', [$id]),
     ],
     // tep nguon / ket qua cua cong viec nhap xuat (sys012): chi nguoi tao (hoac super admin) xem
     'sys012jobs' => [

@@ -36,7 +36,7 @@ return [
         ],
     ],
     'documents' => [
-        'label' => 'rpt.ds.documents', 'icon' => 'bi-journal-text', 'perm' => '', 'from' => 'sys011documents t' . $nodeJoin . ' LEFT JOIN sys003users o ON o.id = t.owner_id', 'where' => 't.deleted_at IS NULL', 'visible' => 'documents', 'order' => 't.id DESC',
+        'label' => 'rpt.ds.documents', 'icon' => 'bi-journal-text', 'perm' => '', 'from' => 'com004documents t' . $nodeJoin . ' LEFT JOIN sys003users o ON o.id = t.owner_id', 'where' => 't.deleted_at IS NULL', 'visible' => 'documents', 'order' => 't.id DESC',
         'fields' => [
             'doc_no' => ['rpt.f.doc_no', 't.doc_no', 'text'],
             'title' => ['rpt.f.title', 't.title', 'text'],
@@ -51,7 +51,7 @@ return [
         ],
     ],
     'files' => [
-        'label' => 'rpt.ds.files', 'icon' => 'bi-paperclip', 'perm' => '', 'from' => 'sys010files t' . $nodeJoin . ' LEFT JOIN sys003users o ON o.id = t.owner_id', 'where' => 't.deleted_at IS NULL', 'visible' => 'files', 'order' => 't.id DESC',
+        'label' => 'rpt.ds.files', 'icon' => 'bi-paperclip', 'perm' => '', 'from' => 'com003files t' . $nodeJoin . ' LEFT JOIN sys003users o ON o.id = t.owner_id', 'where' => 't.deleted_at IS NULL', 'visible' => 'files', 'order' => 't.id DESC',
         'fields' => [
             'original_name' => ['rpt.f.file_name', 't.original_name', 'text'],
             'ext' => ['rpt.f.ext', 't.ext', 'text'],
@@ -135,8 +135,8 @@ return [
             $parts = [
                 'requests' => ['sys007requests', 't.status', 't.created_at', 't.node_id', ''],
                 'instances' => ['sys006instances', 't.status', 't.created_at', 't.node_id', ''],
-                'documents' => ['sys011documents', 't.status', 't.created_at', 't.node_id', 't.deleted_at IS NULL'],
-                'files' => ['sys010files', "t.visibility", 't.created_at', 't.node_id', 't.deleted_at IS NULL'],
+                'documents' => ['com004documents', 't.status', 't.created_at', 't.node_id', 't.deleted_at IS NULL'],
+                'files' => ['com003files', "t.visibility", 't.created_at', 't.node_id', 't.deleted_at IS NULL'],
                 'issued' => ['sys009issued', "'issued'", 't.issued_at', 't.node_id', ''],
             ];
             $search = \App\Core\Search\Search::config();
