@@ -17,6 +17,8 @@ final class Sec
         'max_sessions' => '0', 'fail_burst' => '5', 'fail_window' => '10', 'new_ip_alert' => '1',
         'offhours_alert' => '0', 'offhours_start' => '22', 'offhours_end' => '5', 'mass_delete' => '20', 'alert_notify' => '1',
         'event_days' => '180',
+        // chong do mat khau (ghi de bang dong cung ten trong sys024settings)
+        'ip_fail_max' => '20', 'ip_fail_window' => '15', 'account_fail_max' => '20', 'ip_reset_max' => '10',
     ];
     private static array $set = [];
 
@@ -161,6 +163,40 @@ final class Sec
         return $n . ' event(s)';
     }
 
+    // ---- Chong do mat khau (dem tu sys003login_history) ----
+    /**
+     * Goi truoc khi xet mat khau. false = IP da sai qua nhieu lan (bat ke tai khoan nao), tu choi luon.
+     * Khoa CSDL theo IP den het yeu cau de cac yeu cau song song khong cung lot qua nguong.
+     */
+    public static function loginSlot(string $ip, string $login): bool
+    {
+        if ((int) Repo::val('SELECT GET_LOCK(?, 5)', ['login:' . $ip]) !== 1) {
+            return false;
+        }
+        $max = max(1, (int) self::setting('ip_fail_max'));
+        $win = max(1, (int) self::setting('ip_fail_window'));
+        $n = (int) Repo::val("SELECT COUNT(*) FROM sys003login_history WHERE ip = ? AND success = 0 AND reason IN ('bad_credentials','totp_failed','temp_locked','locked','internet_denied') AND created_at > ?",
+            [$ip, date('Y-m-d H:i:s', time() - $win * 60)]);
+        if ($n < $max) {
+            return true;
+        }
+        self::event('fail_burst', 'critical', null, $login, 'sec.d.fail_burst', ['n' => $n, 'm' => $win, 'ip' => $ip], 'ipblk:' . $ip);
+        return false;
+    }
+
+    /**
+     * So lan sai mat khau / ma xac thuc cua tai khoan trong lock_minutes gan nhat (tu lan dang nhap dung / doi mat khau sau cung).
+     * $ip != null: chi tinh rieng cap (tai khoan, IP).
+     */
+    public static function failCount(array $user, ?string $ip = null): int
+    {
+        $since = max(date('Y-m-d H:i:s', time() - max(1, (int) Auth::setting('lock_minutes', '15')) * 60), (string) ($user['password_changed_at'] ?? ''));
+        $w = 'user_id = ?' . ($ip === null ? '' : ' AND ip = ?');
+        $b = $ip === null ? [$user['id']] : [$user['id'], $ip];
+        return (int) Repo::val("SELECT COUNT(*) FROM sys003login_history WHERE $w AND reason IN ('bad_credentials','totp_failed') AND created_at > ?
+            AND id > COALESCE((SELECT MAX(id) FROM sys003login_history WHERE $w AND success = 1), 0)", array_merge($b, [$since], $b));
+    }
+
     // ---- IP ----
     /** @return array{allow:string[],deny:string[]} */
     public static function ipRules(): array
@@ -207,7 +243,7 @@ final class Sec
 
     // ---- Ma hoa ----
     /** Cac cot luu bi mat da ma hoa (bang, cot). */
-    public const SECRET_COLS = [['sys013accounts', 'password_enc'], ['com006models', 'api_key_enc'], ['sys020connections', 'secret_enc']];
+    public const SECRET_COLS = [['sys013accounts', 'password_enc'], ['com006models', 'api_key_enc'], ['sys020connections', 'secret_enc'], ['sys003users', 'totp_secret_enc']];
 
     public static function inventory(): array
     {

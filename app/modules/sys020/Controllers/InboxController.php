@@ -11,6 +11,7 @@ use App\Core\Repo;
 class InboxController extends BaseController
 {
     protected string $permFunc = 'inbox';
+    protected bool $globalWrite = true;
     protected array $actionPerm = ['mark' => 'edit'];
 
     public function indexAction()

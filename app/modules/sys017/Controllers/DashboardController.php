@@ -12,6 +12,7 @@ use App\Core\Repo;
 class DashboardController extends BaseController
 {
     protected string $permFunc = 'dashboard';
+    protected bool $globalWrite = true;
     protected array $actionPerm = ['flush' => 'delete', 'flushall' => 'delete', 'sweep' => 'delete', 'warm' => 'delete'];
 
     public function indexAction()

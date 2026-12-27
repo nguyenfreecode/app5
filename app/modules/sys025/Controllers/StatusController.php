@@ -12,6 +12,7 @@ use App\Core\Repo;
 class StatusController extends BaseController
 {
     protected string $permFunc = 'status';
+    protected bool $globalWrite = true;
     protected array $actionPerm = ['cleanup' => 'edit', 'check' => 'edit'];
 
     public function indexAction()

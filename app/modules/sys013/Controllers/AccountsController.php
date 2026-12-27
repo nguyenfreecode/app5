@@ -14,6 +14,7 @@ class AccountsController extends CrudController
 {
     protected string $table = 'sys013accounts';
     protected string $permFunc = 'accounts';
+    protected bool $globalWrite = true;
     protected string $titleKey = 'menu.mail_accounts';
     protected array $searchCols = ['t.code', 't.name', 't.host', 't.from_email'];
     protected string $orderBy = 't.is_default DESC, t.code';

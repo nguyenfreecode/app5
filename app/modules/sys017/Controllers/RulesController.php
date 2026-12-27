@@ -12,6 +12,7 @@ use App\Core\Repo;
 class RulesController extends BaseController
 {
     protected string $permFunc = 'rules';
+    protected bool $globalWrite = true;
     protected array $actionPerm = ['save' => 'view', 'run' => 'edit'];
 
     public function indexAction()

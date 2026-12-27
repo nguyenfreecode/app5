@@ -28,10 +28,21 @@ class KeysController extends BaseController
         $this->render('sys021/keys/index', ['title' => t('menu.api_keys'), 'pg' => $pg, 'trash' => $trash, 'newKey' => $newKey, 'canAdd' => can('sys021.keys.add'), 'canEdit' => can('sys021.keys.edit'), 'canDel' => can('sys021.keys.delete')]);
     }
 
+    /** Key chay voi quyen cua user_id: chi nguoi quan ly duoc tai khoan do moi duoc dung toi key. */
+    private function owns(array $key): bool
+    {
+        if (di('acl')->canManageUser((int) $key['user_id'])) {
+            return true;
+        }
+        $this->flash('danger', t('msg.forbidden'));
+        return false;
+    }
+
     private function form(array $r, string $title)
     {
         $this->render('sys021/keys/form', ['title' => $title, 'r' => $r,
-            'users' => Repo::all("SELECT id, username FROM sys003users WHERE deleted_at IS NULL AND status = 'active' ORDER BY username"),
+            'users' => array_values(array_filter(Repo::all("SELECT id, username FROM sys003users WHERE deleted_at IS NULL AND status = 'active' ORDER BY username"),
+                fn(array $u) => di('acl')->canManageUser((int) $u['id']))),
             'apis' => Repo::all('SELECT id, code, version, name FROM sys021apis WHERE deleted_at IS NULL ORDER BY code, version'),
             'sel' => array_filter(array_map('intval', explode(',', (string) ($r['api_ids'] ?? ''))))]);
     }
@@ -44,7 +55,7 @@ class KeysController extends BaseController
     public function editAction($id = null)
     {
         $r = Repo::find('sys021keys', (int) $id);
-        return $r ? $this->form($r, $r['name']) : $this->redirect('sys021/keys');
+        return $r && $this->owns($r) ? $this->form($r, $r['name']) : $this->redirect('sys021/keys');
     }
 
     public function saveAction()
@@ -57,11 +68,18 @@ class KeysController extends BaseController
         if (($id && !$old) || ($old ? !can('sys021.keys.edit') : !can('sys021.keys.add'))) {
             return $this->redirect('sys021/keys');
         }
+        if ($old && !$this->owns($old)) {
+            return $this->redirect('sys021/keys');
+        }
         $back = $old ? 'sys021/keys/edit/' . $id : 'sys021/keys/create';
         $name = mb_substr((string) $this->post('name', ''), 0, 100);
         $uid = (int) $this->request->getPost('user_id', 'int', 0);
         $ip = trim((string) $this->post('ip_allow', ''));
         $exp = trim((string) $this->post('expires_at', ''));
+        if ($uid && !di('acl')->canManageUser($uid)) {
+            $this->flash('danger', t('msg.forbidden'));
+            return $this->redirect($back);
+        }
         if ($name === '' || !Repo::val("SELECT id FROM sys003users WHERE id = ? AND deleted_at IS NULL AND status = 'active'", [$uid])) {
             $this->flash('danger', t('msg.invalid_value'));
             return $this->redirect($back);
@@ -95,7 +113,7 @@ class KeysController extends BaseController
     public function regenAction()
     {
         $r = $this->request->isPost() ? Repo::find('sys021keys', (int) $this->request->getPost('id', 'int', 0)) : null;
-        if ($r) {
+        if ($r && $this->owns($r)) {
             [$key, $prefix, $hash] = Gateway::newKey();
             Logger::operation('update', 'sys021keys#' . $r['id'] . ' regenerate');
             Repo::update('sys021keys', (int) $r['id'], ['key_prefix' => $prefix, 'key_hash' => $hash]);
@@ -108,7 +126,7 @@ class KeysController extends BaseController
     public function revokeAction()
     {
         $r = $this->request->isPost() ? Repo::find('sys021keys', (int) $this->request->getPost('id', 'int', 0)) : null;
-        if ($r) {
+        if ($r && $this->owns($r)) {
             Logger::operation('update', 'sys021keys#' . $r['id'] . ' toggle');
             Repo::update('sys021keys', (int) $r['id'], ['enabled' => (int) $r['enabled'] ? 0 : 1]);
             if ((int) $r['enabled']) {
@@ -122,7 +140,7 @@ class KeysController extends BaseController
     public function deleteAction()
     {
         $r = $this->request->isPost() ? Repo::find('sys021keys', (int) $this->request->getPost('id', 'int', 0)) : null;
-        if ($r) {
+        if ($r && $this->owns($r)) {
             Logger::operation('delete', 'sys021keys#' . $r['id']);
             Repo::softDelete('sys021keys', (int) $r['id']);
             Repo::exec('UPDATE sys021tokens SET revoked_at = ? WHERE key_id = ? AND revoked_at IS NULL', [date('Y-m-d H:i:s'), $r['id']]);
@@ -134,7 +152,7 @@ class KeysController extends BaseController
     public function restoreAction()
     {
         $r = $this->request->isPost() ? Repo::find('sys021keys', (int) $this->request->getPost('id', 'int', 0), true) : null;
-        if ($r && $r['deleted_at'] !== null) {
+        if ($r && $r['deleted_at'] !== null && $this->owns($r)) {
             Logger::operation('restore', 'sys021keys#' . $r['id']);
             Repo::restore('sys021keys', (int) $r['id']);
             $this->flash('success', t('msg.restored'));

@@ -12,6 +12,7 @@ class FieldsController extends CrudController
 {
     protected string $table = 'sys023fields';
     protected string $permFunc = 'fields';
+    protected bool $globalWrite = true;
     protected string $titleKey = 'menu.cf_fields';
     protected array $searchCols = ['t.code', 't.label', 't.entity'];
     protected string $orderBy = 't.entity, t.sort_order, t.id';

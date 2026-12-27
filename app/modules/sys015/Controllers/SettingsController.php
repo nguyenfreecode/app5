@@ -11,6 +11,7 @@ use App\Core\Monitor\Monitor;
 class SettingsController extends BaseController
 {
     protected string $permFunc = 'settings';
+    protected bool $globalWrite = true;
     protected array $actionPerm = ['save' => 'edit'];
     private const INTS = ['sample_minutes' => [1, 60, 1], 'retention_days' => [1, 365, 14], 'slow_ms' => [100, 60000, 1500], 'refresh_sec' => [2, 60, 5], 'confirm_samples' => [1, 10, 2]];
     private const BOOLS = ['enabled' => 1, 'perf_enabled' => 1, 'notify_resolved' => 0];

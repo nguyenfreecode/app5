@@ -13,6 +13,7 @@ class LanguagesController extends CrudController
 {
     protected string $table = 'sys001languages';
     protected string $permFunc = 'languages';
+    protected bool $globalWrite = true;
     protected string $titleKey = 'menu.languages';
     protected array $searchCols = ['t.code', 't.name', 't.native_name'];
     protected string $orderBy = 't.sort_order, t.id';

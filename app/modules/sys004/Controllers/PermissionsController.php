@@ -12,6 +12,7 @@ class PermissionsController extends CrudController
 {
     protected string $table = 'sys004permissions';
     protected string $permFunc = 'permissions';
+    protected bool $globalWrite = true;
     protected string $titleKey = 'menu.permissions';
     protected array $searchCols = ['t.code', 't.name', 't.module', 't.function_code'];
     protected string $orderBy = 't.module, t.function_code, t.id';

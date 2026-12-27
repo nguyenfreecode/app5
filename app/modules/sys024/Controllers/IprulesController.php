@@ -13,6 +13,7 @@ class IprulesController extends CrudController
 {
     protected string $table = 'sys024iprules';
     protected string $permFunc = 'iprules';
+    protected bool $globalWrite = true;
     protected string $titleKey = 'menu.sec_iprules';
     protected array $searchCols = ['t.cidr', 't.note'];
     protected string $orderBy = 't.rule_type, t.id';

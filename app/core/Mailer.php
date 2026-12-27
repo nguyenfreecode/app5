@@ -11,17 +11,21 @@ use App\Core\Mail\Mail;
  */
 final class Mailer
 {
-    public static function send(string $to, string $subject, string $body): bool
+    /** $secret: noi dung chua link/ma bi mat -> khong gan nguoi tao va xoa noi dung khoi lich su sau khi gui. */
+    public static function send(string $to, string $subject, string $body, bool $secret = false): bool
     {
         try {
             if (!Repo::val("SELECT COUNT(*) FROM sys013accounts WHERE status = 'active' AND deleted_at IS NULL")) {
                 return self::legacy($to, $subject, $body);
             }
-            $id = Mail::enqueue(['to_email' => $to, 'subject' => $subject, 'body_text' => $body, 'source' => 'system', 'max_attempts' => 1]);
+            $id = Mail::enqueue(['to_email' => $to, 'subject' => $subject, 'body_text' => $body, 'source' => 'system', 'max_attempts' => 1, 'secret' => $secret]);
             if (!$id) {
                 return false;
             }
             Mail::process(1, null, $id);
+            if ($secret) { // con 'queued' (het han muc ngay) thi giu lai de gui sau
+                Repo::exec("UPDATE sys013messages SET body_text = '***', body_html = NULL WHERE id = ? AND status <> 'queued'", [$id]);
+            }
             return Repo::val('SELECT status FROM sys013messages WHERE id = ?', [$id]) === 'sent';
         } catch (\Throwable $e) {
             @file_put_contents(BASE_PATH . '/storage/logs/app.log', '[' . date('Y-m-d H:i:s') . '] MAIL: ' . $e->getMessage() . "\n", FILE_APPEND);

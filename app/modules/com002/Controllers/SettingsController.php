@@ -10,6 +10,7 @@ use App\Core\Search\Search;
 class SettingsController extends BaseController
 {
     protected string $permFunc = 'settings';
+    protected bool $globalWrite = true;
     protected array $actionPerm = ['save' => 'edit'];
     private const INTS = ['page_size' => [5, 100, 10], 'max_results' => [100, 20000, 2000], 'snippet_len' => [80, 600, 220], 'log_days' => [1, 365, 90]];
     private const BOOLS = ['log_enabled' => 1, 'suggest_enabled' => 1];

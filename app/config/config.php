@@ -5,6 +5,10 @@ return [
     'timezone'   => 'Asia/Ho_Chi_Minh',
     'debug'      => true,                 // dat false khi chay that
     'base_uri'   => null,                 // null = tu dong, vd: '/app5/'
+    // Dia chi cong khai (scheme://host:port) dung cho link trong email; null = lay theo header Host (khong an toan)
+    'app_url'    => 'https://dev.local:1443',
+    // So giay HSTS (chi gui qua HTTPS); 0 = tat. Chi bat khi ca host chay HTTPS.
+    'hsts'       => 0,
     'per_page'   => 10,                   // so dong mac dinh moi trang
     'trusted_proxies' => [],              // IP reverse proxy duoc tin cay (de doc X-Forwarded-For)
     'db' => [

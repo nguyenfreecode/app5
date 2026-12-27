@@ -11,6 +11,7 @@ use App\Core\Mail\Mail;
 class SettingsController extends BaseController
 {
     protected string $permFunc = 'settings';
+    protected bool $globalWrite = true;
     protected array $actionPerm = ['save' => 'edit'];
     private const CATS = ['business', 'task', 'approval', 'result', 'system'];
 

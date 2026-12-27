@@ -70,7 +70,7 @@ final class UsersEntity extends IoEntity
         if (isset($row['username']) && !preg_match('/^[A-Za-z0-9_.@\-]{3,60}$/', (string) $row['username'])) {
             return t('msg.invalid_value') . ' (username)';
         }
-        if ($action === 'update' && !$existing['_in_scope']) {
+        if ($action === 'update' && (!$existing['_in_scope'] || !di('acl')->canManageUser((int) $existing['id']))) {
             return t('msg.forbidden');
         }
         $email = (string) ($row['email'] ?? '');
@@ -161,6 +161,10 @@ final class UsersEntity extends IoEntity
         }
         if ($upd) {
             Repo::update('sys003users', (int) $existing['id'], $upd);
+        }
+        if (isset($upd['password_hash'])) { // doi mat khau -> thu hoi phien cu
+            Repo::exec('UPDATE sys003sessions SET revoked_at = ?, revoked_by = ? WHERE user_id = ? AND revoked_at IS NULL AND session_token <> ?',
+                [Repo::now(), di('auth')->id(), $existing['id'], (string) di('session')->get('auth_token')]);
         }
         if (!empty($row['node_code'])) { // them (khong go bo) node, dat lam node chinh neu chua co node nao trong pham vi
             $node = (int) Repo::val('SELECT id FROM sys002nodes WHERE code = ? AND deleted_at IS NULL', [strtoupper((string) $row['node_code'])]);

@@ -10,6 +10,7 @@ use App\Core\Logger;
 class SettingsController extends BaseController
 {
     protected string $permFunc = 'settings';
+    protected bool $globalWrite = true;
     protected array $actionPerm = ['save' => 'edit'];
     private const INTS = ['default_ttl' => [0, 31536000, 300], 'max_mb' => [0, 102400, 200], 'stats_days' => [1, 365, 30], 'log_days' => [1, 365, 90]];
     private const BOOLS = ['enabled' => 1, 'stats_enabled' => 1];

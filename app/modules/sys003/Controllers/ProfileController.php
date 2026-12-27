@@ -7,6 +7,7 @@ use App\Core\Auth;
 use App\Core\BaseController;
 use App\Core\Logger;
 use App\Core\Repo;
+use App\Core\Security\Totp;
 
 /** Thong tin ca nhan, doi mat khau, doi ngon ngu, lich su dang nhap cua chinh minh. */
 class ProfileController extends BaseController
@@ -28,6 +29,10 @@ class ProfileController extends BaseController
                 $errors['email'] = t('msg.invalid_email');
             } elseif ($data['email'] && Repo::val('SELECT id FROM sys003users WHERE email = ? AND id <> ?', [$data['email'], $user['id']])) {
                 $errors['email'] = t('msg.duplicate');
+            }
+            if (!isset($errors['email']) && (string) $data['email'] !== (string) $user['email']
+                && !password_verify((string) $this->request->getPost('current'), $user['password_hash'])) {
+                $errors['current'] = t('msg.current_password_wrong');
             }
             if ($data['language_id'] && !isset(di('lang')->languages()[$data['language_id']])) {
                 $errors['language_id'] = t('msg.invalid_value');
@@ -73,6 +78,95 @@ class ProfileController extends BaseController
             return $this->redirect('');
         }
         $this->render('sys003/profile/password', ['title' => t('menu.change_password')]);
+    }
+
+    // ---- Xac thuc hai lop (tuy chon cho tung nguoi dung) ----
+    public function totpAction()
+    {
+        $user = di('auth')->user();
+        $setup = di('session')->get('totp_setup');
+        $setup = is_array($setup) && $setup['uid'] === (int) $user['id'] && $setup['exp'] >= time() ? $setup : null;
+        $codes = di('session')->get('totp_codes');
+        di('session')->remove('totp_codes'); // chi hien mot lan
+        $this->response->setHeader('Cache-Control', 'no-store');
+        $this->render('sys003/profile/totp', [
+            'title' => t('menu.totp'), 'on' => Totp::enabled($user), 'left' => Totp::codesLeft((int) $user['id']), 'codes' => $codes,
+            'secret' => $setup['secret'] ?? null,
+            'uri' => $setup ? Totp::uri($setup['secret'], (string) $user['username'], (string) di('config')['app_name']) : null,
+        ]);
+    }
+
+    /** Buoc 1: xac nhan mat khau, sinh khoa (chua luu CSDL cho toi khi nhap dung ma). */
+    public function totpEnableAction()
+    {
+        $user = di('auth')->user();
+        if ($this->request->isPost() && !Totp::enabled($user)) {
+            if (!password_verify((string) $this->request->getPost('current'), $user['password_hash'])) {
+                $this->flash('danger', t('msg.current_password_wrong'));
+            } else {
+                di('session')->set('totp_setup', ['uid' => (int) $user['id'], 'secret' => Totp::newSecret(), 'exp' => time() + 600]);
+            }
+        }
+        return $this->redirect('sys003/profile/totp');
+    }
+
+    public function totpConfirmAction()
+    {
+        $user = di('auth')->user();
+        $setup = di('session')->get('totp_setup');
+        if ($this->request->isPost() && !Totp::enabled($user) && is_array($setup) && $setup['uid'] === (int) $user['id'] && $setup['exp'] >= time()) {
+            $step = Totp::match($setup['secret'], (string) preg_replace('/\s+/', '', (string) $this->request->getPost('code')));
+            if ($step === null) {
+                $this->flash('danger', t('msg.totp_invalid'));
+            } else {
+                Logger::operation('update', 'enable two-factor authentication');
+                di('session')->set('totp_codes', Totp::enable((int) $user['id'], $setup['secret'], $step));
+                di('session')->remove('totp_setup');
+                // cac phien khac dang mo phai dang nhap lai (co ma xac thuc)
+                Repo::exec('UPDATE sys003sessions SET revoked_at = ?, revoked_by = ? WHERE user_id = ? AND revoked_at IS NULL AND session_token <> ?',
+                    [Repo::now(), $user['id'], $user['id'], (string) di('session')->get('auth_token')]);
+                $this->flash('success', t('totp.enabled_ok'));
+            }
+        }
+        return $this->redirect('sys003/profile/totp');
+    }
+
+    /** Thay doi khi dang bat: can ca mat khau lan ma xac thuc (phien bi muon khong tat duoc). */
+    private function totpReauth(array $user): bool
+    {
+        if (!$this->request->isPost() || !Totp::enabled($user)) {
+            return false;
+        }
+        if (!password_verify((string) $this->request->getPost('current'), $user['password_hash'])) {
+            $this->flash('danger', t('msg.current_password_wrong'));
+            return false;
+        }
+        if (!Totp::consume($user, (string) $this->request->getPost('code'))) {
+            $this->flash('danger', t('msg.totp_invalid'));
+            return false;
+        }
+        return true;
+    }
+
+    public function totpDisableAction()
+    {
+        $user = di('auth')->user();
+        if ($this->totpReauth($user)) {
+            Logger::operation('update', 'disable two-factor authentication');
+            Totp::disable((int) $user['id']);
+            $this->flash('success', t('totp.disabled_ok'));
+        }
+        return $this->redirect('sys003/profile/totp');
+    }
+
+    public function totpCodesAction()
+    {
+        $user = di('auth')->user();
+        if ($this->totpReauth($user)) {
+            Logger::operation('update', 'new two-factor recovery codes');
+            di('session')->set('totp_codes', Totp::newRecoveryCodes((int) $user['id']));
+        }
+        return $this->redirect('sys003/profile/totp');
     }
 
     public function historyAction()

@@ -12,6 +12,7 @@ class RolesController extends CrudController
 {
     protected string $table = 'sys004roles';
     protected string $permFunc = 'roles';
+    protected bool $globalWrite = true;
     protected string $titleKey = 'menu.roles';
     protected array $searchCols = ['t.code', 't.name', 't.description'];
     protected string $orderBy = 't.id';
@@ -146,7 +147,7 @@ class RolesController extends CrudController
                 continue;
             }
             // khong cho cap quyen ma chinh minh khong co (tranh leo thang), tru khi la super admin
-            if (!$acl->isSuper() && !$acl->can($codeById[$pid]) && !in_array($pid, $oldIds, true)) {
+            if (!$acl->isSuper() && $acl->scope($codeById[$pid]) !== null && !in_array($pid, $oldIds, true)) {
                 continue;
             }
             $newIds[] = $pid;
@@ -154,7 +155,7 @@ class RolesController extends CrudController
         // quyen cu ma nguoi thao tac khong co: giu nguyen (khong duoc go)
         if (!$acl->isSuper()) {
             foreach ($oldIds as $pid) {
-                if (isset($codeById[$pid]) && !$acl->can($codeById[$pid]) && !in_array($pid, $newIds, true)) {
+                if (isset($codeById[$pid]) && $acl->scope($codeById[$pid]) !== null && !in_array($pid, $newIds, true)) {
                     $newIds[] = $pid;
                 }
             }

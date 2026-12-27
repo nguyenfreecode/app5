@@ -145,7 +145,7 @@ final class Mail
             'lang_code' => $m['lang_code'] ?? null, 'status' => 'queued', 'max_attempts' => (int) ($m['max_attempts'] ?? 3),
             'next_attempt_at' => $m['send_after'] ?? Repo::now(), 'source' => $m['source'] ?? 'manual',
             'ref_type' => $m['ref_type'] ?? null, 'ref_id' => $m['ref_id'] ?? null,
-        ], true, false);
+        ] + (empty($m['secret']) ? [] : ['created_at' => Repo::now()]), empty($m['secret']), false); // thu bi mat: created_by = NULL
         self::$pending = true;
         return $id;
     }

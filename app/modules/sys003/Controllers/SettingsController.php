@@ -11,6 +11,7 @@ use App\Core\Repo;
 class SettingsController extends BaseController
 {
     protected string $permFunc = 'settings';
+    protected bool $globalWrite = true;
     protected array $actionPerm = ['save' => 'edit'];
 
     private const DEF = [

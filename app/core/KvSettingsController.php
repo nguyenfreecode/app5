@@ -7,6 +7,7 @@ namespace App\Core;
 abstract class KvSettingsController extends BaseController
 {
     protected string $permFunc = 'settings';
+    protected bool $globalWrite = true;
     protected array $actionPerm = ['save' => 'edit'];
     protected string $mod = '';
     protected string $titleKey = '';

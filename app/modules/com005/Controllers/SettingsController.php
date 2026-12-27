@@ -10,6 +10,7 @@ use App\Core\Report\Report;
 class SettingsController extends BaseController
 {
     protected string $permFunc = 'settings';
+    protected bool $globalWrite = true;
     protected array $actionPerm = ['save' => 'edit'];
     private const INTS = ['max_rows' => [100, 100000, 5000], 'export_max' => [100, 500000, 50000], 'history_days' => [1, 3650, 180]];
 

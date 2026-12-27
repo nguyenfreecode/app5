@@ -12,6 +12,7 @@ class TranslationsController extends CrudController
 {
     protected string $table = 'sys001keys';
     protected string $permFunc = 'translations';
+    protected bool $globalWrite = true;
     protected string $titleKey = 'menu.translations';
     protected array $searchCols = ['t.key_code', 't.description', '(SELECT GROUP_CONCAT(tt.content SEPARATOR " ") FROM sys001translations tt WHERE tt.key_id = t.id AND tt.deleted_at IS NULL)'];
     protected string $orderBy = 't.key_code';

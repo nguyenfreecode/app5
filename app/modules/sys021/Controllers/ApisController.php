@@ -12,6 +12,7 @@ class ApisController extends CrudController
 {
     protected string $table = 'sys021apis';
     protected string $permFunc = 'apis';
+    protected bool $globalWrite = true;
     protected string $titleKey = 'menu.api_apis';
     protected array $searchCols = ['t.code', 't.name', 't.dataset'];
     protected string $orderBy = 't.code, t.version';

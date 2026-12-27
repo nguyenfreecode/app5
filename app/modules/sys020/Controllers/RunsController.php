@@ -12,6 +12,7 @@ use App\Core\Repo;
 class RunsController extends BaseController
 {
     protected string $permFunc = 'runs';
+    protected bool $globalWrite = true;
     protected array $actionPerm = ['retry' => 'edit'];
 
     public function indexAction()

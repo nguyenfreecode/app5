@@ -18,6 +18,8 @@ abstract class BaseController extends Controller
     protected array $publicActions = [];
     /** Controller API (xac thuc bang key/token, khong dung phien) mien kiem tra CSRF. */
     protected bool $csrfExempt = false;
+    /** Cau hinh dung chung toan he thong (khong theo don vi): thao tac ghi doi quyen pham vi toan he thong. */
+    protected bool $globalWrite = false;
     /** Action -> thao tac quyen. Controller con co the them/ghi de. */
     protected array $actionPerm = [];
     private array $defaultActionPerm = [
@@ -31,6 +33,10 @@ abstract class BaseController extends Controller
         if (!\App\Core\Security\Sec::ipAllowed(Auth::clientIp())) {
             http_response_code(403);
             exit('403 Forbidden (IP)');
+        }
+        if (!$this->isCanonicalAction($action)) {
+            http_response_code(404);
+            exit('404 Not Found');
         }
         if (!$this->csrfExempt && $d->getControllerName() !== 'auth' && ($mt = \App\Core\Maint\Maint::blocking()) && !di('acl')->isSuper() && di('auth')->check()) {
             http_response_code(503);
@@ -68,7 +74,8 @@ abstract class BaseController extends Controller
             }
             if ($this->permFunc !== '') {
                 $code = $this->permCode($action);
-                if (!di('acl')->can($code)) {
+                $write = $this->request->isPost() || $this->permAction($action) !== 'view';
+                if (!di('acl')->can($code) || ($this->globalWrite && $write && di('acl')->scope($code) !== null)) {
                     $d->forward(['action' => 'forbidden']);
                     return false;
                 }
@@ -76,6 +83,19 @@ abstract class BaseController extends Controller
         }
         $this->view->setVar('pageTitle', '');
         return true;
+    }
+
+    /**
+     * PHP goi method khong phan biet hoa/thuong, con bang quyen thi co: chi nhan dung mot cach viet
+     * (chu thuong, noi bang '-') khop dung ten method, neu khong "Delete" chi doi quyen 'edit'.
+     */
+    private function isCanonicalAction(string $action): bool
+    {
+        if (!preg_match('/^[a-z0-9]+(-[a-z0-9]+)*$/', $action)) {
+            return false;
+        }
+        $method = lcfirst(str_replace('-', '', ucwords($action, '-'))) . 'Action';
+        return !method_exists($this, $method) || (new \ReflectionMethod($this, $method))->getName() === $method;
     }
 
     public function afterExecuteRoute(Dispatcher $d)

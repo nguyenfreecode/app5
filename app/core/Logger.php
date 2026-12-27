@@ -9,7 +9,7 @@ use Phalcon\Di\Di;
 final class Logger
 {
     private static ?int $opId = null;
-    private const MASK = ['password_hash', 'token_hash', 'session_token', 'password'];
+    private const MASK = ['password_hash', 'token_hash', 'session_token', 'password', 'totp_secret_enc'];
 
     public static function hasOperation(): bool
     {

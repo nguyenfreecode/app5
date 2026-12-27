@@ -14,6 +14,7 @@ class ConnectionsController extends CrudController
 {
     protected string $table = 'sys020connections';
     protected string $permFunc = 'connections';
+    protected bool $globalWrite = true;
     protected string $titleKey = 'menu.int_connections';
     protected array $searchCols = ['t.code', 't.name', 't.base_url'];
     protected string $orderBy = 't.code';

@@ -67,6 +67,14 @@ final class Bootstrap
         $di = new FactoryDefault();
         $this->registerServices($di, $config);
 
+        header('X-Frame-Options: SAMEORIGIN');
+        header("Content-Security-Policy: frame-ancestors 'self'");
+        header('X-Content-Type-Options: nosniff');
+        header('Referrer-Policy: same-origin');
+        if (!empty($config['hsts']) && !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') {
+            header('Strict-Transport-Security: max-age=' . (int) $config['hsts']);
+        }
+
         $app = new Application($di);
         $modules = [];
         foreach ($this->modules as $name => $ns) {
@@ -162,6 +170,9 @@ final class Bootstrap
             ini_set('session.cookie_httponly', '1');
             ini_set('session.use_strict_mode', '1');
             ini_set('session.cookie_samesite', 'Lax');
+            if (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') {
+                ini_set('session.cookie_secure', '1');
+            }
             ini_set('session.gc_maxlifetime', (string) (12 * 3600));
             $s = new SessionManager();
             $s->setAdapter(new SessionStream(['savePath' => BASE_PATH . '/storage/sessions']));

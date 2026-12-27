@@ -14,6 +14,7 @@ class JobsController extends CrudController
 {
     protected string $table = 'sys020jobs';
     protected string $permFunc = 'jobs';
+    protected bool $globalWrite = true;
     protected string $titleKey = 'menu.int_jobs';
     protected array $searchCols = ['t.code', 't.name', 't.path'];
     protected string $orderBy = 't.code';
@@ -41,7 +42,8 @@ class JobsController extends CrudController
     protected function fields(): array
     {
         $conns = array_column(Repo::all('SELECT id, name FROM sys020connections WHERE deleted_at IS NULL ORDER BY name'), 'name', 'id');
-        $users = array_column(Repo::all("SELECT id, username FROM sys003users WHERE deleted_at IS NULL AND status = 'active' ORDER BY username"), 'username', 'id');
+        $users = array_column(array_filter(Repo::all("SELECT id, username FROM sys003users WHERE deleted_at IS NULL AND status = 'active' ORDER BY username"),
+            fn(array $u) => di('acl')->canManageUser((int) $u['id'])), 'username', 'id');
         return [
             ['name' => 'code', 'label' => 'field.code', 'required' => true, 'unique' => true, 'readonly' => true],
             ['name' => 'name', 'label' => 'field.name', 'required' => true],

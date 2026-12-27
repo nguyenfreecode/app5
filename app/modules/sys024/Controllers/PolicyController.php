@@ -13,6 +13,7 @@ use App\Core\Security\Sec;
 class PolicyController extends BaseController
 {
     protected string $permFunc = 'policy';
+    protected bool $globalWrite = true;
     protected array $actionPerm = ['save' => 'edit'];
     /** [nguon, khoa] => [loai, min, max, mac dinh] ; nguon: 3 = sys003settings (dung chung voi cac module cu), 4 = sys024settings */
     private const DEFS = [

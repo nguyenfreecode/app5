@@ -13,6 +13,7 @@ class WindowsController extends CrudController
 {
     protected string $table = 'sys025windows';
     protected string $permFunc = 'windows';
+    protected bool $globalWrite = true;
     protected string $titleKey = 'menu.mt_windows';
     protected array $searchCols = ['t.title', 't.message'];
     protected string $orderBy = 't.starts_at DESC';

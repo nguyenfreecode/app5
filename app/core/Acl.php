@@ -76,6 +76,30 @@ final class Acl
         }
     }
 
+    /**
+     * Nguoi hien tai co duoc thao tac len tai khoan $uid khong (dat lai mat khau, sua, khoa, cap API key...).
+     * Chi khi moi quyen (kem pham vi) cua tai khoan do deu nam trong quyen cua minh; super admin chi super moi duoc.
+     */
+    public function canManageUser(int $uid): bool
+    {
+        if ($this->isSuper() || $uid === (int) di('auth')->id()) {
+            return true;
+        }
+        $other = new self();
+        $other->grants = [];
+        $other->build($uid);
+        if ($other->super) {
+            return false;
+        }
+        foreach ($other->grants as $code => $g) {
+            $mine = $this->grants()[$code] ?? null;
+            if (!$mine || (!$mine['all'] && ($g['all'] || array_diff($g['nodes'], $mine['nodes'])))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     /** Quyen cua vai tro + cac vai tro cha (ke thua). @return array{0:string[],1:bool} */
     private function roleChain(int $roleId): array
     {

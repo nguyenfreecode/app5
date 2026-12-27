@@ -15,6 +15,7 @@ use App\Core\Secret;
 class ModelsController extends BaseController
 {
     protected string $permFunc = 'models';
+    protected bool $globalWrite = true;
     protected array $actionPerm = ['save' => 'view', 'test' => 'edit'];
 
     public function indexAction()

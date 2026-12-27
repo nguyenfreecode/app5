@@ -16,7 +16,7 @@ class UsersController extends CrudController
     protected string $permFunc = 'users';
     protected string $titleKey = 'menu.users';
     protected array $searchCols = ['t.username', 't.full_name', 't.email', 't.employee_code'];
-    protected array $actionPerm = ['lock' => 'edit', 'unlock' => 'edit', 'reset-password' => 'edit', 'history' => 'view'];
+    protected array $actionPerm = ['lock' => 'edit', 'unlock' => 'edit', 'reset-password' => 'edit', 'totp-reset' => 'edit', 'history' => 'view'];
     private array $newNodes = [];
     private ?int $primaryNode = null;
 
@@ -47,7 +47,7 @@ class UsersController extends CrudController
             ['name' => 'status', 'label' => 'field.status', 'type' => 'select', 'required' => true,
                 'options' => ['active' => t('status.active'), 'locked' => t('status.locked')], 'default' => 'active'],
             ['name' => 'allow_internet', 'label' => 'field.allow_internet', 'type' => 'checkbox', 'help' => 'help.allow_internet'],
-            ['name' => 'must_change_password', 'label' => 'field.must_change_password', 'type' => 'checkbox'],
+            ['name' => 'must_change_password', 'label' => 'field.must_change_password', 'type' => 'checkbox', 'default' => 1],
         ];
     }
 
@@ -84,6 +84,10 @@ class UsersController extends CrudController
                 . '<button class="btn btn-sm btn-outline-' . ($act === 'lock' ? 'warning' : 'success') . '" title="' . e(t('common.' . $act)) . '"><i class="bi bi-' . ($act === 'lock' ? 'lock' : 'unlock') . '"></i></button></form> ';
             $h .= '<form method="post" action="' . e(url('sys003/users/reset-password')) . '" class="d-inline" data-confirm="' . e(t('msg.confirm_reset_password')) . '">' . csrf_field()
                 . '<input type="hidden" name="id" value="' . (int) $r['id'] . '"><button class="btn btn-sm btn-outline-secondary" title="' . e(t('common.reset_password')) . '"><i class="bi bi-key"></i></button></form> ';
+            if (!empty($r['totp_enabled_at'])) {
+                $h .= '<form method="post" action="' . e(url('sys003/users/totp-reset')) . '" class="d-inline" data-confirm="' . e(t('totp.confirm_reset')) . '">' . csrf_field()
+                    . '<input type="hidden" name="id" value="' . (int) $r['id'] . '"><button class="btn btn-sm btn-outline-danger" title="' . e(t('totp.reset')) . '"><i class="bi bi-shield-x"></i></button></form> ';
+            }
         }
         return $h;
     }
@@ -130,6 +134,12 @@ class UsersController extends CrudController
         if (!preg_match('/^[A-Za-z0-9_.@\-]{3,60}$/', (string) ($data['username'] ?? ''))) {
             return t('msg.invalid_value') . ' (username)';
         }
+        if ($old && !di('acl')->canManageUser((int) $old['id'])) {
+            return t('msg.forbidden');
+        }
+        if (!$old) {
+            $data['must_change_password'] = 1; // cap tai khoan lan dau: nguoi dung phai tu dat mat khau
+        }
         $pw = (string) ($data['password'] ?? '');
         unset($data['password']);
         if ($pw === '' && !$old) {
@@ -167,6 +177,10 @@ class UsersController extends CrudController
 
     protected function afterSave(int $id, bool $isNew, array $data): void
     {
+        if (!$isNew && isset($data['password_hash'])) { // doi mat khau -> thu hoi cac phien khac
+            Repo::exec('UPDATE sys003sessions SET revoked_at = ?, revoked_by = ? WHERE user_id = ? AND revoked_at IS NULL AND session_token <> ?',
+                [Repo::now(), di('auth')->id(), $id, (string) di('session')->get('auth_token')]);
+        }
         $allowed = array_map(fn($n) => (int) $n['id'], $this->manageableNodes());
         $cur = Repo::all('SELECT node_id FROM sys003user_nodes WHERE user_id = ?', [$id]);
         $before = array_map(fn($r) => (int) $r['node_id'], $cur);
@@ -186,7 +200,20 @@ class UsersController extends CrudController
 
     protected function canDelete(array $row): ?string
     {
-        return (int) $row['id'] === di('auth')->id() ? t('msg.cannot_delete_self') : null;
+        if ((int) $row['id'] === di('auth')->id()) {
+            return t('msg.cannot_delete_self');
+        }
+        return di('acl')->canManageUser((int) $row['id']) ? null : t('msg.forbidden');
+    }
+
+    public function restoreAction()
+    {
+        $id = (int) $this->request->getPost('id', 'int', 0);
+        if ($id && !di('acl')->canManageUser($id)) {
+            $this->flash('danger', t('msg.forbidden'));
+            return $this->redirect($this->base());
+        }
+        return parent::restoreAction();
     }
 
     private function setStatus(string $status)
@@ -197,6 +224,10 @@ class UsersController extends CrudController
         }
         if ((int) $row['id'] === di('auth')->id()) {
             $this->flash('danger', t('msg.cannot_lock_self'));
+            return $this->redirect('sys003/users');
+        }
+        if (!di('acl')->canManageUser((int) $row['id'])) {
+            $this->flash('danger', t('msg.forbidden'));
             return $this->redirect('sys003/users');
         }
         $data = ['status' => $status];
@@ -228,6 +259,10 @@ class UsersController extends CrudController
         if (!$row || $row['deleted_at'] !== null) {
             return $this->notFound();
         }
+        if (!di('acl')->canManageUser((int) $row['id'])) {
+            $this->flash('danger', t('msg.forbidden'));
+            return $this->redirect('sys003/users');
+        }
         $chars = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
         $tmp = '';
         for ($i = 0; $i < 10; $i++) {
@@ -238,6 +273,24 @@ class UsersController extends CrudController
         Repo::update($this->table, $row['id'], ['password_hash' => Auth::hashPassword($tmp), 'password_changed_at' => Repo::now(), 'must_change_password' => 1, 'failed_attempts' => 0, 'locked_until' => null]);
         Repo::exec('UPDATE sys003sessions SET revoked_at = ?, revoked_by = ? WHERE user_id = ? AND revoked_at IS NULL', [Repo::now(), di('auth')->id(), $row['id']]);
         $this->flash('warning', t('msg.temp_password', ['user' => $row['username'], 'password' => $tmp]));
+        return $this->redirect('sys003/users');
+    }
+
+    /** Nguoi dung mat dien thoai va ma du phong: quan tri tat xac thuc hai lop, thu hoi moi phien. */
+    public function totpResetAction()
+    {
+        $row = $this->request->isPost() ? $this->findScoped($this->request->getPost('id', 'int')) : null;
+        if (!$row || $row['deleted_at'] !== null) {
+            return $this->notFound();
+        }
+        if ((int) $row['id'] === di('auth')->id() || !di('acl')->canManageUser((int) $row['id'])) { // cua chinh minh: tat o ho so (can ma)
+            $this->flash('danger', t('msg.forbidden'));
+            return $this->redirect('sys003/users');
+        }
+        Logger::operation('update', 'disable two-factor authentication of ' . $row['username']);
+        \App\Core\Security\Totp::disable((int) $row['id']);
+        Repo::exec('UPDATE sys003sessions SET revoked_at = ?, revoked_by = ? WHERE user_id = ? AND revoked_at IS NULL', [Repo::now(), di('auth')->id(), $row['id']]);
+        $this->flash('success', t('totp.disabled_ok'));
         return $this->redirect('sys003/users');
     }
 

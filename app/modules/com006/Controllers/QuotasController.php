@@ -11,6 +11,7 @@ use App\Core\Repo;
 class QuotasController extends BaseController
 {
     protected string $permFunc = 'quotas';
+    protected bool $globalWrite = true;
     protected array $actionPerm = ['save' => 'view'];
 
     public function indexAction()

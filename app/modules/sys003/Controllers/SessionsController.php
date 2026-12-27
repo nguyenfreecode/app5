@@ -46,7 +46,7 @@ class SessionsController extends BaseController
         $id = (int) $this->request->getPost('id', 'int', 0);
         [$sw, $sb] = $this->scope();
         $row = $this->request->isPost() ? Repo::one("SELECT s.* FROM sys003sessions s WHERE s.id = ? AND $sw", array_merge([$id], $sb)) : null;
-        if ($row && $row['revoked_at'] === null) {
+        if ($row && $row['revoked_at'] === null && di('acl')->canManageUser((int) $row['user_id'])) {
             Repo::exec('UPDATE sys003sessions SET revoked_at = ?, revoked_by = ? WHERE id = ?', [Repo::now(), di('auth')->id(), $id]);
             Logger::operation('logout', 'revoke session #' . $id . ' of user #' . $row['user_id']);
             $this->flash('success', t('msg.session_revoked_ok'));

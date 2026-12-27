@@ -36,9 +36,16 @@ final class Auth
         $ip = $_SERVER['REMOTE_ADDR'] ?? '';
         $trusted = Di::getDefault()->getShared('config')['trusted_proxies'] ?? [];
         if ($trusted && in_array($ip, $trusted, true) && !empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
-            $first = trim(explode(',', $_SERVER['HTTP_X_FORWARDED_FOR'])[0]);
-            if (filter_var($first, FILTER_VALIDATE_IP)) {
-                return $first;
+            // doc tu phai sang trai: phan ben trai do client tu gui, chi proxy tin cay noi them vao ben phai
+            foreach (array_reverse(explode(',', $_SERVER['HTTP_X_FORWARDED_FOR'])) as $hop) {
+                $hop = trim($hop);
+                if (!filter_var($hop, FILTER_VALIDATE_IP)) {
+                    break;
+                }
+                $ip = $hop;
+                if (!in_array($hop, $trusted, true)) {
+                    break;
+                }
             }
         }
         return $ip;

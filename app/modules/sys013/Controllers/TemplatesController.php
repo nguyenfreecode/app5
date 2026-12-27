@@ -12,6 +12,7 @@ use App\Core\Repo;
 class TemplatesController extends BaseController
 {
     protected string $permFunc = 'templates';
+    protected bool $globalWrite = true;
     protected array $actionPerm = ['preview' => 'view'];
 
     private function langs(): array

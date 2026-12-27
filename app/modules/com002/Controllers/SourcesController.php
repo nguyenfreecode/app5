@@ -12,6 +12,7 @@ use App\Core\Search\Search;
 class SourcesController extends BaseController
 {
     protected string $permFunc = 'sources';
+    protected bool $globalWrite = true;
     protected array $actionPerm = ['toggle' => 'edit', 'reindex' => 'edit'];
 
     public function indexAction()

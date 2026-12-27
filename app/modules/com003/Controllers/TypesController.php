@@ -12,6 +12,7 @@ class TypesController extends CrudController
 {
     protected string $table = 'com003types';
     protected string $permFunc = 'types';
+    protected bool $globalWrite = true;
     protected string $titleKey = 'menu.file_types';
     protected array $searchCols = ['t.code', 't.name', 't.extensions'];
     protected string $orderBy = 't.code';

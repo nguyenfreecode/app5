@@ -12,6 +12,7 @@ use App\Core\Repo;
 class ChecksController extends BaseController
 {
     protected string $permFunc = 'checks';
+    protected bool $globalWrite = true;
     protected array $actionPerm = ['save' => 'edit', 'run' => 'edit'];
 
     public function indexAction()

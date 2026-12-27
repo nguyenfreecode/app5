@@ -13,6 +13,7 @@ class TasksController extends CrudController
 {
     protected string $table = 'sys022tasks';
     protected string $permFunc = 'tasks';
+    protected bool $globalWrite = true;
     protected string $titleKey = 'menu.sch_tasks';
     protected array $searchCols = ['t.code', 't.name', 't.handler'];
     protected string $orderBy = 't.code';

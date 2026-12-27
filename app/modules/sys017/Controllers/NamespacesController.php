@@ -12,6 +12,7 @@ use App\Core\Repo;
 class NamespacesController extends BaseController
 {
     protected string $permFunc = 'namespaces';
+    protected bool $globalWrite = true;
     protected array $actionPerm = ['save' => 'view'];
 
     public function indexAction()

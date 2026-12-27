@@ -12,6 +12,7 @@ use App\Core\Security\Sec;
 class EventsController extends BaseController
 {
     protected string $permFunc = 'events';
+    protected bool $globalWrite = true;
     protected array $actionPerm = ['handle' => 'edit', 'scan' => 'edit'];
 
     public function indexAction()

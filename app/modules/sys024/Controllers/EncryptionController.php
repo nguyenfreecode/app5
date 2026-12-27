@@ -11,6 +11,7 @@ use App\Core\Security\Sec;
 class EncryptionController extends BaseController
 {
     protected string $permFunc = 'encryption';
+    protected bool $globalWrite = true;
     protected array $actionPerm = ['rotate' => 'edit'];
 
     public function indexAction()

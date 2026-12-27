@@ -119,6 +119,15 @@ class UserrolesController extends CrudController
         if ($nid !== null && !$acl->canNode($this->perm(), $nid)) {
             return t('msg.forbidden');
         }
+        if (!$acl->isSuper()) { // moi quyen cua vai tro phai nam trong pham vi cua nguoi gan tai don vi duoc gan
+            $target = $nid === null ? null : (!empty($data['include_children']) ? Repo::descendantIds($nid) : [$nid]);
+            foreach ($acl->roleCodes($rid)[0] as $code) {
+                $mine = $acl->scope($code);
+                if ($mine !== null && ($target === null || array_diff($target, $mine))) {
+                    return t('msg.forbidden');
+                }
+            }
+        }
         if ($uid === di('auth')->id() && !$acl->isSuper()) {
             return t('msg.cannot_assign_self');
         }

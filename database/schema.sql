@@ -86,7 +86,7 @@ CREATE TABLE sys002nodes (
 -- ---------------------------------------------------------------------
 -- sys003 - User Management
 -- ---------------------------------------------------------------------
-DROP TABLE IF EXISTS sys003settings, sys003password_resets, sys003login_history, sys003sessions, sys003user_nodes, sys003users;
+DROP TABLE IF EXISTS sys003recovery_codes, sys003settings, sys003password_resets, sys003login_history, sys003sessions, sys003user_nodes, sys003users;
 
 CREATE TABLE sys003users (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -104,6 +104,9 @@ CREATE TABLE sys003users (
   last_login_at DATETIME NULL, last_login_ip VARCHAR(45) NULL,
   password_changed_at DATETIME NULL,
   must_change_password TINYINT(1) NOT NULL DEFAULT 0,
+  totp_secret_enc VARCHAR(255) NULL,
+  totp_enabled_at DATETIME NULL,
+  totp_last_step BIGINT UNSIGNED NULL,
   created_at DATETIME NOT NULL, created_by INT UNSIGNED NULL,
   updated_at DATETIME NULL, updated_by INT UNSIGNED NULL,
   deleted_at DATETIME NULL, deleted_by INT UNSIGNED NULL,
@@ -140,6 +143,16 @@ CREATE TABLE sys003login_history (
   success TINYINT(1) NOT NULL, reason VARCHAR(100) NULL,
   created_at DATETIME NOT NULL,
   PRIMARY KEY (id), KEY ix_lh_user (user_id), KEY ix_lh_time (created_at)
+) ENGINE=InnoDB;
+
+CREATE TABLE sys003recovery_codes (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  user_id INT UNSIGNED NOT NULL,
+  code_hash CHAR(64) NOT NULL,
+  used_at DATETIME NULL,
+  created_at DATETIME NOT NULL,
+  PRIMARY KEY (id), KEY ix_rc_user (user_id, code_hash),
+  CONSTRAINT fk_recovery_user FOREIGN KEY (user_id) REFERENCES sys003users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
 CREATE TABLE sys003password_resets (
