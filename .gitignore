@@ -1,21 +1,65 @@
 # ===================================
-# App5 - Ignore storage files
+# App5 ERP - .gitignore
 # ===================================
 
-# Session files
-/storage/sessions/*
+# --- Runtime data (storage/) ---
+# Ignore everything: uploads, backups, sessions, cache, logs, tmp,
+# encryption key (.appkey, .appkey.bak.*). Keep only the skeleton below.
+/storage/*
+!/storage/.htaccess
+!/storage/backups/
+!/storage/cache/
+!/storage/files/
+!/storage/logs/
+!/storage/sessions/
+!/storage/tmp/
+/storage/*/*
+!/storage/*/.gitkeep
+!/storage/*/.htaccess
 
-# Temporary files
-/storage/tmp/*
+# --- Secrets and local overrides ---
+.env
+.env.*
+!.env.example
+/app/config/*.local.php
+*.pem
+*.key
+*.p12
+*.pfx
 
-# Log files
-/storage/logs/*
+# --- Dependencies (project root only) ---
+/vendor/
+/node_modules/
 
-# Encryption key and rotated backups (secret)
-/storage/.appkey
-/storage/.appkey.bak.*
+# --- Logs, temporary and backup files ---
+*.log
+*.tmp
+*.bak
+*.orig
+*.rej
+*.swp
+*~
 
-# Keep directory structure
-!/storage/sessions/.gitkeep
-!/storage/tmp/.gitkeep
-!/storage/logs/.gitkeep
+# --- Tests and tool caches ---
+/.phpunit.cache/
+.phpunit.result.cache
+.php-cs-fixer.cache
+/coverage/
+
+# --- IDE / editor ---
+/.idea/
+/.vscode/
+*.code-workspace
+
+# --- Claude Code / graphify (local) ---
+/.claude/settings.local.json
+/.claude/worktrees/
+/CLAUDE.local.md
+/graphify-out/
+
+# --- OS ---
+.DS_Store
+Thumbs.db
+ehthumbs.db
+[Dd]esktop.ini
+$RECYCLE.BIN/
