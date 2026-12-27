@@ -1127,8 +1127,8 @@ INSERT INTO sys001keys (id, key_code, module, description, created_at, created_b
   (1116, 'module.sys015', 'module', NULL, '2026-12-15 08:00:00', 1),
   (1117, 'module.com002', 'module', NULL, '2026-12-15 08:00:00', 1),
   (1118, 'module.sys017', 'module', NULL, '2026-12-15 08:00:00', 1),
-  (1119, 'module.sys018', 'module', NULL, '2026-12-15 08:00:00', 1),
-  (1120, 'module.sys019', 'module', NULL, '2026-12-15 08:00:00', 1),
+  (1119, 'module.com005', 'module', NULL, '2026-12-15 08:00:00', 1),
+  (1120, 'module.com006', 'module', NULL, '2026-12-15 08:00:00', 1),
   (1121, 'module.sys020', 'module', NULL, '2026-12-15 08:00:00', 1),
   (1122, 'module.sys021', 'module', NULL, '2026-12-15 08:00:00', 1),
   (1123, 'module.sys022', 'module', NULL, '2026-12-15 08:00:00', 1),
@@ -4241,9 +4241,9 @@ INSERT INTO sys001translations (key_id, language_id, content, created_at, create
   (790, 1, 'Kết nối', '2026-12-15 08:00:00', 1),
   (790, 2, 'Connection', '2026-12-15 08:00:00', 1),
   (790, 3, '連線', '2026-12-15 08:00:00', 1),
-  (791, 1, 'Bộ dữ liệu của báo cáo (sys018) dùng làm nguồn đẩy đi.', '2026-12-15 08:00:00', 1),
-  (791, 2, 'Report dataset (sys018) used as the push source.', '2026-12-15 08:00:00', 1),
-  (791, 3, '作為推送來源的報表資料集（sys018）。', '2026-12-15 08:00:00', 1),
+  (791, 1, 'Bộ dữ liệu của báo cáo (com005) dùng làm nguồn đẩy đi.', '2026-12-15 08:00:00', 1),
+  (791, 2, 'Report dataset (com005) used as the push source.', '2026-12-15 08:00:00', 1),
+  (791, 3, '作為推送來源的報表資料集（com005）。', '2026-12-15 08:00:00', 1),
   (792, 1, 'Kéo về', '2026-12-15 08:00:00', 1),
   (792, 2, 'Pull', '2026-12-15 08:00:00', 1),
   (792, 3, '拉取', '2026-12-15 08:00:00', 1),
@@ -7651,37 +7651,37 @@ INSERT INTO sys004permissions (id, module, function_code, action, code, name, cr
   (142, 'sys017', 'logs', 'view', 'sys017.logs.view', 'Nhật ký cache - Xem', '2026-12-15 08:00:00', 1),
   (143, 'sys017', 'settings', 'view', 'sys017.settings.view', 'Cài đặt cache - Xem', '2026-12-15 08:00:00', 1),
   (144, 'sys017', 'settings', 'edit', 'sys017.settings.edit', 'Cài đặt cache - Sửa', '2026-12-15 08:00:00', 1),
-  (145, 'sys018', 'reports', 'view', 'sys018.reports.view', 'Mẫu báo cáo - Xem', '2026-12-15 08:00:00', 1),
-  (146, 'sys018', 'reports', 'add', 'sys018.reports.add', 'Mẫu báo cáo - Thêm', '2026-12-15 08:00:00', 1),
-  (147, 'sys018', 'reports', 'edit', 'sys018.reports.edit', 'Mẫu báo cáo - Sửa', '2026-12-15 08:00:00', 1),
-  (148, 'sys018', 'reports', 'delete', 'sys018.reports.delete', 'Mẫu báo cáo - Xóa', '2026-12-15 08:00:00', 1),
-  (149, 'sys018', 'history', 'view', 'sys018.history.view', 'Lịch sử báo cáo - Xem', '2026-12-15 08:00:00', 1),
-  (150, 'sys018', 'history', 'delete', 'sys018.history.delete', 'Lịch sử báo cáo - Xóa', '2026-12-15 08:00:00', 1),
-  (151, 'sys018', 'settings', 'view', 'sys018.settings.view', 'Cài đặt báo cáo - Xem', '2026-12-15 08:00:00', 1),
-  (152, 'sys018', 'settings', 'edit', 'sys018.settings.edit', 'Cài đặt báo cáo - Sửa', '2026-12-15 08:00:00', 1),
-  (153, 'sys019', 'chat', 'view', 'sys019.chat.view', 'Trợ lý hỏi đáp - Xem', '2026-12-15 08:00:00', 1),
-  (154, 'sys019', 'chat', 'add', 'sys019.chat.add', 'Trợ lý hỏi đáp - Thêm', '2026-12-15 08:00:00', 1),
-  (155, 'sys019', 'chat', 'delete', 'sys019.chat.delete', 'Trợ lý hỏi đáp - Xóa', '2026-12-15 08:00:00', 1),
-  (156, 'sys019', 'analysis', 'view', 'sys019.analysis.view', 'Phân tích & dự báo - Xem', '2026-12-15 08:00:00', 1),
-  (157, 'sys019', 'docs', 'view', 'sys019.docs.view', 'Xử lý tài liệu - Xem', '2026-12-15 08:00:00', 1),
-  (158, 'sys019', 'docs', 'add', 'sys019.docs.add', 'Xử lý tài liệu - Thêm', '2026-12-15 08:00:00', 1),
-  (159, 'sys019', 'docs', 'edit', 'sys019.docs.edit', 'Xử lý tài liệu - Sửa', '2026-12-15 08:00:00', 1),
-  (160, 'sys019', 'docs', 'delete', 'sys019.docs.delete', 'Xử lý tài liệu - Xóa', '2026-12-15 08:00:00', 1),
-  (161, 'sys019', 'schemas', 'view', 'sys019.schemas.view', 'Lược đồ trích xuất - Xem', '2026-12-15 08:00:00', 1),
-  (162, 'sys019', 'schemas', 'add', 'sys019.schemas.add', 'Lược đồ trích xuất - Thêm', '2026-12-15 08:00:00', 1),
-  (163, 'sys019', 'schemas', 'edit', 'sys019.schemas.edit', 'Lược đồ trích xuất - Sửa', '2026-12-15 08:00:00', 1),
-  (164, 'sys019', 'schemas', 'delete', 'sys019.schemas.delete', 'Lược đồ trích xuất - Xóa', '2026-12-15 08:00:00', 1),
-  (165, 'sys019', 'models', 'view', 'sys019.models.view', 'Mô hình AI - Xem', '2026-12-15 08:00:00', 1),
-  (166, 'sys019', 'models', 'add', 'sys019.models.add', 'Mô hình AI - Thêm', '2026-12-15 08:00:00', 1),
-  (167, 'sys019', 'models', 'edit', 'sys019.models.edit', 'Mô hình AI - Sửa', '2026-12-15 08:00:00', 1),
-  (168, 'sys019', 'models', 'delete', 'sys019.models.delete', 'Mô hình AI - Xóa', '2026-12-15 08:00:00', 1),
-  (169, 'sys019', 'quotas', 'view', 'sys019.quotas.view', 'Hạn mức sử dụng - Xem', '2026-12-15 08:00:00', 1),
-  (170, 'sys019', 'quotas', 'add', 'sys019.quotas.add', 'Hạn mức sử dụng - Thêm', '2026-12-15 08:00:00', 1),
-  (171, 'sys019', 'quotas', 'edit', 'sys019.quotas.edit', 'Hạn mức sử dụng - Sửa', '2026-12-15 08:00:00', 1),
-  (172, 'sys019', 'quotas', 'delete', 'sys019.quotas.delete', 'Hạn mức sử dụng - Xóa', '2026-12-15 08:00:00', 1),
-  (173, 'sys019', 'usage', 'view', 'sys019.usage.view', 'Lịch sử & chi phí AI - Xem', '2026-12-15 08:00:00', 1),
-  (174, 'sys019', 'settings', 'view', 'sys019.settings.view', 'Cấu hình AI - Xem', '2026-12-15 08:00:00', 1),
-  (175, 'sys019', 'settings', 'edit', 'sys019.settings.edit', 'Cấu hình AI - Sửa', '2026-12-15 08:00:00', 1),
+  (145, 'com005', 'reports', 'view', 'com005.reports.view', 'Mẫu báo cáo - Xem', '2026-12-15 08:00:00', 1),
+  (146, 'com005', 'reports', 'add', 'com005.reports.add', 'Mẫu báo cáo - Thêm', '2026-12-15 08:00:00', 1),
+  (147, 'com005', 'reports', 'edit', 'com005.reports.edit', 'Mẫu báo cáo - Sửa', '2026-12-15 08:00:00', 1),
+  (148, 'com005', 'reports', 'delete', 'com005.reports.delete', 'Mẫu báo cáo - Xóa', '2026-12-15 08:00:00', 1),
+  (149, 'com005', 'history', 'view', 'com005.history.view', 'Lịch sử báo cáo - Xem', '2026-12-15 08:00:00', 1),
+  (150, 'com005', 'history', 'delete', 'com005.history.delete', 'Lịch sử báo cáo - Xóa', '2026-12-15 08:00:00', 1),
+  (151, 'com005', 'settings', 'view', 'com005.settings.view', 'Cài đặt báo cáo - Xem', '2026-12-15 08:00:00', 1),
+  (152, 'com005', 'settings', 'edit', 'com005.settings.edit', 'Cài đặt báo cáo - Sửa', '2026-12-15 08:00:00', 1),
+  (153, 'com006', 'chat', 'view', 'com006.chat.view', 'Trợ lý hỏi đáp - Xem', '2026-12-15 08:00:00', 1),
+  (154, 'com006', 'chat', 'add', 'com006.chat.add', 'Trợ lý hỏi đáp - Thêm', '2026-12-15 08:00:00', 1),
+  (155, 'com006', 'chat', 'delete', 'com006.chat.delete', 'Trợ lý hỏi đáp - Xóa', '2026-12-15 08:00:00', 1),
+  (156, 'com006', 'analysis', 'view', 'com006.analysis.view', 'Phân tích & dự báo - Xem', '2026-12-15 08:00:00', 1),
+  (157, 'com006', 'docs', 'view', 'com006.docs.view', 'Xử lý tài liệu - Xem', '2026-12-15 08:00:00', 1),
+  (158, 'com006', 'docs', 'add', 'com006.docs.add', 'Xử lý tài liệu - Thêm', '2026-12-15 08:00:00', 1),
+  (159, 'com006', 'docs', 'edit', 'com006.docs.edit', 'Xử lý tài liệu - Sửa', '2026-12-15 08:00:00', 1),
+  (160, 'com006', 'docs', 'delete', 'com006.docs.delete', 'Xử lý tài liệu - Xóa', '2026-12-15 08:00:00', 1),
+  (161, 'com006', 'schemas', 'view', 'com006.schemas.view', 'Lược đồ trích xuất - Xem', '2026-12-15 08:00:00', 1),
+  (162, 'com006', 'schemas', 'add', 'com006.schemas.add', 'Lược đồ trích xuất - Thêm', '2026-12-15 08:00:00', 1),
+  (163, 'com006', 'schemas', 'edit', 'com006.schemas.edit', 'Lược đồ trích xuất - Sửa', '2026-12-15 08:00:00', 1),
+  (164, 'com006', 'schemas', 'delete', 'com006.schemas.delete', 'Lược đồ trích xuất - Xóa', '2026-12-15 08:00:00', 1),
+  (165, 'com006', 'models', 'view', 'com006.models.view', 'Mô hình AI - Xem', '2026-12-15 08:00:00', 1),
+  (166, 'com006', 'models', 'add', 'com006.models.add', 'Mô hình AI - Thêm', '2026-12-15 08:00:00', 1),
+  (167, 'com006', 'models', 'edit', 'com006.models.edit', 'Mô hình AI - Sửa', '2026-12-15 08:00:00', 1),
+  (168, 'com006', 'models', 'delete', 'com006.models.delete', 'Mô hình AI - Xóa', '2026-12-15 08:00:00', 1),
+  (169, 'com006', 'quotas', 'view', 'com006.quotas.view', 'Hạn mức sử dụng - Xem', '2026-12-15 08:00:00', 1),
+  (170, 'com006', 'quotas', 'add', 'com006.quotas.add', 'Hạn mức sử dụng - Thêm', '2026-12-15 08:00:00', 1),
+  (171, 'com006', 'quotas', 'edit', 'com006.quotas.edit', 'Hạn mức sử dụng - Sửa', '2026-12-15 08:00:00', 1),
+  (172, 'com006', 'quotas', 'delete', 'com006.quotas.delete', 'Hạn mức sử dụng - Xóa', '2026-12-15 08:00:00', 1),
+  (173, 'com006', 'usage', 'view', 'com006.usage.view', 'Lịch sử & chi phí AI - Xem', '2026-12-15 08:00:00', 1),
+  (174, 'com006', 'settings', 'view', 'com006.settings.view', 'Cấu hình AI - Xem', '2026-12-15 08:00:00', 1),
+  (175, 'com006', 'settings', 'edit', 'com006.settings.edit', 'Cấu hình AI - Sửa', '2026-12-15 08:00:00', 1),
   (176, 'sys020', 'connections', 'view', 'sys020.connections.view', 'Kết nối - Xem', '2026-12-15 08:00:00', 1),
   (177, 'sys020', 'connections', 'add', 'sys020.connections.add', 'Kết nối - Thêm', '2026-12-15 08:00:00', 1),
   (178, 'sys020', 'connections', 'edit', 'sys020.connections.edit', 'Kết nối - Sửa', '2026-12-15 08:00:00', 1),
@@ -8182,13 +8182,13 @@ INSERT INTO sys017rules (name, namespace_code, action, every_minutes, enabled, c
   ('Làm mới cấu hình hệ thống mỗi ngày', 'settings', 'warm', 1440, 0, '2026-12-15 08:00:00', 1),
   ('Xóa cache quyền mỗi ngày', 'acl', 'clear', 1440, 0, '2026-12-15 08:00:00', 1);
 
-INSERT INTO sys018settings (setting_key, setting_value) VALUES
+INSERT INTO com005settings (setting_key, setting_value) VALUES
   ('max_rows', '5000'),
   ('export_max', '50000'),
   ('history_days', '180'),
   ('record_history', '1');
 
-INSERT INTO sys018templates (code, name, category, description, dataset, definition, visibility, cache_ttl, owner_id, status, created_at, created_by) VALUES
+INSERT INTO com005templates (code, name, category, description, dataset, definition, visibility, cache_ttl, owner_id, status, created_at, created_by) VALUES
   ('RPT-USERS-STATUS', 'Người dùng theo trạng thái', 'Quản trị', 'Số lượng tài khoản theo trạng thái', 'users', '{"columns": [], "group": ["status"], "aggs": [{"fn": "count", "field": "*"}], "filters": [], "order": {"field": "", "dir": "asc"}, "chart": "bar"}', 'all', 0, 1, 'active', '2026-12-15 08:00:00', 1),
   ('RPT-USERS-LIST', 'Danh sách người dùng', 'Quản trị', 'Liệt kê người dùng, lọc theo trạng thái khi chạy', 'users', '{"columns": ["username", "full_name", "email", "status", "last_login_at"], "group": [], "aggs": [], "filters": [{"field": "status", "op": "eq", "v1": "", "v2": "", "ask": 1}], "order": {"field": "username", "dir": "asc"}, "chart": "none"}', 'all', 0, 1, 'active', '2026-12-15 08:00:00', 1),
   ('RPT-REQ-MONTH', 'Yêu cầu phê duyệt theo tháng & trạng thái', 'Phê duyệt', 'Số yêu cầu và tổng số tiền theo tháng, trạng thái', 'requests', '{"columns": [], "group": ["created_ym", "status"], "aggs": [{"fn": "count", "field": "*"}, {"fn": "sum", "field": "amount"}], "filters": [], "order": {"field": "created_ym", "dir": "desc"}, "chart": "none"}', 'all', 0, 1, 'active', '2026-12-15 08:00:00', 1),
@@ -8198,7 +8198,7 @@ INSERT INTO sys018templates (code, name, category, description, dataset, definit
   ('RPT-OPLOG', 'Nhật ký thao tác theo module', 'Hệ thống', 'Số thao tác theo module và loại; mặc định 30 ngày gần nhất', 'oplogs', '{"columns": [], "group": ["module", "operation_type"], "aggs": [{"fn": "count", "field": "*"}], "filters": [{"field": "created_at", "op": "gte", "v1": "-30d", "v2": "", "ask": 1}], "order": {"field": "a0", "dir": "desc"}, "chart": "none"}', 'all', 0, 1, 'active', '2026-12-15 08:00:00', 1),
   ('RPT-INCIDENTS', 'Sự cố hệ thống theo mức độ', 'Hệ thống', 'Sự cố theo mức độ và trạng thái', 'incidents', '{"columns": [], "group": ["severity", "status"], "aggs": [{"fn": "count", "field": "*"}], "filters": [], "order": {"field": "", "dir": "asc"}, "chart": "none"}', 'all', 0, 1, 'active', '2026-12-15 08:00:00', 1);
 
-INSERT INTO sys019settings (setting_key, setting_value) VALUES
+INSERT INTO com006settings (setting_key, setting_value) VALUES
   ('enabled', '1'),
   ('mask_pii', '1'),
   ('store_content', '0'),
@@ -8209,17 +8209,17 @@ INSERT INTO sys019settings (setting_key, setting_value) VALUES
   ('history_days', '365'),
   ('currency', 'USD');
 
-INSERT INTO sys019models (code, name, provider, endpoint, model_name, timeout_s, max_tokens, temperature, price_in, price_out, enabled, is_default, note, created_at, created_by) VALUES
+INSERT INTO com006models (code, name, provider, endpoint, model_name, timeout_s, max_tokens, temperature, price_in, price_out, enabled, is_default, note, created_at, created_by) VALUES
   ('BUILTIN', 'Engine nội bộ (offline)', 'builtin', NULL, NULL, 60, 1024, '0.2', 0, 0, 1, 1, 'Chạy hoàn toàn offline, không gửi dữ liệu ra ngoài', '2026-12-15 08:00:00', 1),
   ('OPENAI', 'OpenAI / tương thích (mẫu)', 'openai', 'https://api.openai.com/v1', 'gpt-4o-mini', 60, 1024, '0.2', '0.15', '0.6', 0, 0, 'Mẫu - nhập API key rồi bật', '2026-12-15 08:00:00', 1),
   ('OLLAMA', 'Ollama cục bộ (mẫu)', 'ollama', 'http://localhost:11434', 'llama3.1', 120, 1024, '0.2', 0, 0, 0, 0, 'Mẫu - mô hình chạy trong mạng nội bộ', '2026-12-15 08:00:00', 1),
   ('CLAUDE', 'Anthropic (mẫu)', 'anthropic', 'https://api.anthropic.com', 'claude-sonnet-4-5', 60, 1024, '0.2', 3, 15, 0, 0, 'Mẫu - nhập API key rồi bật', '2026-12-15 08:00:00', 1),
   ('GEMINI', 'Google Gemini (mẫu)', 'gemini', 'https://generativelanguage.googleapis.com', 'gemini-2.5-flash', 60, 1024, '0.2', 0, 0, 0, 0, 'Mẫu - nhập API key (Google AI Studio) rồi bật', '2026-12-15 08:00:00', 1);
 
-INSERT INTO sys019quotas (role_id, max_requests_day, max_tokens_month, max_cost_month, created_at, created_by) VALUES
+INSERT INTO com006quotas (role_id, max_requests_day, max_tokens_month, max_cost_month, created_at, created_by) VALUES
   (NULL, 100, 0, 0, '2026-12-15 08:00:00', 1);
 
-INSERT INTO sys019schemas (code, name, keywords, fields, enabled, created_at, created_by) VALUES
+INSERT INTO com006schemas (code, name, keywords, fields, enabled, created_at, created_by) VALUES
   ('INVOICE', 'Hóa đơn', 'hóa đơn,invoice,vat,mã số thuế,tax', '[{"key": "so_hoa_don", "label": "Số hóa đơn", "type": "text", "labels": ["Số hóa đơn", "Invoice No", "Số"], "regex": ""}, {"key": "ngay", "label": "Ngày hóa đơn", "type": "date", "labels": ["Ngày", "Date"], "regex": ""}, {"key": "mst", "label": "Mã số thuế", "type": "text", "labels": ["Mã số thuế", "MST", "Tax code"], "regex": ""}, {"key": "email", "label": "Email", "type": "email", "labels": [], "regex": ""}, {"key": "tong_tien", "label": "Tổng tiền", "type": "money", "labels": ["Tổng cộng", "Tổng tiền", "Total", "Amount due"], "regex": ""}]', 1, '2026-12-15 08:00:00', 1),
   ('CONTRACT', 'Hợp đồng', 'hợp đồng,contract,bên a,bên b,điều khoản', '[{"key": "so_hop_dong", "label": "Số hợp đồng", "type": "text", "labels": ["Số hợp đồng", "Contract No", "Số"], "regex": ""}, {"key": "ngay_ky", "label": "Ngày ký", "type": "date", "labels": ["Ngày ký", "Signed on", "Ngày"], "regex": ""}, {"key": "gia_tri", "label": "Giá trị hợp đồng", "type": "money", "labels": ["Giá trị hợp đồng", "Contract value", "Tổng giá trị"], "regex": ""}, {"key": "dien_thoai", "label": "Điện thoại", "type": "phone", "labels": [], "regex": ""}]', 1, '2026-12-15 08:00:00', 1),
   ('PO', 'Đơn đặt hàng', 'đơn đặt hàng,purchase order,po', '[{"key": "so_po", "label": "Số đơn hàng", "type": "text", "labels": ["Số PO", "PO No", "Số đơn hàng"], "regex": ""}, {"key": "ngay", "label": "Ngày đặt", "type": "date", "labels": ["Ngày", "Date"], "regex": ""}, {"key": "tong_tien", "label": "Tổng giá trị", "type": "money", "labels": ["Tổng cộng", "Total"], "regex": ""}]', 1, '2026-12-15 08:00:00', 1);

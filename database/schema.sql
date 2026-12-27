@@ -566,8 +566,8 @@ CREATE TABLE IF NOT EXISTS sys009issued (
 
 DROP TABLE IF EXISTS bsn001products, bsn001node_settings, bsn001settings;
 DROP TABLE IF EXISTS sys025logs, sys025windows, sys025settings, sys024pwhistory, sys024events, sys024iprules, sys024settings, sys023values, sys023fields, sys022runs, sys022tasks, sys022settings, sys021logs, sys021tokens, sys021keys, sys021apis, sys021settings, sys020inbox, sys020runs, sys020jobs, sys020connections, sys020settings;
-DROP TABLE IF EXISTS sys019docs, sys019schemas, sys019messages, sys019conversations, sys019usage, sys019quotas, sys019model_roles, sys019models, sys019settings;
-DROP TABLE IF EXISTS sys018runs, sys018access, sys018templates, sys018settings, sys017logs, sys017rules, sys017stats, sys017namespaces, sys017settings;
+DROP TABLE IF EXISTS com006docs, com006schemas, com006messages, com006conversations, com006usage, com006quotas, com006model_roles, com006models, com006settings;
+DROP TABLE IF EXISTS com005runs, com005access, com005templates, com005settings, sys017logs, sys017rules, sys017stats, sys017namespaces, sys017settings;
 DROP TABLE IF EXISTS com002logs, com002saved, com002index, com002sources, com002settings, sys015incidents, sys015checks, sys015slow, sys015perf, sys015metrics, sys015settings;
 DROP TABLE IF EXISTS sys014restores, sys014backups, sys014schedules, sys013settings, sys013attempts, sys013messages, sys013batches, sys013template_langs, sys013templates, sys013accounts;
 DROP TABLE IF EXISTS sys012job_rows, sys012jobs, com004history, com004acl, com004versions, com004documents, com004categories, com003access_logs, com003acl, com003files, com003types;
@@ -1092,7 +1092,7 @@ CREATE TABLE IF NOT EXISTS com002logs (
   KEY idx_kw (keyword)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- sys017 Cache / sys018 Report
+-- sys017 Cache / com005 Report
 CREATE TABLE IF NOT EXISTS sys017settings (
   setting_key VARCHAR(50) NOT NULL PRIMARY KEY,
   setting_value VARCHAR(255) NOT NULL DEFAULT ''
@@ -1151,12 +1151,12 @@ CREATE TABLE IF NOT EXISTS sys017logs (
   KEY idx_created (created_at), KEY idx_ns (ns)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS sys018settings (
+CREATE TABLE IF NOT EXISTS com005settings (
   setting_key VARCHAR(50) NOT NULL PRIMARY KEY,
   setting_value VARCHAR(255) NOT NULL DEFAULT ''
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS sys018templates (
+CREATE TABLE IF NOT EXISTS com005templates (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   code VARCHAR(40) NOT NULL,
   name VARCHAR(150) NOT NULL,
@@ -1175,13 +1175,13 @@ CREATE TABLE IF NOT EXISTS sys018templates (
   UNIQUE KEY uq_code (code), KEY idx_ds (dataset), KEY idx_owner (owner_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS sys018access (
+CREATE TABLE IF NOT EXISTS com005access (
   template_id INT UNSIGNED NOT NULL,
   role_id INT UNSIGNED NOT NULL,
   PRIMARY KEY (template_id, role_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS sys018runs (
+CREATE TABLE IF NOT EXISTS com005runs (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   template_id INT UNSIGNED NOT NULL,
   template_name VARCHAR(150) NOT NULL,
@@ -1198,13 +1198,13 @@ CREATE TABLE IF NOT EXISTS sys018runs (
   KEY idx_tpl (template_id), KEY idx_user (user_id, created_at), KEY idx_created (created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- sys019 AI
-CREATE TABLE IF NOT EXISTS sys019settings (
+-- com006 AI
+CREATE TABLE IF NOT EXISTS com006settings (
   setting_key VARCHAR(50) NOT NULL PRIMARY KEY,
   setting_value VARCHAR(255) NOT NULL DEFAULT ''
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS sys019models (
+CREATE TABLE IF NOT EXISTS com006models (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   code VARCHAR(40) NOT NULL,
   name VARCHAR(100) NOT NULL,
@@ -1228,13 +1228,13 @@ CREATE TABLE IF NOT EXISTS sys019models (
   UNIQUE KEY uq_code (code)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS sys019model_roles (
+CREATE TABLE IF NOT EXISTS com006model_roles (
   model_id INT UNSIGNED NOT NULL,
   role_id INT UNSIGNED NOT NULL,
   PRIMARY KEY (model_id, role_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS sys019quotas (
+CREATE TABLE IF NOT EXISTS com006quotas (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   role_id INT UNSIGNED NULL,
   max_requests_day INT UNSIGNED NOT NULL DEFAULT 0,
@@ -1245,7 +1245,7 @@ CREATE TABLE IF NOT EXISTS sys019quotas (
   KEY idx_role (role_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS sys019usage (
+CREATE TABLE IF NOT EXISTS com006usage (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   user_id BIGINT UNSIGNED NULL,
   model_id INT UNSIGNED NULL,
@@ -1261,7 +1261,7 @@ CREATE TABLE IF NOT EXISTS sys019usage (
   KEY idx_user (user_id, created_at), KEY idx_created (created_at), KEY idx_model (model_id, created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS sys019conversations (
+CREATE TABLE IF NOT EXISTS com006conversations (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   user_id BIGINT UNSIGNED NOT NULL,
   title VARCHAR(150) NOT NULL,
@@ -1271,7 +1271,7 @@ CREATE TABLE IF NOT EXISTS sys019conversations (
   KEY idx_user (user_id, updated_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS sys019messages (
+CREATE TABLE IF NOT EXISTS com006messages (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   conversation_id BIGINT UNSIGNED NOT NULL,
   role ENUM('user','assistant') NOT NULL,
@@ -1281,7 +1281,7 @@ CREATE TABLE IF NOT EXISTS sys019messages (
   KEY idx_conv (conversation_id, id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS sys019schemas (
+CREATE TABLE IF NOT EXISTS com006schemas (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   code VARCHAR(40) NOT NULL,
   name VARCHAR(100) NOT NULL,
@@ -1293,7 +1293,7 @@ CREATE TABLE IF NOT EXISTS sys019schemas (
   UNIQUE KEY uq_code (code)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS sys019docs (
+CREATE TABLE IF NOT EXISTS com006docs (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   user_id BIGINT UNSIGNED NOT NULL,
   title VARCHAR(200) NOT NULL,

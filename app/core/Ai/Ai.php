@@ -6,7 +6,7 @@ namespace App\Core\Ai;
 use App\Core\Repo;
 use App\Core\Report\Report;
 
-/** Dich vu AI trung tam (sys019): mo hinh, quyen, han muc, ghi nhan su dung/chi phi, goi mo hinh. */
+/** Dich vu AI trung tam (com006): mo hinh, quyen, han muc, ghi nhan su dung/chi phi, goi mo hinh. */
 final class Ai
 {
     private static array $set = [];
@@ -15,7 +15,7 @@ final class Ai
     {
         if (!array_key_exists($k, self::$set)) {
             try {
-                $v = Repo::val('SELECT setting_value FROM sys019settings WHERE setting_key = ?', [$k]);
+                $v = Repo::val('SELECT setting_value FROM com006settings WHERE setting_key = ?', [$k]);
             } catch (\Throwable $e) {
                 $v = null;
             }
@@ -26,7 +26,7 @@ final class Ai
 
     public static function saveSetting(string $k, string $v): void
     {
-        Repo::exec('INSERT INTO sys019settings (setting_key, setting_value) VALUES (?, ?) ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)', [$k, $v]);
+        Repo::exec('INSERT INTO com006settings (setting_key, setting_value) VALUES (?, ?) ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)', [$k, $v]);
         self::$set[$k] = $v;
     }
 
@@ -53,21 +53,21 @@ final class Ai
 
     public static function model(int $id): ?array
     {
-        $m = Repo::find('sys019models', $id);
+        $m = Repo::find('com006models', $id);
         return $m ?: null;
     }
 
     /** Mo hinh nguoi dung duoc dung: dang bat, chua xoa; neu mo hinh co gioi han vai tro thi phai thuoc vai tro do. */
     public static function modelsFor(int $uid): array
     {
-        $rows = Repo::all('SELECT * FROM sys019models WHERE deleted_at IS NULL AND enabled = 1 ORDER BY is_default DESC, provider <> \'builtin\', name');
+        $rows = Repo::all('SELECT * FROM com006models WHERE deleted_at IS NULL AND enabled = 1 ORDER BY is_default DESC, provider <> \'builtin\', name');
         if (di('acl')->isSuper()) {
             return $rows;
         }
         $mine = Report::userRoleIds($uid);
         $out = [];
         foreach ($rows as $m) {
-            $roles = array_map('intval', array_column(Repo::all('SELECT role_id FROM sys019model_roles WHERE model_id = ?', [$m['id']]), 'role_id'));
+            $roles = array_map('intval', array_column(Repo::all('SELECT role_id FROM com006model_roles WHERE model_id = ?', [$m['id']]), 'role_id'));
             if (!$roles || array_intersect($roles, $mine)) {
                 $out[] = $m;
             }
@@ -95,10 +95,10 @@ final class Ai
         $rows = [];
         if ($roles) {
             [$ph, $b] = Repo::in($roles);
-            $rows = Repo::all("SELECT * FROM sys019quotas WHERE deleted_at IS NULL AND role_id IN ($ph)", $b);
+            $rows = Repo::all("SELECT * FROM com006quotas WHERE deleted_at IS NULL AND role_id IN ($ph)", $b);
         }
         if (!$rows) {
-            $rows = Repo::all('SELECT * FROM sys019quotas WHERE deleted_at IS NULL AND role_id IS NULL');
+            $rows = Repo::all('SELECT * FROM com006quotas WHERE deleted_at IS NULL AND role_id IS NULL');
         }
         if (!$rows) {
             return ['req' => 0, 'tok' => 0, 'cost' => 0.0];
@@ -113,8 +113,8 @@ final class Ai
     /** @return array{req:int,tok:int,cost:float} da dung hom nay / thang nay */
     public static function used(int $uid): array
     {
-        $day = (int) Repo::val("SELECT COUNT(*) FROM sys019usage WHERE user_id = ? AND status <> 'blocked' AND created_at >= ?", [$uid, date('Y-m-d 00:00:00')]);
-        $r = Repo::one("SELECT COALESCE(SUM(tokens_in + tokens_out), 0) t, COALESCE(SUM(cost), 0) c FROM sys019usage WHERE user_id = ? AND status = 'ok' AND created_at >= ?", [$uid, date('Y-m-01 00:00:00')]);
+        $day = (int) Repo::val("SELECT COUNT(*) FROM com006usage WHERE user_id = ? AND status <> 'blocked' AND created_at >= ?", [$uid, date('Y-m-d 00:00:00')]);
+        $r = Repo::one("SELECT COALESCE(SUM(tokens_in + tokens_out), 0) t, COALESCE(SUM(cost), 0) c FROM com006usage WHERE user_id = ? AND status = 'ok' AND created_at >= ?", [$uid, date('Y-m-01 00:00:00')]);
         return ['req' => $day, 'tok' => (int) $r['t'], 'cost' => (float) $r['c']];
     }
 
@@ -152,7 +152,7 @@ final class Ai
             $prev = mb_substr(preg_replace('/\s+/', ' ', $prompt), 0, 300);
         }
         try {
-            Repo::exec('INSERT INTO sys019usage (user_id, model_id, feature, status, tokens_in, tokens_out, cost, duration_ms, preview, error, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
+            Repo::exec('INSERT INTO com006usage (user_id, model_id, feature, status, tokens_in, tokens_out, cost, duration_ms, preview, error, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
                 [$uid, $m['id'] ?? null, $feature, $status, $in, $out, $cost, $ms, $prev, $err ? mb_substr($err, 0, 300) : null, date('Y-m-d H:i:s')]);
         } catch (\Throwable $e) {
         }
@@ -211,7 +211,7 @@ final class Ai
 
     public static function purge(): void
     {
-        Repo::exec('DELETE FROM sys019usage WHERE created_at < DATE_SUB(NOW(), INTERVAL ? DAY)', [max(1, (int) self::setting('history_days', '365'))]);
-        Repo::exec('DELETE FROM sys019messages WHERE conversation_id IN (SELECT id FROM sys019conversations WHERE deleted_at IS NOT NULL AND deleted_at < DATE_SUB(NOW(), INTERVAL 30 DAY))');
+        Repo::exec('DELETE FROM com006usage WHERE created_at < DATE_SUB(NOW(), INTERVAL ? DAY)', [max(1, (int) self::setting('history_days', '365'))]);
+        Repo::exec('DELETE FROM com006messages WHERE conversation_id IN (SELECT id FROM com006conversations WHERE deleted_at IS NOT NULL AND deleted_at < DATE_SUB(NOW(), INTERVAL 30 DAY))');
     }
 }

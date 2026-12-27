@@ -7,7 +7,7 @@ use App\Core\Cache\Cache;
 use App\Core\Repo;
 
 /**
- * Bo may bao cao (sys018): mau (JSON) + dataset khai bao -> SQL tham so hoa (khong nhan SQL tu do),
+ * Bo may bao cao (com005): mau (JSON) + dataset khai bao -> SQL tham so hoa (khong nhan SQL tu do),
  * luon kem dieu kien phan quyen cua module nguon. Ket qua co the dem qua Cache (sys017, ns 'report').
  */
 final class Report
@@ -23,7 +23,7 @@ final class Report
     public static function setting(string $key, string $default = ''): string
     {
         try {
-            $v = Repo::val('SELECT setting_value FROM sys018settings WHERE setting_key = ?', [$key]);
+            $v = Repo::val('SELECT setting_value FROM com005settings WHERE setting_key = ?', [$key]);
             return $v === null ? $default : (string) $v;
         } catch (\Throwable $e) {
             return $default;
@@ -32,7 +32,7 @@ final class Report
 
     public static function saveSetting(string $key, string $val): void
     {
-        Repo::exec('INSERT INTO sys018settings (setting_key, setting_value) VALUES (?, ?) ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)', [$key, $val]);
+        Repo::exec('INSERT INTO com005settings (setting_key, setting_value) VALUES (?, ?) ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)', [$key, $val]);
     }
 
     public static function datasets(): array
@@ -85,7 +85,7 @@ final class Report
             return ['1=1', []];
         }
         [$ph, $b] = Repo::in(self::userRoleIds($uid) ?: [0]);
-        return ["(t.owner_id = ? OR t.visibility = 'all' OR (t.visibility = 'roles' AND EXISTS (SELECT 1 FROM sys018access a WHERE a.template_id = t.id AND a.role_id IN ($ph))))", array_merge([$uid], $b)];
+        return ["(t.owner_id = ? OR t.visibility = 'all' OR (t.visibility = 'roles' AND EXISTS (SELECT 1 FROM com005access a WHERE a.template_id = t.id AND a.role_id IN ($ph))))", array_merge([$uid], $b)];
     }
 
     public static function canRun(array $tpl, int $uid): bool
@@ -94,7 +94,7 @@ final class Report
             return false;
         }
         [$sql, $b] = self::visibleTemplatesSql($uid);
-        return (bool) Repo::val("SELECT COUNT(*) FROM sys018templates t WHERE t.id = ? AND $sql", array_merge([(int) $tpl['id']], $b));
+        return (bool) Repo::val("SELECT COUNT(*) FROM com005templates t WHERE t.id = ? AND $sql", array_merge([(int) $tpl['id']], $b));
     }
 
     public static function canManage(array $tpl, int $uid): bool
@@ -428,15 +428,15 @@ final class Report
             return;
         }
         try {
-            Repo::exec('INSERT INTO sys018runs (template_id, template_name, user_id, params, format, row_count, duration_ms, from_cache, status, error, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
+            Repo::exec('INSERT INTO com005runs (template_id, template_name, user_id, params, format, row_count, duration_ms, from_cache, status, error, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
                 [(int) $tpl['id'], mb_substr((string) $tpl['name'], 0, 150), $uid, $params ? json_encode($params, JSON_UNESCAPED_UNICODE) : null, $format, $res ? count($res['rows']) : 0, $res['ms'] ?? 0, !empty($res['cached']) ? 1 : 0, $err ? 'error' : 'ok', $err ? mb_substr($err, 0, 300) : null, date('Y-m-d H:i:s')]);
-            Repo::exec('UPDATE sys018templates SET run_count = run_count + 1, last_run_at = ? WHERE id = ?', [date('Y-m-d H:i:s'), (int) $tpl['id']]);
+            Repo::exec('UPDATE com005templates SET run_count = run_count + 1, last_run_at = ? WHERE id = ?', [date('Y-m-d H:i:s'), (int) $tpl['id']]);
         } catch (\Throwable $e) {
         }
     }
 
     public static function purgeHistory(): void
     {
-        Repo::exec('DELETE FROM sys018runs WHERE created_at < DATE_SUB(NOW(), INTERVAL ? DAY)', [max(1, (int) self::setting('history_days', '180'))]);
+        Repo::exec('DELETE FROM com005runs WHERE created_at < DATE_SUB(NOW(), INTERVAL ? DAY)', [max(1, (int) self::setting('history_days', '180'))]);
     }
 }

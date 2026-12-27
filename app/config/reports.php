@@ -1,6 +1,6 @@
 <?php
 /**
- * Dataset bao cao (sys018). Mau bao cao KHONG chua SQL tu do: chi chon truong/loc/nhom/thong ke tren cac dataset khai bao o day.
+ * Dataset bao cao (com005). Mau bao cao KHONG chua SQL tu do: chi chon truong/loc/nhom/thong ke tren cac dataset khai bao o day.
  *  label   : khoa dich            perm : quyen xem du lieu goc ('' = quyen xem nam trong 'visible' / tung phan cua 'overview')
  *  from    : chuoi SQL (bang chinh alias t, co the JOIN them) HOAC fn(uid): [sql, bind]
  *  where   : dieu kien co dinh      visible : fn(uid): [sql, bind] (hoac ten nguon trong app/config/search.php de dung lai quy tac xem cua module)
