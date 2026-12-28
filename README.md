@@ -215,7 +215,7 @@ C:\xampp\mysql\bin\mysql -u root < database\schema.sql
 C:\xampp\mysql\bin\mysql -u root < database\seed.sql
 ```
 
-`schema.sql` và `seed.sql` đã bao gồm SYS001–SYS025 (trừ 008, 010, 011, 016, 018, 019), COM001–COM006 và BSN001, không cần chạy thêm các file `upgrade_*.sql`.
+`schema.sql` và `seed.sql` đã bao gồm SYS001–SYS025 (trừ 008, 010, 011, 012, 016, 018, 019, 023), COM001–COM008 và BSN001, không cần chạy thêm các file `upgrade_*.sql`.
 
 **Cảnh báo:** `schema.sql` xóa và tạo lại các bảng (`DROP TABLE`). Chỉ dùng khi cài mới; với hệ thống đang có dữ liệu, xem mục 16.
 
@@ -347,6 +347,7 @@ database/
   upgrade_com001_com002.sql
   upgrade_com003_com004.sql
   upgrade_com005_com006.sql
+  upgrade_com007_com008.sql
   *_schema.sql            (cấu trúc bảng tách riêng theo module)
 
 public/
@@ -394,13 +395,7 @@ App5 hiện có 19 module hệ thống cung cấp nền tảng, 6 module dùng c
 | SYS007 | Phê duyệt (Approval) | `sys007policies`, `sys007policy_levels`, `sys007requests`, `sys007request_levels`, `sys007history` | Chính sách theo loại chứng từ; nhiều cấp phê duyệt tuần tự; ngưỡng số tiền; người duyệt theo người dùng/vai trò/đơn vị; chế độ một người hoặc tất cả; Duyệt/Từ chối/Yêu cầu chỉnh sửa và gửi lại; hủy yêu cầu; chặn tự duyệt; hộp thư Chờ tôi duyệt và lịch sử đầy đủ. |
 | SYS009 | Đánh số (Numbering) | `sys009rules`, `sys009counters`, `sys009issued` | Quy tắc mã với tiền tố, hậu tố, `{NODE}`, ngày `YYYY/YY/MM/DD`, ký tự ngăn cách, độ dài số, số bắt đầu, bước tăng; đặt lại theo năm/tháng/ngày; phạm vi công ty/đơn vị; cấp số nguyên tử, duy nhất; xem bộ đếm, đặt số kế tiếp và lịch sử mã đã cấp. |
 
-### 10.4. Nhập/xuất
-
-| Module | Tên | Bảng dữ liệu | Chức năng |
-|---|---|---|---|
-| SYS012 | Nhập/Xuất (Import/Export) | `sys012jobs`, `sys012job_rows` | Nhập CSV/TSV/JSON/XLSX; chạy thử xác thực, báo lỗi từng dòng và xuất báo cáo lỗi; nhập trong giao dịch với chế độ chỉ thêm/chỉ cập nhật/thêm-hoặc-cập nhật; xử lý lỗi theo cấu hình; xuất CSV/TSV/XLSX/PDF/JSON theo phạm vi quyền; tập tin mẫu; lưu lịch sử và tập tin nguồn/kết quả qua SYS010. |
-
-### 10.5. Email, sao lưu và giám sát
+### 10.4. Email, sao lưu và giám sát
 
 | Module | Tên | Bảng dữ liệu | Chức năng |
 |---|---|---|---|
@@ -408,13 +403,13 @@ App5 hiện có 19 module hệ thống cung cấp nền tảng, 6 module dùng c
 | SYS014 | Sao lưu & Phục hồi (Backup & Recovery) | `sys014schedules`, `sys014backups`, `sys014restores` | Sao lưu CSDL, tập tin hoặc toàn bộ thành ZIP; bao gồm `database.sql`, `files/`, `manifest.json` có SHA-256; sao lưu thủ công/theo lịch; giữ N bản gần nhất; kiểm tra toàn vẹn và kiểm tra sâu bằng CSDL tạm; tải lên/tải về; phục hồi có bản sao lưu an toàn, chế độ bảo trì và tự quay về nếu lỗi. Chỉ quản trị hệ thống toàn quyền được sử dụng. |
 | SYS015 | Giám sát (Monitoring) | `sys015settings`, `sys015metrics`, `sys015perf`, `sys015slow`, `sys015checks`, `sys015incidents` | Theo dõi CPU, RAM, ổ đĩa, CSDL, thư mục lưu trữ, lỗi ứng dụng, thời gian phản hồi theo module và request chậm; dashboard thời gian thực; các phép kiểm tra có ngưỡng cảnh báo/nghiêm trọng; tự mở và đóng sự cố; gửi thông báo và email; lưu lịch sử tài nguyên và sự cố. |
 
-### 10.6. Bộ nhớ đệm
+### 10.5. Bộ nhớ đệm
 
 | Module | Tên | Bảng dữ liệu | Chức năng |
 |---|---|---|---|
 | SYS017 | Bộ nhớ đệm (Cache) | `sys017settings`, `sys017namespaces`, `sys017stats`, `sys017rules`, `sys017logs` | Cache tập trung trên tập tin, không cần Redis/Memcached; TTL theo namespace; bật/tắt và giới hạn số mục; giới hạn dung lượng toàn cục; tự xóa khi bảng nguồn thay đổi; xem/xóa từng mục; làm mới và dọn theo quy tắc; thống kê hit/miss; tích hợp cấu hình hệ thống, RBAC và báo cáo. |
 
-### 10.7. Tích hợp, API và tác vụ tự động
+### 10.6. Tích hợp, API và tác vụ tự động
 
 | Module | Tên | Bảng dữ liệu | Chức năng |
 |---|---|---|---|
@@ -422,15 +417,14 @@ App5 hiện có 19 module hệ thống cung cấp nền tảng, 6 module dùng c
 | SYS021 | API | `sys021settings`, `sys021apis`, `sys021keys`, `sys021tokens`, `sys021logs` | Công bố API JSON chỉ đọc theo phiên bản; chọn trường được phép trả về; API key gắn với một người dùng và theo quyền của người đó; token ngắn hạn; giới hạn tần suất, hạn mức ngày, IP cho phép và ngày hết hạn theo key; nhật ký gọi API. |
 | SYS022 | Lập lịch (Scheduler) | `sys022settings`, `sys022tasks`, `sys022runs` | Lập lịch theo khoảng phút, ngày, tuần, tháng, một lần hoặc chạy thủ công; tham số tác vụ; thử lại với thời gian chờ tăng dần; lịch sử kết quả; cảnh báo quản trị khi thất bại. |
 
-### 10.8. Trường tùy chỉnh, bảo mật và bảo trì
+### 10.7. Bảo mật và bảo trì
 
 | Module | Tên | Bảng dữ liệu | Chức năng |
 |---|---|---|---|
-| SYS023 | Trường tùy chỉnh (Custom Fields) | `sys023fields`, `sys023values` | Thêm trường mà không đổi cấu trúc bảng; các kiểu văn bản, văn bản dài, số, ngày, danh sách, hộp kiểm, email, điện thoại; bắt buộc, giá trị mặc định, thứ tự, gợi ý; điều kiện hiển thị `ma=giá trị` hoặc `ma!=giá trị`. |
 | SYS024 | Bảo mật (Security) | `sys024settings`, `sys024iprules`, `sys024events`, `sys024pwhistory` | Độ phức tạp, thời hạn và lịch sử mật khẩu; giới hạn phiên đồng thời; danh sách IP cho phép/chặn theo CIDR; phát hiện đăng nhập sai dồn dập, IP lạ, ngoài giờ và xóa hàng loạt; xử lý sự kiện bảo mật; quản lý phiên; kiểm kê bí mật và xoay khóa mã hóa. |
 | SYS025 | Bảo trì (Maintenance) | `sys025settings`, `sys025windows`, `sys025logs` | Lịch bảo trì ở chế độ thông báo hoặc chặn truy cập; báo trước cho người dùng; kiểm tra sức khỏe hệ thống sau bảo trì bằng bộ kiểm tra của SYS015; dọn tập tin tạm và phiên cũ; lịch sử bảo trì và nâng cấp. |
 
-### 10.9. Module dùng chung
+### 10.8. Module dùng chung
 
 | Module | Tên | Bảng dữ liệu | Chức năng |
 |---|---|---|---|
@@ -440,8 +434,10 @@ App5 hiện có 19 module hệ thống cung cấp nền tảng, 6 module dùng c
 | COM004 | Tài liệu (Document) | `com004categories`, `com004documents`, `com004versions`, `com004acl`, `com004history` | Danh mục dạng cây; soạn thảo trực tiếp hoặc đính kèm tập tin; mỗi lần lưu tạo phiên bản; xem lại và khôi phục bằng cách tạo phiên bản mới; quản lý lịch sử; tự cấp số bằng SYS009; phân loại công khai/nội bộ/mật; chia sẻ xem/sửa/chia sẻ/duyệt; luồng nháp → chờ duyệt → đã duyệt → lưu trữ; tìm kiếm và lọc. |
 | COM005 | Báo cáo (Report) | `com005settings`, `com005templates`, `com005access`, `com005runs` | Xây dựng mẫu báo cáo dùng chung; chọn nguồn dữ liệu, cột, bộ lọc, tham số, nhóm, thống kê, sắp xếp và biểu đồ; hỗ trợ dữ liệu tổng hợp xuyên module; không sử dụng SQL tự do; luôn áp dụng quyền xem của module nguồn; chia sẻ mẫu; xuất Excel/PDF/CSV/JSON; lịch sử chạy và cache kết quả qua SYS017. |
 | COM006 | AI | `com006settings`, `com006models`, `com006model_roles`, `com006quotas`, `com006usage`, `com006conversations`, `com006messages`, `com006schemas`, `com006docs` | Hỏi đáp và tra cứu dữ liệu theo quyền người dùng; phân tích và dự báo chuỗi thời gian theo tháng; nhận diện loại tài liệu và trích xuất trường theo lược đồ (mẫu có sẵn: hóa đơn, hợp đồng, đơn đặt hàng); quản lý mô hình `builtin`, OpenAI và tương thích, Ollama, Anthropic, Google Gemini; giới hạn mô hình theo vai trò; hạn mức yêu cầu/ngày, token/tháng, chi phí/tháng; thống kê sử dụng và chi phí. |
+| COM007 | Nhập/Xuất (Import/Export) | `com007jobs`, `com007job_rows` | Nhập CSV/TSV/JSON/XLSX; chạy thử xác thực, báo lỗi từng dòng và xuất báo cáo lỗi; nhập trong giao dịch với chế độ chỉ thêm/chỉ cập nhật/thêm-hoặc-cập nhật; xử lý lỗi theo cấu hình; xuất CSV/TSV/XLSX/PDF/JSON theo phạm vi quyền; tập tin mẫu; lưu lịch sử và tập tin nguồn/kết quả qua SYS010. |
+| COM008 | Trường tùy chỉnh (Custom Fields) | `com008fields`, `com008values` | Thêm trường mà không đổi cấu trúc bảng; các kiểu văn bản, văn bản dài, số, ngày, danh sách, hộp kiểm, email, điện thoại; bắt buộc, giá trị mặc định, thứ tự, gợi ý; điều kiện hiển thị `ma=giá trị` hoặc `ma!=giá trị`. |
 
-### 10.10. Module nghiệp vụ mẫu
+### 10.9. Module nghiệp vụ mẫu
 
 | Module | Tên | Bảng dữ liệu | Chức năng |
 |---|---|---|---|
@@ -463,7 +459,7 @@ App5 hiện có 19 module hệ thống cung cấp nền tảng, 6 module dùng c
 
 Dữ liệu mẫu: chính sách `BSN001_PRODUCT` (Quản lý duyệt; giá từ 10 triệu thêm cấp Quản trị công ty), quy trình `WF_BSN001_PRODUCT` (Duyệt → Kiểm tra dữ liệu chuẩn → Kết thúc), sản phẩm `SP-001`, `SP-002`.
 
-BSN001 hiện chưa tích hợp đánh số (SYS009), tập tin đính kèm (COM003), nhập/xuất (SYS012), tìm kiếm (COM002), báo cáo (COM005) và trường tùy chỉnh (SYS023).
+BSN001 hiện chưa tích hợp đánh số (SYS009), tập tin đính kèm (COM003), nhập/xuất (COM007), tìm kiếm (COM002), báo cáo (COM005) và trường tùy chỉnh (COM008).
 
 ---
 
@@ -686,13 +682,13 @@ curl -H "X-API-Key: ak_..." "http://localhost/app5/sys021/gateway/data/v1/users?
 
 Phần tử thứ ba là khóa dịch. Sau đó tạo tác vụ trong SYS022; tham số có dạng `ten=gia tri`, phân cách bằng `;` hoặc xuống dòng. Ném exception để báo thất bại.
 
-### 11.10. Custom Fields (SYS023)
+### 11.10. Custom Fields (COM008)
 
 1. Khai báo đối tượng trong `app/config/customfields.php`: mã => [bảng, khóa dịch, quyền sửa giá trị].
 2. Với Controller kế thừa `CrudController`, đặt `protected string $cfEntity = 'ma_doi_tuong';` để trường tự hiển thị, kiểm tra và lưu cùng form.
 3. Với form tự viết, dùng `CustomFields::render()`, `validate()` và `save()`.
 
-Người dùng, đơn vị và danh mục tài liệu đã tích hợp vào form. Tài liệu và yêu cầu phê duyệt hiện nhập giá trị tại màn hình SYS023.
+Người dùng, đơn vị và danh mục tài liệu đã tích hợp vào form. Tài liệu và yêu cầu phê duyệt hiện nhập giá trị tại màn hình COM008.
 
 ### 11.11. AI (COM006)
 
@@ -1002,6 +998,7 @@ database/upgrade_bsn001.sql
 database/upgrade_com001_com002.sql
 database/upgrade_com003_com004.sql
 database/upgrade_com005_com006.sql
+database/upgrade_com007_com008.sql
 ```
 
 - Nếu đã cài một phần, chỉ chạy tiếp từ file tương ứng với module còn thiếu.
@@ -1012,7 +1009,9 @@ database/upgrade_com005_com006.sql
 
 `upgrade_com003_com004.sql` (chạy sau file trên) chuyển SYS010 thành COM003 và SYS011 thành COM004. Sau đó không chạy lại `upgrade_sys010_sys012.sql`.
 
-`upgrade_com005_com006.sql` (chạy sau cùng) chuyển SYS018 thành COM005 và SYS019 thành COM006. Sau đó không chạy lại `upgrade_sys017_sys018.sql` và `upgrade_sys019*.sql`.
+`upgrade_com005_com006.sql` (chạy sau file trên) chuyển SYS018 thành COM005 và SYS019 thành COM006. Sau đó không chạy lại `upgrade_sys017_sys018.sql` và `upgrade_sys019*.sql`.
+
+`upgrade_com007_com008.sql` (chạy sau cùng) chuyển SYS012 thành COM007 và SYS023 thành COM008. Sau đó không chạy lại phần tương ứng trong `upgrade_sys010_sys012.sql` và `upgrade_sys020_sys025.sql`.
 
 **Sau khi chạy các file `upgrade_com*`:** xóa cache (các file `*.cache` trong `storage/cache/data` và `storage/cache/lang_*.php`), nếu không người dùng có thể gặp lỗi 403 do cache quyền cũ.
 

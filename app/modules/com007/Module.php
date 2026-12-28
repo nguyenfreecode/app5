@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace App\Modules\Sys023;
+namespace App\Modules\Com007;
 
 use App\Core\ModuleBase;
 
@@ -9,6 +9,6 @@ final class Module extends ModuleBase
 {
     protected function controllersNamespace(): string
     {
-        return 'App\\Modules\\Sys023\\Controllers';
+        return 'App\\Modules\\Com007\\Controllers';
     }
 }

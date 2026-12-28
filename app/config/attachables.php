@@ -51,9 +51,9 @@ return [
         'edit' => static fn (int $id, int $uid): bool => \App\Core\Documents::forVersion($id, $uid, 'edit'),
         'node' => static fn (int $id): int => (int) Repo::val('SELECT d.node_id FROM com004versions v JOIN com004documents d ON d.id = v.document_id WHERE v.id = ?', [$id]),
     ],
-    // tep nguon / ket qua cua cong viec nhap xuat (sys012): chi nguoi tao (hoac super admin) xem
-    'sys012jobs' => [
-        'view' => static fn (int $id, int $uid): bool => (bool) Repo::val('SELECT COUNT(*) FROM sys012jobs WHERE id = ? AND created_by = ?', [$id, $uid]),
+    // tep nguon / ket qua cua cong viec nhap xuat (com007): chi nguoi tao (hoac super admin) xem
+    'com007jobs' => [
+        'view' => static fn (int $id, int $uid): bool => (bool) Repo::val('SELECT COUNT(*) FROM com007jobs WHERE id = ? AND created_by = ?', [$id, $uid]),
         'edit' => null,
         'node' => static fn (int $id): int => 0,
     ],

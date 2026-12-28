@@ -5,7 +5,7 @@ namespace App\Core\CustomFields;
 
 use App\Core\Repo;
 
-/** Truong du lieu tuy chinh (sys023): luu o bang sys023values, khong doi cau truc bang nghiep vu. */
+/** Truong du lieu tuy chinh (com008): luu o bang com008values, khong doi cau truc bang nghiep vu. */
 final class CustomFields
 {
     public const TYPES = ['text', 'textarea', 'number', 'date', 'select', 'checkbox', 'email', 'phone'];
@@ -20,7 +20,7 @@ final class CustomFields
         if (!isset(self::entities()[$entity])) {
             return [];
         }
-        return Repo::all('SELECT * FROM sys023fields WHERE entity = ? AND enabled = 1 AND deleted_at IS NULL ORDER BY sort_order, id', [$entity]);
+        return Repo::all('SELECT * FROM com008fields WHERE entity = ? AND enabled = 1 AND deleted_at IS NULL ORDER BY sort_order, id', [$entity]);
     }
 
     public static function options(array $f): array
@@ -34,7 +34,7 @@ final class CustomFields
         if (!$recordId) {
             return [];
         }
-        $rows = Repo::all('SELECT v.field_id, v.field_value FROM sys023values v JOIN sys023fields f ON f.id = v.field_id WHERE f.entity = ? AND v.record_id = ?', [$entity, $recordId]);
+        $rows = Repo::all('SELECT v.field_id, v.field_value FROM com008values v JOIN com008fields f ON f.id = v.field_id WHERE f.entity = ? AND v.record_id = ?', [$entity, $recordId]);
         return array_column($rows, 'field_value', 'field_id');
     }
 
@@ -115,9 +115,9 @@ final class CustomFields
         $uid = Repo::uid();
         foreach ($vals as $fid => $v) {
             if ($v === null) {
-                Repo::exec('DELETE FROM sys023values WHERE field_id = ? AND record_id = ?', [$fid, $recordId]);
+                Repo::exec('DELETE FROM com008values WHERE field_id = ? AND record_id = ?', [$fid, $recordId]);
             } else {
-                Repo::exec('INSERT INTO sys023values (field_id, record_id, field_value, updated_at, updated_by) VALUES (?,?,?,?,?) ON DUPLICATE KEY UPDATE field_value = VALUES(field_value), updated_at = VALUES(updated_at), updated_by = VALUES(updated_by)', [$fid, $recordId, $v, date('Y-m-d H:i:s'), $uid]);
+                Repo::exec('INSERT INTO com008values (field_id, record_id, field_value, updated_at, updated_by) VALUES (?,?,?,?,?) ON DUPLICATE KEY UPDATE field_value = VALUES(field_value), updated_at = VALUES(updated_at), updated_by = VALUES(updated_by)', [$fid, $recordId, $v, date('Y-m-d H:i:s'), $uid]);
             }
         }
     }
@@ -171,6 +171,6 @@ final class CustomFields
 
     public static function purgeRecord(string $entity, int $recordId): void
     {
-        Repo::exec('DELETE v FROM sys023values v JOIN sys023fields f ON f.id = v.field_id WHERE f.entity = ? AND v.record_id = ?', [$entity, $recordId]);
+        Repo::exec('DELETE v FROM com008values v JOIN com008fields f ON f.id = v.field_id WHERE f.entity = ? AND v.record_id = ?', [$entity, $recordId]);
     }
 }

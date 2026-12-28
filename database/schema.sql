@@ -578,15 +578,15 @@ CREATE TABLE IF NOT EXISTS sys009issued (
 ) ENGINE=InnoDB;
 
 DROP TABLE IF EXISTS bsn001products, bsn001node_settings, bsn001settings;
-DROP TABLE IF EXISTS sys025logs, sys025windows, sys025settings, sys024pwhistory, sys024events, sys024iprules, sys024settings, sys023values, sys023fields, sys022runs, sys022tasks, sys022settings, sys021logs, sys021tokens, sys021keys, sys021apis, sys021settings, sys020inbox, sys020runs, sys020jobs, sys020connections, sys020settings;
+DROP TABLE IF EXISTS sys025logs, sys025windows, sys025settings, sys024pwhistory, sys024events, sys024iprules, sys024settings, com008values, com008fields, sys022runs, sys022tasks, sys022settings, sys021logs, sys021tokens, sys021keys, sys021apis, sys021settings, sys020inbox, sys020runs, sys020jobs, sys020connections, sys020settings;
 DROP TABLE IF EXISTS com006docs, com006schemas, com006messages, com006conversations, com006usage, com006quotas, com006model_roles, com006models, com006settings;
 DROP TABLE IF EXISTS com005runs, com005access, com005templates, com005settings, sys017logs, sys017rules, sys017stats, sys017namespaces, sys017settings;
 DROP TABLE IF EXISTS com002logs, com002saved, com002index, com002sources, com002settings, sys015incidents, sys015checks, sys015slow, sys015perf, sys015metrics, sys015settings;
 DROP TABLE IF EXISTS sys014restores, sys014backups, sys014schedules, sys013settings, sys013attempts, sys013messages, sys013batches, sys013template_langs, sys013templates, sys013accounts;
-DROP TABLE IF EXISTS sys012job_rows, sys012jobs, com004history, com004acl, com004versions, com004documents, com004categories, com003access_logs, com003acl, com003files, com003types;
+DROP TABLE IF EXISTS com007job_rows, com007jobs, com004history, com004acl, com004versions, com004documents, com004categories, com003access_logs, com003acl, com003files, com003types;
 
 -- =====================================================================
--- com003 File + com004 Document + sys012 Import/Export (MariaDB 10.11)
+-- com003 File + com004 Document + com007 Import/Export (MariaDB 10.11)
 -- Dung chung cho schema.sql (cai moi) va upgrade_sys010_sys012.sql (nang cap)
 -- =====================================================================
 
@@ -737,9 +737,9 @@ CREATE TABLE IF NOT EXISTS com004history (        -- lich su chinh sua / thao ta
 ) ENGINE=InnoDB;
 
 -- ---------------------------------------------------------------------
--- sys012 - Import / Export Management
+-- com007 - Import / Export Management
 -- ---------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS sys012jobs (
+CREATE TABLE IF NOT EXISTS com007jobs (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   kind ENUM('import','export') NOT NULL,
   entity VARCHAR(60) NOT NULL,                    -- khoa trong app/config/entities.php
@@ -766,7 +766,7 @@ CREATE TABLE IF NOT EXISTS sys012jobs (
   CONSTRAINT fk_job_res FOREIGN KEY (result_file_id) REFERENCES com003files(id)
 ) ENGINE=InnoDB;
 
-CREATE TABLE IF NOT EXISTS sys012job_rows (       -- ket qua tung dong (loi + mau dong hop le)
+CREATE TABLE IF NOT EXISTS com007job_rows (       -- ket qua tung dong (loi + mau dong hop le)
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   job_id BIGINT UNSIGNED NOT NULL,
   row_no INT UNSIGNED NOT NULL,
@@ -775,7 +775,7 @@ CREATE TABLE IF NOT EXISTS sys012job_rows (       -- ket qua tung dong (loi + ma
   message VARCHAR(500) NULL,
   data TEXT NULL,
   PRIMARY KEY (id), KEY ix_jr_job (job_id, status, row_no),
-  CONSTRAINT fk_jr_job FOREIGN KEY (job_id) REFERENCES sys012jobs(id)
+  CONSTRAINT fk_jr_job FOREIGN KEY (job_id) REFERENCES com007jobs(id)
 ) ENGINE=InnoDB;
 
 -- =====================================================================
@@ -1448,8 +1448,8 @@ CREATE TABLE IF NOT EXISTS sys022runs (
   started_at DATETIME NOT NULL, finished_at DATETIME NULL,
   KEY idx_task (task_id, id), KEY idx_status (status, next_retry_at), KEY idx_started (started_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
--- sys023 Custom fields
-CREATE TABLE IF NOT EXISTS sys023fields (
+-- com008 Custom fields
+CREATE TABLE IF NOT EXISTS com008fields (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   entity VARCHAR(40) NOT NULL, code VARCHAR(40) NOT NULL, label VARCHAR(100) NOT NULL,
   field_type ENUM('text','textarea','number','date','select','checkbox','email','phone') NOT NULL DEFAULT 'text',
@@ -1460,7 +1460,7 @@ CREATE TABLE IF NOT EXISTS sys023fields (
   deleted_at DATETIME NULL, deleted_by BIGINT UNSIGNED NULL,
   UNIQUE KEY uq_field (entity, code)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-CREATE TABLE IF NOT EXISTS sys023values (
+CREATE TABLE IF NOT EXISTS com008values (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   field_id INT UNSIGNED NOT NULL, record_id BIGINT UNSIGNED NOT NULL, field_value TEXT NULL,
   updated_at DATETIME NULL, updated_by BIGINT UNSIGNED NULL,

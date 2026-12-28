@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace App\Modules\Sys012\Controllers;
+namespace App\Modules\Com007\Controllers;
 
 use App\Core\BaseController;
 use App\Core\Io\Io;
@@ -23,9 +23,9 @@ class ExportsController extends BaseController
     public function indexAction()
     {
         [$vw, $vb] = Jobs::visibleSql();
-        $pg = Repo::page('t.*, u.username, f.original_name AS res_name', 'sys012jobs t LEFT JOIN sys003users u ON u.id = t.created_by LEFT JOIN com003files f ON f.id = t.result_file_id',
+        $pg = Repo::page('t.*, u.username, f.original_name AS res_name', 'com007jobs t LEFT JOIN sys003users u ON u.id = t.created_by LEFT JOIN com003files f ON f.id = t.result_file_id',
             ["t.kind = 'export'", 't.deleted_at IS NULL', $vw], $vb, 't.id DESC', $this->page());
-        $this->render('sys012/exports/index', ['title' => t('menu.exports'), 'pg' => $pg]);
+        $this->render('com007/exports/index', ['title' => t('menu.exports'), 'pg' => $pg]);
     }
 
     public function createAction()
@@ -34,7 +34,7 @@ class ExportsController extends BaseController
         foreach ($this->exportable() as $k => $e) {
             $defs[$k] = ['label' => $e->label(), 'cols' => array_filter($e->columns(), fn($c) => ($c['export'] ?? true) !== false), 'filters' => $e->filters()];
         }
-        $this->render('sys012/exports/create', ['title' => t('io.new_export'), 'defs' => $defs, 'formats' => array_filter(Io::EXPORT_FORMATS, fn($f) => Io::formatAvailable($f))]);
+        $this->render('com007/exports/create', ['title' => t('io.new_export'), 'defs' => $defs, 'formats' => array_filter(Io::EXPORT_FORMATS, fn($f) => Io::formatAvailable($f))]);
     }
 
     public function runAction()
@@ -43,7 +43,7 @@ class ExportsController extends BaseController
         $f = (string) $this->post('format');
         if (!$e || !in_array($f, Io::EXPORT_FORMATS, true) || !Io::formatAvailable($f)) {
             $this->flash('danger', t('msg.invalid_value'));
-            return $this->redirect('sys012/exports/create');
+            return $this->redirect('com007/exports/create');
         }
         $cols = array_values(array_filter((array) ($_POST['cols'] ?? []), 'is_string'));
         $filters = [];
@@ -62,9 +62,9 @@ class ExportsController extends BaseController
         $j = Jobs::load((int) $id);
         if (!$j || $j['kind'] !== 'export' || $j['deleted_at']) {
             $this->flash('danger', t('msg.not_found'));
-            return $this->redirect('sys012/exports');
+            return $this->redirect('com007/exports');
         }
-        $this->render('sys012/exports/view', ['title' => t('io.export_job') . ' #' . $j['id'], 'j' => $j, 'e' => Io::entity((string) $j['entity']),
+        $this->render('com007/exports/view', ['title' => t('io.export_job') . ' #' . $j['id'], 'j' => $j, 'e' => Io::entity((string) $j['entity']),
             'res' => $j['result_file_id'] ? Repo::find('com003files', (int) $j['result_file_id'], true) : null, 'opt' => json_decode((string) $j['options'], true) ?: []]);
     }
 
@@ -73,9 +73,9 @@ class ExportsController extends BaseController
         $j = $this->request->isPost() ? Jobs::load((int) $this->request->getPost('id', 'int', 0)) : null;
         if ($j) {
             Logger::operation('delete', 'export job#' . $j['id']);
-            Repo::softDelete('sys012jobs', (int) $j['id']);
+            Repo::softDelete('com007jobs', (int) $j['id']);
             $this->flash('success', t('msg.deleted'));
         }
-        return $this->redirect('sys012/exports');
+        return $this->redirect('com007/exports');
     }
 }

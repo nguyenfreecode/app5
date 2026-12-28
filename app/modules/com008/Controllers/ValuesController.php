@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace App\Modules\Sys023\Controllers;
+namespace App\Modules\Com008\Controllers;
 
 use App\Core\BaseController;
 use App\Core\CustomFields\CustomFields;
@@ -44,16 +44,16 @@ class ValuesController extends BaseController
         if ($entity !== '' && $id) {
             if (!isset($usable[$entity])) {
                 $this->flash('danger', t('msg.forbidden'));
-                return $this->redirect('sys023/values');
+                return $this->redirect('com008/values');
             }
             $label = $this->recordLabel($ents[$entity][0], $id);
             if ($label === null) {
                 $this->flash('danger', t('msg.not_found'));
-                return $this->redirect('sys023/values?entity=' . $entity);
+                return $this->redirect('com008/values?entity=' . $entity);
             }
             $html = CustomFields::render($entity, $id);
         }
-        $this->render('sys023/values/index', ['title' => t('menu.cf_values'), 'ents' => $usable, 'entity' => $entity, 'id' => $id, 'label' => $label, 'html' => $html, 'canEdit' => can('sys023.values.edit')]);
+        $this->render('com008/values/index', ['title' => t('menu.cf_values'), 'ents' => $usable, 'entity' => $entity, 'id' => $id, 'label' => $label, 'html' => $html, 'canEdit' => can('com008.values.edit')]);
     }
 
     public function saveAction()
@@ -62,16 +62,16 @@ class ValuesController extends BaseController
         $entity = (string) $this->request->getPost('entity', 'string', '');
         $id = (int) $this->request->getPost('id', 'int', 0);
         if (!$this->request->isPost() || !isset($ents[$entity]) || !can($ents[$entity][2]) || $this->recordLabel($ents[$entity][0], $id) === null) {
-            return $this->redirect('sys023/values');
+            return $this->redirect('com008/values');
         }
         [$err] = CustomFields::validate($entity, (array) $this->request->getPost('cf', null, []));
         if ($err) {
             $this->flash('danger', implode('; ', $err));
         } else {
-            Logger::operation('update', 'sys023 values ' . $entity . '#' . $id);
+            Logger::operation('update', 'com008 values ' . $entity . '#' . $id);
             CustomFields::save($entity, $id, (array) $this->request->getPost('cf', null, []));
             $this->flash('success', t('msg.saved'));
         }
-        return $this->redirect('sys023/values?entity=' . $entity . '&id=' . $id);
+        return $this->redirect('com008/values?entity=' . $entity . '&id=' . $id);
     }
 }

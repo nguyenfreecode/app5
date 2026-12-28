@@ -15,7 +15,7 @@ abstract class CrudController extends BaseController
     /** Cot dung cho o tim kiem nhanh */
     protected array $searchCols = [];
     protected string $orderBy = 'id DESC';
-    /** Ma doi tuong truong tuy chinh (sys023) neu form nay ho tro. */
+    /** Ma doi tuong truong tuy chinh (com008) neu form nay ho tro. */
     protected string $cfEntity = '';
 
     /** @return array<int,array> name,label,type(text|textarea|select|checkbox|email|password|number|hidden),required,options,unique,nullable,help,readonly */

@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 /**
- * Doi tuong co the nhap/xuat hang loat (sys012). Khoa => lop con cua App\Core\Io\IoEntity.
+ * Doi tuong co the nhap/xuat hang loat (com007). Khoa => lop con cua App\Core\Io\IoEntity.
  * Module nghiep vu them 1 dong o day (lop dat o dau cung duoc, miem la autoload duoc), vd:
  *   'bsn001.products' => \App\Modules\Bsn001\Io\ProductsEntity::class,
  */

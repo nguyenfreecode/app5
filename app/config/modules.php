@@ -82,11 +82,11 @@ return [
             ['func' => 'categories', 'url' => 'com004/categories', 'label' => 'menu.doc_categories', 'icon' => 'bi-tags',                      'actions' => $crud],
         ],
     ],
-    'sys012' => [
-        'icon' => 'bi-arrow-left-right', 'label' => 'module.sys012',
+    'com007' => [
+        'icon' => 'bi-arrow-left-right', 'label' => 'module.com007',
         'items' => [
-            ['func' => 'imports', 'url' => 'sys012/imports', 'label' => 'menu.imports', 'icon' => 'bi-box-arrow-in-down', 'actions' => ['view', 'add', 'edit', 'delete']],
-            ['func' => 'exports', 'url' => 'sys012/exports', 'label' => 'menu.exports', 'icon' => 'bi-box-arrow-up',      'actions' => ['view', 'add', 'delete']],
+            ['func' => 'imports', 'url' => 'com007/imports', 'label' => 'menu.imports', 'icon' => 'bi-box-arrow-in-down', 'actions' => ['view', 'add', 'edit', 'delete']],
+            ['func' => 'exports', 'url' => 'com007/exports', 'label' => 'menu.exports', 'icon' => 'bi-box-arrow-up',      'actions' => ['view', 'add', 'delete']],
         ],
     ],
     'sys013' => [
@@ -187,11 +187,11 @@ return [
             ['func' => 'settings', 'url' => 'sys022/settings', 'label' => 'menu.sch_settings', 'icon' => 'bi-sliders', 'actions' => ['view', 'edit']],
         ],
     ],
-    'sys023' => [
-        'icon' => 'bi-ui-checks-grid', 'label' => 'module.sys023',
+    'com008' => [
+        'icon' => 'bi-ui-checks-grid', 'label' => 'module.com008',
         'items' => [
-            ['func' => 'fields', 'url' => 'sys023/fields', 'label' => 'menu.cf_fields', 'icon' => 'bi-input-cursor', 'actions' => $crud],
-            ['func' => 'values', 'url' => 'sys023/values', 'label' => 'menu.cf_values', 'icon' => 'bi-table', 'actions' => ['view', 'edit']],
+            ['func' => 'fields', 'url' => 'com008/fields', 'label' => 'menu.cf_fields', 'icon' => 'bi-input-cursor', 'actions' => $crud],
+            ['func' => 'values', 'url' => 'com008/values', 'label' => 'menu.cf_values', 'icon' => 'bi-table', 'actions' => ['view', 'edit']],
         ],
     ],
     'sys024' => [

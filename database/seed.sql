@@ -1121,7 +1121,7 @@ INSERT INTO sys001keys (id, key_code, module, description, created_at, created_b
   (1110, 'module.sys009', 'module', NULL, '2026-12-15 08:00:00', 1),
   (1111, 'module.com003', 'module', NULL, '2026-12-15 08:00:00', 1),
   (1112, 'module.com004', 'module', NULL, '2026-12-15 08:00:00', 1),
-  (1113, 'module.sys012', 'module', NULL, '2026-12-15 08:00:00', 1),
+  (1113, 'module.com007', 'module', NULL, '2026-12-15 08:00:00', 1),
   (1114, 'module.sys013', 'module', NULL, '2026-12-15 08:00:00', 1),
   (1115, 'module.sys014', 'module', NULL, '2026-12-15 08:00:00', 1),
   (1116, 'module.sys015', 'module', NULL, '2026-12-15 08:00:00', 1),
@@ -1132,7 +1132,7 @@ INSERT INTO sys001keys (id, key_code, module, description, created_at, created_b
   (1121, 'module.sys020', 'module', NULL, '2026-12-15 08:00:00', 1),
   (1122, 'module.sys021', 'module', NULL, '2026-12-15 08:00:00', 1),
   (1123, 'module.sys022', 'module', NULL, '2026-12-15 08:00:00', 1),
-  (1124, 'module.sys023', 'module', NULL, '2026-12-15 08:00:00', 1),
+  (1124, 'module.com008', 'module', NULL, '2026-12-15 08:00:00', 1),
   (1125, 'module.sys024', 'module', NULL, '2026-12-15 08:00:00', 1),
   (1126, 'module.sys025', 'module', NULL, '2026-12-15 08:00:00', 1),
   (1127, 'mon.ack', 'mon', NULL, '2026-12-15 08:00:00', 1),
@@ -7585,13 +7585,13 @@ INSERT INTO sys004permissions (id, module, function_code, action, code, name, cr
   (76, 'com004', 'categories', 'add', 'com004.categories.add', 'Danh mục tài liệu - Thêm', '2026-12-15 08:00:00', 1),
   (77, 'com004', 'categories', 'edit', 'com004.categories.edit', 'Danh mục tài liệu - Sửa', '2026-12-15 08:00:00', 1),
   (78, 'com004', 'categories', 'delete', 'com004.categories.delete', 'Danh mục tài liệu - Xóa', '2026-12-15 08:00:00', 1),
-  (79, 'sys012', 'imports', 'view', 'sys012.imports.view', 'Nhập dữ liệu - Xem', '2026-12-15 08:00:00', 1),
-  (80, 'sys012', 'imports', 'add', 'sys012.imports.add', 'Nhập dữ liệu - Thêm', '2026-12-15 08:00:00', 1),
-  (81, 'sys012', 'imports', 'edit', 'sys012.imports.edit', 'Nhập dữ liệu - Sửa', '2026-12-15 08:00:00', 1),
-  (82, 'sys012', 'imports', 'delete', 'sys012.imports.delete', 'Nhập dữ liệu - Xóa', '2026-12-15 08:00:00', 1),
-  (83, 'sys012', 'exports', 'view', 'sys012.exports.view', 'Xuất dữ liệu - Xem', '2026-12-15 08:00:00', 1),
-  (84, 'sys012', 'exports', 'add', 'sys012.exports.add', 'Xuất dữ liệu - Thêm', '2026-12-15 08:00:00', 1),
-  (85, 'sys012', 'exports', 'delete', 'sys012.exports.delete', 'Xuất dữ liệu - Xóa', '2026-12-15 08:00:00', 1),
+  (79, 'com007', 'imports', 'view', 'com007.imports.view', 'Nhập dữ liệu - Xem', '2026-12-15 08:00:00', 1),
+  (80, 'com007', 'imports', 'add', 'com007.imports.add', 'Nhập dữ liệu - Thêm', '2026-12-15 08:00:00', 1),
+  (81, 'com007', 'imports', 'edit', 'com007.imports.edit', 'Nhập dữ liệu - Sửa', '2026-12-15 08:00:00', 1),
+  (82, 'com007', 'imports', 'delete', 'com007.imports.delete', 'Nhập dữ liệu - Xóa', '2026-12-15 08:00:00', 1),
+  (83, 'com007', 'exports', 'view', 'com007.exports.view', 'Xuất dữ liệu - Xem', '2026-12-15 08:00:00', 1),
+  (84, 'com007', 'exports', 'add', 'com007.exports.add', 'Xuất dữ liệu - Thêm', '2026-12-15 08:00:00', 1),
+  (85, 'com007', 'exports', 'delete', 'com007.exports.delete', 'Xuất dữ liệu - Xóa', '2026-12-15 08:00:00', 1),
   (86, 'sys013', 'accounts', 'view', 'sys013.accounts.view', 'Máy chủ SMTP / Tài khoản - Xem', '2026-12-15 08:00:00', 1),
   (87, 'sys013', 'accounts', 'add', 'sys013.accounts.add', 'Máy chủ SMTP / Tài khoản - Thêm', '2026-12-15 08:00:00', 1),
   (88, 'sys013', 'accounts', 'edit', 'sys013.accounts.edit', 'Máy chủ SMTP / Tài khoản - Sửa', '2026-12-15 08:00:00', 1),
@@ -7715,12 +7715,12 @@ INSERT INTO sys004permissions (id, module, function_code, action, code, name, cr
   (206, 'sys022', 'runs', 'edit', 'sys022.runs.edit', 'Lịch sử thực thi - Sửa', '2026-12-15 08:00:00', 1),
   (207, 'sys022', 'settings', 'view', 'sys022.settings.view', 'Cấu hình tác vụ - Xem', '2026-12-15 08:00:00', 1),
   (208, 'sys022', 'settings', 'edit', 'sys022.settings.edit', 'Cấu hình tác vụ - Sửa', '2026-12-15 08:00:00', 1),
-  (209, 'sys023', 'fields', 'view', 'sys023.fields.view', 'Định nghĩa trường - Xem', '2026-12-15 08:00:00', 1),
-  (210, 'sys023', 'fields', 'add', 'sys023.fields.add', 'Định nghĩa trường - Thêm', '2026-12-15 08:00:00', 1),
-  (211, 'sys023', 'fields', 'edit', 'sys023.fields.edit', 'Định nghĩa trường - Sửa', '2026-12-15 08:00:00', 1),
-  (212, 'sys023', 'fields', 'delete', 'sys023.fields.delete', 'Định nghĩa trường - Xóa', '2026-12-15 08:00:00', 1),
-  (213, 'sys023', 'values', 'view', 'sys023.values.view', 'Nhập giá trị - Xem', '2026-12-15 08:00:00', 1),
-  (214, 'sys023', 'values', 'edit', 'sys023.values.edit', 'Nhập giá trị - Sửa', '2026-12-15 08:00:00', 1),
+  (209, 'com008', 'fields', 'view', 'com008.fields.view', 'Định nghĩa trường - Xem', '2026-12-15 08:00:00', 1),
+  (210, 'com008', 'fields', 'add', 'com008.fields.add', 'Định nghĩa trường - Thêm', '2026-12-15 08:00:00', 1),
+  (211, 'com008', 'fields', 'edit', 'com008.fields.edit', 'Định nghĩa trường - Sửa', '2026-12-15 08:00:00', 1),
+  (212, 'com008', 'fields', 'delete', 'com008.fields.delete', 'Định nghĩa trường - Xóa', '2026-12-15 08:00:00', 1),
+  (213, 'com008', 'values', 'view', 'com008.values.view', 'Nhập giá trị - Xem', '2026-12-15 08:00:00', 1),
+  (214, 'com008', 'values', 'edit', 'com008.values.edit', 'Nhập giá trị - Sửa', '2026-12-15 08:00:00', 1),
   (215, 'sys024', 'policy', 'view', 'sys024.policy.view', 'Chính sách bảo mật - Xem', '2026-12-15 08:00:00', 1),
   (216, 'sys024', 'policy', 'edit', 'sys024.policy.edit', 'Chính sách bảo mật - Sửa', '2026-12-15 08:00:00', 1),
   (217, 'sys024', 'iprules', 'view', 'sys024.iprules.view', 'Kiểm soát IP - Xem', '2026-12-15 08:00:00', 1),
@@ -8084,7 +8084,7 @@ INSERT INTO sys009issued (rule_id, code, seq_no, period_key, node_id, doc_type, 
 INSERT INTO com003types (id, code, name, extensions, max_size_kb, description, status, created_at, created_by) VALUES
   (1, 'IMAGE', 'Hình ảnh', 'jpg,jpeg,png,gif,webp', 5120, 'Ảnh', 'active', '2026-12-15 08:00:00', 1),
   (2, 'DOCUMENT', 'Tài liệu văn phòng', 'pdf,doc,docx,xls,xlsx,ppt,pptx,txt,odt,ods', 20480, 'Văn bản, bảng tính, trình chiếu', 'active', '2026-12-15 08:00:00', 1),
-  (3, 'DATA', 'Dữ liệu', 'csv,tsv,json', 20480, 'Tập tin nhập/xuất dữ liệu (sys012)', 'active', '2026-12-15 08:00:00', 1),
+  (3, 'DATA', 'Dữ liệu', 'csv,tsv,json', 20480, 'Tập tin nhập/xuất dữ liệu (com007)', 'active', '2026-12-15 08:00:00', 1),
   (4, 'ARCHIVE', 'Nén', 'zip,7z,rar', 51200, 'Tập tin nén', 'active', '2026-12-15 08:00:00', 1);
 
 INSERT INTO com004categories (id, parent_id, code, name, sort_order, description, status, created_at, created_by) VALUES
@@ -8257,7 +8257,7 @@ INSERT INTO sys022tasks (code, name, handler, schedule_type, interval_minutes, r
   ('SCH_PURGE', 'Dọn lịch sử tác vụ', 'sch.purge', 'daily', 60, '02:20', 0, 5, 1, '2026-12-15 08:00:00', '2026-12-15 08:00:00', 1),
   ('MAINT_CLEANUP', 'Dọn dữ liệu tạm', 'maint.cleanup', 'daily', 60, '02:30', 1, 10, 1, '2026-12-15 08:00:00', '2026-12-15 08:00:00', 1);
 
-INSERT INTO sys023fields (entity, code, label, field_type, is_required, default_value, options, show_if, help_text, sort_order, enabled, created_at, created_by) VALUES
+INSERT INTO com008fields (entity, code, label, field_type, is_required, default_value, options, show_if, help_text, sort_order, enabled, created_at, created_by) VALUES
   ('users', 'skill_level', 'Trình độ', 'select', 0, NULL, 'Junior
 Middle
 Senior', NULL, 'Ví dụ trường tùy chỉnh dạng danh sách chọn', 1, 1, '2026-12-15 08:00:00', 1),

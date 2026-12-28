@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace App\Modules\Sys023\Controllers;
+namespace App\Modules\Com008\Controllers;
 
 use App\Core\CrudController;
 use App\Core\CustomFields\CustomFields;
@@ -10,7 +10,7 @@ use App\Core\Repo;
 /** Dinh nghia truong tuy chinh theo module/doi tuong du lieu. */
 class FieldsController extends CrudController
 {
-    protected string $table = 'sys023fields';
+    protected string $table = 'com008fields';
     protected string $permFunc = 'fields';
     protected bool $globalWrite = true;
     protected string $titleKey = 'menu.cf_fields';
@@ -73,7 +73,7 @@ class FieldsController extends CrudController
             if (!preg_match('/^[a-z][a-z0-9_]{1,39}$/', $code)) {
                 return t('msg.invalid_value') . ' (code)';
             }
-            if (Repo::val('SELECT COUNT(*) FROM sys023fields WHERE entity = ? AND code = ?', [$entity, $code])) {
+            if (Repo::val('SELECT COUNT(*) FROM com008fields WHERE entity = ? AND code = ?', [$entity, $code])) {
                 return t('msg.duplicate');
             }
         }
@@ -83,7 +83,7 @@ class FieldsController extends CrudController
         if (!empty($data['show_if'])) {
             $c = CustomFields::cond($data['show_if']);
             $self = $old['code'] ?? (string) $data['code'];
-            if (!$c || $c[0] === $self || !Repo::val('SELECT COUNT(*) FROM sys023fields WHERE entity = ? AND code = ? AND deleted_at IS NULL', [$entity, $c[0]])) {
+            if (!$c || $c[0] === $self || !Repo::val('SELECT COUNT(*) FROM com008fields WHERE entity = ? AND code = ? AND deleted_at IS NULL', [$entity, $c[0]])) {
                 return t('cf.err.show_if');
             }
         }
