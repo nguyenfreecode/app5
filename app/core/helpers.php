@@ -31,6 +31,18 @@ function asset(string $path): string
     return url('assets/' . ltrim($path, '/'));
 }
 
+/** O ma QR dung chung, ve o trinh duyet (assets/qrcode). $size: canh toi da, pixel. */
+function qr_code(string $text, int $size = 220): string
+{
+    static $loaded = false;
+    $html = '<div data-qr="' . e($text) . '" style="max-width:' . $size . 'px"></div>';
+    if (!$loaded) {
+        $loaded = true;
+        $html .= '<script src="' . asset('qrcode/qrcode.js') . '" defer></script><script src="' . asset('qrcode/qr.js') . '" defer></script>';
+    }
+    return $html;
+}
+
 /** Kiem tra quyen o giao dien: can('sys003.users.add') */
 function can(string $code): bool
 {

@@ -1,7 +1,7 @@
 <?php
 // Cau hinh chung - sua tai day cho phu hop may chu
 return [
-    'app_name'   => 'App5 ERP',
+    'app_name'   => 'App5',
     'timezone'   => 'Asia/Ho_Chi_Minh',
     'debug'      => true,                 // dat false khi chay that
     'base_uri'   => null,                 // null = tu dong, vd: '/app5/'
@@ -27,6 +27,6 @@ return [
         'username' => '',
         'password' => '',
         'from'     => 'no-reply@app5.local',
-        'from_name'=> 'App5 ERP',
+        'from_name'=> 'App5',
     ],
 ];

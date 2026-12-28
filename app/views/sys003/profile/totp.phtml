@@ -23,6 +23,7 @@
       </form>
     <?php elseif ($secret): ?>
       <p><?= e(t('totp.secret_hint')) ?></p>
+      <div class="mb-3"><?= qr_code($uri) ?></div>
       <p><?= e(t('totp.secret')) ?>: <code class="fs-5 user-select-all"><?= e(implode(' ', str_split($secret, 4))) ?></code></p>
       <p><a href="<?= e($uri) ?>"><?= e(t('totp.open_app')) ?></a></p>
       <form method="post" action="<?= url('sys003/profile/totp-confirm') ?>" autocomplete="off"><?= csrf_field() ?>
