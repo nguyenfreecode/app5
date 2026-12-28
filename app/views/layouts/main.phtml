@@ -50,9 +50,8 @@ $appName = di('config')['app_name'];
         <li class="nav-item d-none d-md-block"><a href="<?= url('') ?>" class="nav-link"><?= e(t('menu.home')) ?></a></li>
         <?php if (count($tree) > 0): $cd = $groupDefs[$curApp] ?? ['icon' => 'bi-folder', 'label' => null]; ?>
         <li class="nav-item dropdown">
-          <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown" role="button"><i class="bi <?= e($cd['icon']) ?>"></i> <span class="d-none d-sm-inline"><?= e($cd['label'] ? t($cd['label']) : strtoupper($curApp)) ?></span></a>
+          <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown" role="button" title="<?= e(t('menu.app_groups')) ?>"><i class="bi <?= e($cd['icon']) ?>"></i> <span class="d-none d-sm-inline"><?= e($cd['label'] ? t($cd['label']) : strtoupper($curApp)) ?></span></a>
           <ul class="dropdown-menu">
-            <li><h6 class="dropdown-header"><?= e(t('menu.apps')) ?></h6></li>
             <?php foreach ($tree as $gk => $gmods): $gd = $groupDefs[$gk] ?? ['icon' => 'bi-folder', 'label' => null]; ?>
               <li><a class="dropdown-item <?= $gk === $curApp ? 'active' : '' ?>" href="<?= url('') ?>?app=<?= e($gk) ?>"><i class="bi <?= e($gd['icon']) ?>"></i> <?= e($gd['label'] ? t($gd['label']) : strtoupper($gk)) ?></a></li>
             <?php endforeach; ?>
@@ -84,18 +83,16 @@ $appName = di('config')['app_name'];
             <a class="dropdown-item text-center border-top py-2" href="<?= url('com001/inbox') ?>"><?= e(t('nt.view_all')) ?></a>
           </div>
         </li>
-        <li class="nav-item dropdown user-menu">
-          <a href="#" class="nav-link dropdown-toggle" data-bs-toggle="dropdown"><i class="bi bi-person-circle"></i> <span class="d-none d-md-inline"><?= e($user['full_name'] ?? '') ?></span></a>
-          <ul class="dropdown-menu dropdown-menu-end">
-            <li><a class="dropdown-item" href="<?= url('sys003/profile') ?>"><i class="bi bi-person"></i> <?= e(t('menu.profile')) ?></a></li>
-            <li><a class="dropdown-item" href="<?= url('sys003/profile/password') ?>"><i class="bi bi-key"></i> <?= e(t('menu.change_password')) ?></a></li>
-            <li><hr class="dropdown-divider"></li>
-            <li>
-              <form method="post" action="<?= url('sys003/auth/logout') ?>" class="m-0"><?= csrf_field() ?>
-                <button class="dropdown-item"><i class="bi bi-box-arrow-right"></i> <?= e(t('menu.logout')) ?></button>
-              </form>
-            </li>
-          </ul>
+        <li class="nav-item dropdown">
+          <a class="nav-link" data-bs-toggle="dropdown" href="#"><i class="bi bi-person-circle"></i> <span class="d-none d-md-inline"><?= e($user['full_name'] ?? '') ?></span></a>
+          <div class="dropdown-menu dropdown-menu-end">
+            <a class="dropdown-item" href="<?= url('sys003/profile') ?>"><i class="bi bi-person"></i> <?= e(t('menu.profile')) ?></a>
+            <a class="dropdown-item" href="<?= url('sys003/profile/password') ?>"><i class="bi bi-key"></i> <?= e(t('menu.change_password')) ?></a>
+            <hr class="dropdown-divider">
+            <form method="post" action="<?= url('sys003/auth/logout') ?>" class="m-0"><?= csrf_field() ?>
+              <button class="dropdown-item"><i class="bi bi-box-arrow-right"></i> <?= e(t('menu.logout')) ?></button>
+            </form>
+          </div>
         </li>
       </ul>
     </div>

@@ -8376,3 +8376,9 @@ INSERT INTO sys001translations (key_id, language_id, content, created_at, create
 INSERT INTO sys001translations (key_id, language_id, content, created_at, created_by) SELECT k.id, 3, '確定停用此使用者的雙重驗證？', NOW(), 1 FROM sys001keys k WHERE k.key_code = 'totp.confirm_reset' AND NOT EXISTS (SELECT 1 FROM sys001translations x WHERE x.key_id = k.id AND x.language_id = 3);
 
 SET FOREIGN_KEY_CHECKS = 1;
+
+-- Tieu de menu nhom ung dung tren header
+INSERT INTO sys001keys (key_code, module, created_at, created_by) SELECT 'menu.app_groups', 'menu', NOW(), 1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys001keys WHERE key_code = 'menu.app_groups');
+INSERT INTO sys001translations (key_id, language_id, content, created_at, created_by) SELECT k.id, 1, 'Nhóm ứng dụng', NOW(), 1 FROM sys001keys k WHERE k.key_code = 'menu.app_groups' AND NOT EXISTS (SELECT 1 FROM sys001translations x WHERE x.key_id = k.id AND x.language_id = 1);
+INSERT INTO sys001translations (key_id, language_id, content, created_at, created_by) SELECT k.id, 2, 'Application groups', NOW(), 1 FROM sys001keys k WHERE k.key_code = 'menu.app_groups' AND NOT EXISTS (SELECT 1 FROM sys001translations x WHERE x.key_id = k.id AND x.language_id = 2);
+INSERT INTO sys001translations (key_id, language_id, content, created_at, created_by) SELECT k.id, 3, '應用程式群組', NOW(), 1 FROM sys001keys k WHERE k.key_code = 'menu.app_groups' AND NOT EXISTS (SELECT 1 FROM sys001translations x WHERE x.key_id = k.id AND x.language_id = 3);
