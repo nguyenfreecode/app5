@@ -55,6 +55,8 @@ App5 hướng đến:
 - Kiến trúc ứng dụng theo mô-đun.
 - Quản lý cơ sở dữ liệu tập trung.
 - Xác thực và quản lý người dùng.
+- Xác thực hai lớp (TOTP) tùy chọn, có mã QR và mã dự phòng, chạy offline.
+- Chống dò mật khẩu theo IP và theo tài khoản.
 - Phân quyền truy cập theo vai trò (RBAC).
 - Phân quyền theo phạm vi tổ chức.
 - Quản lý quy trình công việc (Workflow).
@@ -88,12 +90,13 @@ App5 hướng đến:
 
 | Thành phần | Công nghệ / Phiên bản |
 |---|---|
-| Backend Framework | Phalcon 5.23 |
+| Backend Framework | Phalcon 5.24 |
 | Ngôn ngữ lập trình | PHP 8.5 |
-| Database | MariaDB 10.11 |
+| Database | MariaDB 10.11 (môi trường phát triển hiện chạy MySQL 8.0.18) |
 | Frontend | AdminLTE 4.10.5 |
 | CSS Framework | Bootstrap (tích hợp trong assets) |
 | Icons | Bootstrap Icons |
+| Mã QR | qrcode-generator (MIT), đặt tại `public/assets/qrcode` |
 | Kiến trúc | Modular Monolith |
 | Web Server | Apache |
 | Môi trường triển khai | XAMPP / LAMP |
@@ -136,7 +139,7 @@ Cấu hình máy chủ cụ thể phụ thuộc vào số lượng người dùn
 
 App5 được thiết kế để vận hành trong mạng nội bộ mà không bắt buộc kết nối Internet:
 
-- AdminLTE, Bootstrap và Bootstrap Icons được lưu trực tiếp trong `public/assets`.
+- AdminLTE, Bootstrap, Bootstrap Icons và thư viện mã QR được lưu trực tiếp trong `public/assets`.
 - Không phụ thuộc CDN.
 - CAPTCHA được tạo nội bộ bằng GD.
 - Cache sử dụng hệ thống tập tin, không cần Redis hoặc Memcached.
@@ -231,6 +234,8 @@ Kiểm tra:
 
 - `db.username`
 - `db.password`
+- `app_url`: địa chỉ thật của hệ thống (ví dụ `https://erp.congty.local`), dùng cho liên kết trong email đặt lại mật khẩu. Nếu để `null`, liên kết lấy theo header `Host` do người gửi yêu cầu quyết định (không an toàn).
+- `hsts`: số giây HSTS, `0` là tắt; chỉ bật khi toàn bộ máy chủ chạy HTTPS.
 
 ### Bước 5. Khởi động ứng dụng
 
@@ -262,6 +267,8 @@ Truy cập:
 | `locked.user` | `Locked@123` | Tài khoản khóa | Minh họa tài khoản bị khóa |
 
 Có thể đăng nhập bằng tên đăng nhập, email hoặc mã nhân viên.
+
+Khi cài mới bằng `seed.sql`, các tài khoản này **phải đổi mật khẩu ở lần đăng nhập đầu**. Cơ sở dữ liệu đã cài từ trước không tự bật yêu cầu này.
 
 **Cảnh báo:** Các tài khoản trên chỉ phục vụ mục đích thử nghiệm. Phải thay đổi mật khẩu trước khi đưa vào sử dụng thực tế.
 
@@ -315,7 +322,7 @@ app/
     Api/
     Scheduler/
     CustomFields/
-    Security/
+    Security/        (Sec.php, Totp.php)
     Maint/
 
   modules/
@@ -324,6 +331,9 @@ app/
     sys003/
     ...
     sys025/
+    com001/
+    ...
+    com008/
     bsn001/
 
   views/
@@ -344,10 +354,12 @@ database/
   upgrade_sys019_gemini.sql
   upgrade_sys020_sys025.sql
   upgrade_bsn001.sql
+  upgrade_sys003_totp.sql
   upgrade_com001_com002.sql
   upgrade_com003_com004.sql
   upgrade_com005_com006.sql
   upgrade_com007_com008.sql
+  upgrade_menu_app_groups.sql
   *_schema.sql            (cấu trúc bảng tách riêng theo module)
 
 public/
@@ -370,7 +382,7 @@ storage/
 
 ## 10. Các module (SYS, COM, BSN)
 
-App5 hiện có 19 module hệ thống cung cấp nền tảng, 6 module dùng chung, và module nghiệp vụ đầu tiên BSN001 (Sản phẩm) làm mẫu tích hợp Workflow và Approval.
+App5 hiện có 17 module hệ thống cung cấp nền tảng, 8 module dùng chung, và module nghiệp vụ đầu tiên BSN001 (Sản phẩm) làm mẫu tích hợp Workflow và Approval.
 
 ### 10.1. Quản lý ngôn ngữ và tổ chức
 
@@ -383,7 +395,7 @@ App5 hiện có 19 module hệ thống cung cấp nền tảng, 6 module dùng c
 
 | Module | Tên | Bảng dữ liệu | Chức năng |
 |---|---|---|---|
-| SYS003 | Người dùng | `sys003users`, `sys003user_nodes`, `sys003sessions`, `sys003login_history`, `sys003password_resets`, `sys003settings` | Tạo, sửa, khóa, mở khóa; đăng nhập, đăng xuất; CAPTCHA; quên mật khẩu qua email; quản lý phiên đăng nhập có thời hạn và có thể thu hồi; kiểm soát LAN/Internet theo tài khoản; hồ sơ cá nhân, lịch sử đăng nhập; người dùng thuộc một hoặc nhiều node. |
+| SYS003 | Người dùng | `sys003users`, `sys003user_nodes`, `sys003sessions`, `sys003login_history`, `sys003password_resets`, `sys003recovery_codes`, `sys003settings` | Tạo, sửa, khóa, mở khóa; đăng nhập, đăng xuất; CAPTCHA; quên mật khẩu qua email; quản lý phiên đăng nhập có thời hạn và có thể thu hồi; kiểm soát LAN/Internet theo tài khoản; hồ sơ cá nhân, lịch sử đăng nhập; người dùng thuộc một hoặc nhiều node; xác thực hai lớp tùy chọn; tài khoản cấp mới phải đổi mật khẩu ở lần đăng nhập đầu. |
 | SYS004 | Phân quyền | `sys004roles`, `sys004permissions`, `sys004role_permissions`, `sys004user_roles` | Quản lý vai trò và kế thừa vai trò; quyền `module.chức_năng.thao_tác` (Xem/Thêm/Sửa/Xóa/Duyệt); ma trận quyền; gán nhiều vai trò theo phạm vi node; kiểm tra quyền tại Backend và Frontend. |
 | SYS005 | Nhật ký | `sys005operation_logs`, `sys005data_logs` | Operation Log và Data Change Log; lưu dữ liệu trước/sau dạng JSON; tìm kiếm, lọc, xuất CSV; trigger MariaDB hỗ trợ chặn UPDATE/DELETE. |
 
@@ -434,7 +446,7 @@ App5 hiện có 19 module hệ thống cung cấp nền tảng, 6 module dùng c
 | COM004 | Tài liệu (Document) | `com004categories`, `com004documents`, `com004versions`, `com004acl`, `com004history` | Danh mục dạng cây; soạn thảo trực tiếp hoặc đính kèm tập tin; mỗi lần lưu tạo phiên bản; xem lại và khôi phục bằng cách tạo phiên bản mới; quản lý lịch sử; tự cấp số bằng SYS009; phân loại công khai/nội bộ/mật; chia sẻ xem/sửa/chia sẻ/duyệt; luồng nháp → chờ duyệt → đã duyệt → lưu trữ; tìm kiếm và lọc. |
 | COM005 | Báo cáo (Report) | `com005settings`, `com005templates`, `com005access`, `com005runs` | Xây dựng mẫu báo cáo dùng chung; chọn nguồn dữ liệu, cột, bộ lọc, tham số, nhóm, thống kê, sắp xếp và biểu đồ; hỗ trợ dữ liệu tổng hợp xuyên module; không sử dụng SQL tự do; luôn áp dụng quyền xem của module nguồn; chia sẻ mẫu; xuất Excel/PDF/CSV/JSON; lịch sử chạy và cache kết quả qua SYS017. |
 | COM006 | AI | `com006settings`, `com006models`, `com006model_roles`, `com006quotas`, `com006usage`, `com006conversations`, `com006messages`, `com006schemas`, `com006docs` | Hỏi đáp và tra cứu dữ liệu theo quyền người dùng; phân tích và dự báo chuỗi thời gian theo tháng; nhận diện loại tài liệu và trích xuất trường theo lược đồ (mẫu có sẵn: hóa đơn, hợp đồng, đơn đặt hàng); quản lý mô hình `builtin`, OpenAI và tương thích, Ollama, Anthropic, Google Gemini; giới hạn mô hình theo vai trò; hạn mức yêu cầu/ngày, token/tháng, chi phí/tháng; thống kê sử dụng và chi phí. |
-| COM007 | Nhập/Xuất (Import/Export) | `com007jobs`, `com007job_rows` | Nhập CSV/TSV/JSON/XLSX; chạy thử xác thực, báo lỗi từng dòng và xuất báo cáo lỗi; nhập trong giao dịch với chế độ chỉ thêm/chỉ cập nhật/thêm-hoặc-cập nhật; xử lý lỗi theo cấu hình; xuất CSV/TSV/XLSX/PDF/JSON theo phạm vi quyền; tập tin mẫu; lưu lịch sử và tập tin nguồn/kết quả qua SYS010. |
+| COM007 | Nhập/Xuất (Import/Export) | `com007jobs`, `com007job_rows` | Nhập CSV/TSV/JSON/XLSX; chạy thử xác thực, báo lỗi từng dòng và xuất báo cáo lỗi; nhập trong giao dịch với chế độ chỉ thêm/chỉ cập nhật/thêm-hoặc-cập nhật; xử lý lỗi theo cấu hình; xuất CSV/TSV/XLSX/PDF/JSON theo phạm vi quyền; tập tin mẫu; lưu lịch sử và tập tin nguồn/kết quả qua COM003. |
 | COM008 | Trường tùy chỉnh (Custom Fields) | `com008fields`, `com008values` | Thêm trường mà không đổi cấu trúc bảng; các kiểu văn bản, văn bản dài, số, ngày, danh sách, hộp kiểm, email, điện thoại; bắt buộc, giá trị mặc định, thứ tự, gợi ý; điều kiện hiển thị `ma=giá trị` hoặc `ma!=giá trị`. |
 
 ### 10.9. Module nghiệp vụ mẫu
@@ -925,7 +937,14 @@ Sau đó:
 - Khai báo nhóm, icon và nhãn trong `app/config/groups.php`.
 - Bổ sung khóa dịch `group.ten` trong từ điển ngôn ngữ.
 
-### 14.3. Kiểm soát hiển thị menu
+### 14.3. Thứ tự hiển thị
+
+- Nhóm trên header theo thứ tự khai báo trong `app/config/groups.php`: **Nghiệp vụ → Dùng chung → Hệ thống**. Khi chưa chọn nhóm, ứng dụng mở nhóm đầu tiên mà người dùng có quyền.
+- Module trong sidebar theo thứ tự khai báo trong `app/config/modules.php`:
+  - Dùng chung: Thông báo, Tập tin, Tài liệu, Tìm kiếm, Báo cáo, Nhập/Xuất, Trường tùy chỉnh, AI.
+  - Hệ thống: Cơ cấu tổ chức, Người dùng, Phân quyền, Bảo mật, Quy trình, Phê duyệt, Đánh số, Ngôn ngữ, Email, Tích hợp, API, Tác vụ tự động, Giám sát, Nhật ký, Cache, Sao lưu & Phục hồi, Bảo trì.
+
+### 14.4. Kiểm soát hiển thị menu
 
 - Module không có chức năng mà người dùng được phép xem sẽ tự động ẩn.
 - Nhóm không có module được phép xem cũng tự động ẩn.
@@ -939,13 +958,19 @@ Sau đó:
 Các cơ chế bảo mật đã được triển khai:
 
 - Mật khẩu được băm bằng bcrypt.
-- Khóa tạm tài khoản sau nhiều lần đăng nhập sai.
+- Chống dò mật khẩu: sai `max_failed_attempts` lần (mặc định 5) từ một IP thì chặn IP đó với tài khoản đó; nhiều IP cùng dò thì khóa tạm tài khoản (`account_fail_max`, mặc định 20); một IP sai đủ `ip_fail_max` lần trong `ip_fail_window` phút thì bị chặn (mặc định 20 lần / 15 phút). Các trường hợp từ chối dùng chung một thông báo.
+- Giới hạn yêu cầu đặt lại mật khẩu theo tài khoản và theo IP (`ip_reset_max`, mặc định 10 mỗi giờ); nội dung email chứa liên kết được xóa khỏi lịch sử sau khi gửi.
+- Xác thực hai lớp TOTP (tùy chọn) tại **Hồ sơ → Xác thực hai lớp**: quét mã QR hoặc nhập khóa, lưu 10 mã dự phòng. Tắt hoặc tạo lại mã cần cả mật khẩu và mã; quản trị có quyền cao hơn hoặc ngang có thể tắt giúp khi người dùng mất thiết bị. Đồng hồ máy chủ lệch quá 30 giây sẽ làm mã bị từ chối.
+- Đổi email trong hồ sơ cần nhập mật khẩu hiện tại.
 - CAPTCHA sử dụng một lần.
 - CSRF cho mọi yêu cầu POST.
 - Xuất CSV có cơ chế chống CSV Injection.
 - Phiên đăng nhập lưu trong database (`sys003sessions`), có thể thu hồi.
 - Đổi hoặc đặt lại mật khẩu sẽ thu hồi các phiên khác.
-- Chống leo thang đặc quyền: chỉ cấp được quyền/vai trò mà người dùng đang có.
+- Chống leo thang đặc quyền: chỉ cấp được quyền/vai trò mà người dùng đang có; không sửa, khóa, xóa hay đặt lại mật khẩu của người có quyền cao hơn mình; API key và tác vụ tích hợp chỉ chạy dưới tên người mình quản lý được.
+- Cấu hình dùng chung toàn hệ thống chỉ sửa được khi quyền có phạm vi toàn hệ thống.
+- Tên action trên URL phải đúng chữ hoa/thường, tránh lách kiểm tra quyền.
+- Header `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, CSP `frame-ancestors`; cookie phiên `HttpOnly`, `SameSite=Lax`, thêm `Secure` khi chạy HTTPS; HSTS tùy chọn.
 - Không cho phép người dùng tự gán vai trò cho chính mình.
 - Token đặt lại mật khẩu được lưu dạng SHA-256, sử dụng một lần và có thời hạn.
 - Mật khẩu SMTP được mã hóa AES-256-GCM.
@@ -995,12 +1020,15 @@ database/upgrade_sys017_sys018.sql
 database/upgrade_sys019.sql
 database/upgrade_sys020_sys025.sql
 database/upgrade_bsn001.sql
+database/upgrade_sys003_totp.sql
 database/upgrade_com001_com002.sql
 database/upgrade_com003_com004.sql
 database/upgrade_com005_com006.sql
 database/upgrade_com007_com008.sql
+database/upgrade_menu_app_groups.sql
 ```
 
+- `upgrade_sys003_totp.sql` (xác thực hai lớp) phải chạy **trước khi** dùng mã nguồn mới, nếu không đăng nhập có thể lỗi vì thiếu cột và bảng.
 - Nếu đã cài một phần, chỉ chạy tiếp từ file tương ứng với module còn thiếu.
 - `upgrade_sys019_gemini.sql` chỉ cần khi đã cài AI (SYS019, nay là COM006) từ trước lúc có Google Gemini; bản `upgrade_sys019.sql` hiện tại đã bao gồm.
 - Dữ liệu mẫu trong `upgrade_sys006_sys007.sql` và `upgrade_bsn001.sql` dùng ID cố định cho chính sách và quy trình. Nếu hệ thống đã có chính sách hoặc quy trình tự tạo, hãy xóa phần `DU LIEU MAU` trước khi chạy để tránh cấp duyệt hoặc bước mẫu gắn nhầm vào bản ghi có sẵn.
@@ -1017,7 +1045,7 @@ database/upgrade_com007_com008.sql
 
 Các file nâng cấp được thiết kế để có thể chạy lại an toàn. Phần dữ liệu mẫu ở cuối file là tùy chọn.
 
-Từ điển ngôn ngữ tự làm mới sau khi import, không cần xóa `storage/cache`.
+Nếu giao diện chưa hiện bản dịch mới sau khi import, xóa `storage/cache/lang_*.php`.
 
 **Khuyến nghị:** Sao lưu cơ sở dữ liệu trước khi thực hiện bất kỳ thao tác nâng cấp nào trên hệ thống đang vận hành.
 
@@ -1044,7 +1072,7 @@ Từ điển ngôn ngữ tự làm mới sau khi import, không cần xóa `stor
 
 **Đang trong giai đoạn phát triển.**
 
-App5 hiện đã xây dựng 19 module hệ thống, 6 module dùng chung và 1 module nghiệp vụ mẫu, bao gồm:
+App5 hiện đã xây dựng 17 module hệ thống, 8 module dùng chung và 1 module nghiệp vụ mẫu, bao gồm:
 
 - Ngôn ngữ.
 - Cây tổ chức.
@@ -1097,6 +1125,8 @@ Giai đoạn tiếp theo tập trung vào phát triển các module nghiệp v�
 - [x] Trợ lý AI.
 - [x] Tích hợp hệ thống ngoài và cổng API.
 - [x] Lập lịch tác vụ.
+- [x] Gia cố đăng nhập và xác thực hai lớp (TOTP).
+- [x] Tách nhóm module dùng chung (COM001–COM008).
 - [x] Trường dữ liệu tùy chỉnh.
 - [x] Chính sách bảo mật và bảo trì hệ thống.
 - [x] Module nghiệp vụ mẫu (BSN001 – Sản phẩm).
