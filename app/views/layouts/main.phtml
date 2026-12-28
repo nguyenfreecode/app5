@@ -42,6 +42,7 @@ $appName = di('config')['app_name'];
   <style>html, body { background: url(<?= asset('img/bg-app.jpg') ?>) no-repeat center center fixed; -webkit-background-size: cover; -moz-background-size: cover; -o-background-size: cover; background-size: cover; } .app-sidebar .nav-treeview { padding-left: .9rem; } .app-header .dropdown-menu-end { right: 0; left: auto; } @media (hover: hover) and (min-width: 768px) { .app-header .dropdown:hover > .dropdown-menu { display: block; margin-top: 0; top: 100%; } }</style>
 </head>
 <body class="layout-fixed sidebar-expand-lg bg-body-tertiary">
+<script>/* thu gon sidebar ngay truoc khi ve, tranh nhay; AdminLTE luu trang thai o khoa nay */try{if(window.innerWidth>991.98&&localStorage.getItem('lte.sidebar.state')==='sidebar-collapse')document.body.classList.add('sidebar-collapse')}catch(e){}</script>
 <div class="app-wrapper">
   <nav class="app-header navbar navbar-expand bg-body">
     <div class="container-fluid">
@@ -53,7 +54,7 @@ $appName = di('config')['app_name'];
           <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown" role="button" title="<?= e(t('menu.app_groups')) ?>"><i class="bi <?= e($cd['icon']) ?>"></i> <span class="d-none d-sm-inline"><?= e($cd['label'] ? t($cd['label']) : strtoupper($curApp)) ?></span></a>
           <ul class="dropdown-menu">
             <?php foreach ($tree as $gk => $gmods): $gd = $groupDefs[$gk] ?? ['icon' => 'bi-folder', 'label' => null]; ?>
-              <li><a class="dropdown-item <?= $gk === $curApp ? 'active' : '' ?>" href="<?= url('') ?>?app=<?= e($gk) ?>"><i class="bi <?= e($gd['icon']) ?>"></i> <?= e($gd['label'] ? t($gd['label']) : strtoupper($gk)) ?></a></li>
+              <li><a class="dropdown-item <?= $gk === $curApp ? 'active' : '' ?>" href="<?= url('') ?>?app=<?= e($gk) ?>" data-app="<?= e($gk) ?>"><i class="bi <?= e($gd['icon']) ?>"></i> <?= e($gd['label'] ? t($gd['label']) : strtoupper($gk)) ?></a></li>
             <?php endforeach; ?>
           </ul>
         </li>
@@ -98,7 +99,7 @@ $appName = di('config')['app_name'];
     </div>
   </nav>
 
-  <aside class="app-sidebar bg-body-secondary shadow" data-bs-theme="dark">
+  <aside class="app-sidebar bg-body-secondary shadow" data-bs-theme="dark" data-enable-persistence="true">
     <div class="sidebar-brand"><a href="<?= url('') ?>" class="brand-link"><span class="brand-text fw-light"><?= e($appName) ?></span></a></div>
     <div class="sidebar-wrapper">
       <div class="px-3 pt-2"><input type="search" id="menuFilter" class="form-control form-control-sm" placeholder="<?= e(t('menu.search')) ?>" autocomplete="off"></div>
@@ -173,6 +174,9 @@ document.addEventListener('click',function(e){if(!b.contains(e.target)&&e.target
   }).catch(function(){}); }
   setInterval(tick, 60000);
 })();
+document.querySelectorAll('a[data-app]:not(.active)').forEach(function (a) { // doi nhom ung dung tren header -> hien lai sidebar
+  a.addEventListener('click', function () { try { localStorage.removeItem('lte.sidebar.state'); } catch (e) {} });
+});
 document.querySelectorAll('form[data-confirm]').forEach(function (f) {
   f.addEventListener('submit', function (ev) { if (!confirm(f.getAttribute('data-confirm'))) { ev.preventDefault(); } });
 });
