@@ -4,13 +4,6 @@
 // 'actions' : cac thao tac co the phan quyen cho chuc nang do.
 $crud = ['view', 'add', 'edit', 'delete'];
 return [
-    'sys001' => [
-        'icon' => 'bi-translate', 'label' => 'module.sys001',
-        'items' => [
-            ['func' => 'languages',    'url' => 'sys001/languages',    'label' => 'menu.languages',    'icon' => 'bi-flag',     'actions' => $crud],
-            ['func' => 'translations', 'url' => 'sys001/translations', 'label' => 'menu.translations', 'icon' => 'bi-fonts',    'actions' => $crud],
-        ],
-    ],
     'sys002' => [
         'icon' => 'bi-diagram-3', 'label' => 'module.sys002',
         'items' => [
@@ -33,11 +26,14 @@ return [
             ['func' => 'userroles',   'url' => 'sys004/userroles',   'label' => 'menu.userroles',   'icon' => 'bi-person-check',  'actions' => $crud],
         ],
     ],
-    'sys005' => [
-        'icon' => 'bi-journal-text', 'label' => 'module.sys005',
+    'sys024' => [
+        'icon' => 'bi-shield-lock', 'label' => 'module.sys024',
         'items' => [
-            ['func' => 'operations', 'url' => 'sys005/operations', 'label' => 'menu.operations', 'icon' => 'bi-activity',       'actions' => ['view']],
-            ['func' => 'datalogs',   'url' => 'sys005/datalogs',   'label' => 'menu.datalogs',   'icon' => 'bi-clock-history', 'actions' => ['view']],
+            ['func' => 'policy',     'url' => 'sys024/policy',     'label' => 'menu.sec_policy',     'icon' => 'bi-shield-check', 'actions' => ['view', 'edit']],
+            ['func' => 'iprules',    'url' => 'sys024/iprules',    'label' => 'menu.sec_iprules',    'icon' => 'bi-globe2', 'actions' => $crud],
+            ['func' => 'events',     'url' => 'sys024/events',     'label' => 'menu.sec_events',     'icon' => 'bi-exclamation-triangle', 'actions' => ['view', 'edit']],
+            ['func' => 'sessions',   'url' => 'sys024/sessions',   'label' => 'menu.sec_sessions',   'icon' => 'bi-person-lock', 'actions' => ['view', 'edit']],
+            ['func' => 'encryption', 'url' => 'sys024/encryption', 'label' => 'menu.sec_encryption', 'icon' => 'bi-file-lock2', 'actions' => ['view', 'edit']],
         ],
     ],
     'sys006' => [
@@ -55,12 +51,6 @@ return [
             ['func' => 'requests', 'url' => 'sys007/requests', 'label' => 'menu.requests', 'icon' => 'bi-envelope-check', 'actions' => ['view', 'add', 'edit', 'delete', 'approve']],
         ],
     ],
-    'com001' => [
-        'icon' => 'bi-bell', 'label' => 'module.com001',
-        'items' => [
-            ['func' => 'notifications', 'url' => 'com001/notifications', 'label' => 'menu.notifications', 'icon' => 'bi-megaphone', 'actions' => ['view', 'add', 'delete']],
-        ],
-    ],
     'sys009' => [
         'icon' => 'bi-123', 'label' => 'module.sys009',
         'items' => [
@@ -68,25 +58,11 @@ return [
             ['func' => 'issued', 'url' => 'sys009/issued', 'label' => 'menu.numbering_issued', 'icon' => 'bi-journal-check',     'actions' => ['view', 'add']],
         ],
     ],
-    'com003' => [
-        'icon' => 'bi-folder2-open', 'label' => 'module.com003',
+    'sys001' => [
+        'icon' => 'bi-translate', 'label' => 'module.sys001',
         'items' => [
-            ['func' => 'files', 'url' => 'com003/files', 'label' => 'menu.files',      'icon' => 'bi-files',       'actions' => $crud],
-            ['func' => 'types', 'url' => 'com003/types', 'label' => 'menu.file_types', 'icon' => 'bi-file-earmark-check', 'actions' => $crud],
-        ],
-    ],
-    'com004' => [
-        'icon' => 'bi-file-earmark-text', 'label' => 'module.com004',
-        'items' => [
-            ['func' => 'documents',  'url' => 'com004/documents',  'label' => 'menu.documents',      'icon' => 'bi-file-earmark-richtext', 'actions' => ['view', 'add', 'edit', 'delete', 'approve']],
-            ['func' => 'categories', 'url' => 'com004/categories', 'label' => 'menu.doc_categories', 'icon' => 'bi-tags',                      'actions' => $crud],
-        ],
-    ],
-    'com007' => [
-        'icon' => 'bi-arrow-left-right', 'label' => 'module.com007',
-        'items' => [
-            ['func' => 'imports', 'url' => 'com007/imports', 'label' => 'menu.imports', 'icon' => 'bi-box-arrow-in-down', 'actions' => ['view', 'add', 'edit', 'delete']],
-            ['func' => 'exports', 'url' => 'com007/exports', 'label' => 'menu.exports', 'icon' => 'bi-box-arrow-up',      'actions' => ['view', 'add', 'delete']],
+            ['func' => 'languages',    'url' => 'sys001/languages',    'label' => 'menu.languages',    'icon' => 'bi-flag',     'actions' => $crud],
+            ['func' => 'translations', 'url' => 'sys001/translations', 'label' => 'menu.translations', 'icon' => 'bi-fonts',    'actions' => $crud],
         ],
     ],
     'sys013' => [
@@ -97,67 +73,6 @@ return [
             ['func' => 'messages',  'url' => 'sys013/messages',  'label' => 'menu.mail_messages',  'icon' => 'bi-inbox',         'actions' => ['view', 'edit']],
             ['func' => 'batches',   'url' => 'sys013/batches',   'label' => 'menu.mail_batches',   'icon' => 'bi-envelope-paper', 'actions' => ['view', 'add', 'edit']],
             ['func' => 'settings',  'url' => 'sys013/settings',  'label' => 'menu.mail_settings',  'icon' => 'bi-sliders',       'actions' => ['view', 'edit']],
-        ],
-    ],
-    'sys014' => [
-        'icon' => 'bi-safe', 'label' => 'module.sys014',
-        'items' => [
-            ['func' => 'backups',   'url' => 'sys014/backups',   'label' => 'menu.backups',          'icon' => 'bi-archive',     'actions' => ['view', 'add', 'edit', 'delete']],
-            ['func' => 'schedules', 'url' => 'sys014/schedules', 'label' => 'menu.backup_schedules', 'icon' => 'bi-alarm',       'actions' => $crud],
-            ['func' => 'restores',  'url' => 'sys014/restores',  'label' => 'menu.restores',         'icon' => 'bi-clock-history', 'actions' => ['view', 'add']],
-        ],
-    ],
-    'sys015' => [
-        'icon' => 'bi-heart-pulse', 'label' => 'module.sys015',
-        'items' => [
-            ['func' => 'dashboard',   'url' => 'sys015/dashboard',   'label' => 'menu.mon_dashboard',   'icon' => 'bi-speedometer2', 'actions' => ['view']],
-            ['func' => 'incidents',   'url' => 'sys015/incidents',   'label' => 'menu.mon_incidents',   'icon' => 'bi-exclamation-octagon', 'actions' => ['view', 'edit', 'delete']],
-            ['func' => 'performance', 'url' => 'sys015/performance', 'label' => 'menu.mon_performance', 'icon' => 'bi-stopwatch', 'actions' => ['view']],
-            ['func' => 'history',     'url' => 'sys015/history',     'label' => 'menu.mon_history',     'icon' => 'bi-graph-up', 'actions' => ['view']],
-            ['func' => 'checks',      'url' => 'sys015/checks',      'label' => 'menu.mon_checks',      'icon' => 'bi-check2-circle', 'actions' => ['view', 'edit']],
-            ['func' => 'settings',    'url' => 'sys015/settings',    'label' => 'menu.mon_settings',    'icon' => 'bi-sliders', 'actions' => ['view', 'edit']],
-        ],
-    ],
-    'com002' => [
-        'icon' => 'bi-search', 'label' => 'module.com002',
-        'items' => [
-            ['func' => 'search',   'url' => 'com002/search',  'label' => 'menu.search_page',     'icon' => 'bi-search', 'actions' => ['view']],
-            ['func' => 'saved',    'url' => 'com002/saved',   'label' => 'menu.search_saved',    'icon' => 'bi-bookmark-star', 'actions' => ['view', 'add', 'delete']],
-            ['func' => 'sources',  'url' => 'com002/sources', 'label' => 'menu.search_sources',  'icon' => 'bi-database-gear', 'actions' => ['view', 'edit']],
-            ['func' => 'logs',     'url' => 'com002/logs',    'label' => 'menu.search_logs',     'icon' => 'bi-journal-check', 'actions' => ['view']],
-            ['func' => 'settings', 'url' => 'com002/settings', 'label' => 'menu.search_settings', 'icon' => 'bi-sliders', 'actions' => ['view', 'edit']],
-        ],
-    ],
-    'sys017' => [
-        'icon' => 'bi-lightning-charge', 'label' => 'module.sys017',
-        'items' => [
-            ['func' => 'dashboard',  'url' => 'sys017/dashboard',  'label' => 'menu.cache_dashboard',  'icon' => 'bi-speedometer', 'actions' => ['view', 'delete']],
-            ['func' => 'namespaces', 'url' => 'sys017/namespaces', 'label' => 'menu.cache_namespaces', 'icon' => 'bi-collection', 'actions' => $crud],
-            ['func' => 'entries',    'url' => 'sys017/entries',    'label' => 'menu.cache_entries',    'icon' => 'bi-list-ul', 'actions' => ['view', 'delete']],
-            ['func' => 'rules',      'url' => 'sys017/rules',      'label' => 'menu.cache_rules',      'icon' => 'bi-arrow-repeat', 'actions' => $crud],
-            ['func' => 'logs',       'url' => 'sys017/logs',       'label' => 'menu.cache_logs',       'icon' => 'bi-journal-check', 'actions' => ['view']],
-            ['func' => 'settings',   'url' => 'sys017/settings',   'label' => 'menu.cache_settings',   'icon' => 'bi-sliders', 'actions' => ['view', 'edit']],
-        ],
-    ],
-    'com005' => [
-        'icon' => 'bi-bar-chart-line', 'label' => 'module.com005',
-        'items' => [
-            ['func' => 'reports',  'url' => 'com005/reports',  'label' => 'menu.rpt_reports',  'icon' => 'bi-file-earmark-bar-graph', 'actions' => $crud],
-            ['func' => 'history',  'url' => 'com005/history',  'label' => 'menu.rpt_history',  'icon' => 'bi-clock-history', 'actions' => ['view', 'delete']],
-            ['func' => 'settings', 'url' => 'com005/settings', 'label' => 'menu.rpt_settings', 'icon' => 'bi-sliders', 'actions' => ['view', 'edit']],
-        ],
-    ],
-    'com006' => [
-        'icon' => 'bi-stars', 'label' => 'module.com006',
-        'items' => [
-            ['func' => 'chat',     'url' => 'com006/chat',     'label' => 'menu.ai_chat',     'icon' => 'bi-chat-dots', 'actions' => ['view', 'add', 'delete']],
-            ['func' => 'analysis', 'url' => 'com006/analysis', 'label' => 'menu.ai_analysis', 'icon' => 'bi-graph-up-arrow', 'actions' => ['view']],
-            ['func' => 'docs',     'url' => 'com006/docs',     'label' => 'menu.ai_docs',     'icon' => 'bi-file-earmark-text', 'actions' => $crud],
-            ['func' => 'schemas',  'url' => 'com006/schemas',  'label' => 'menu.ai_schemas',  'icon' => 'bi-input-cursor-text', 'actions' => $crud],
-            ['func' => 'models',   'url' => 'com006/models',   'label' => 'menu.ai_models',   'icon' => 'bi-cpu', 'actions' => $crud],
-            ['func' => 'quotas',   'url' => 'com006/quotas',   'label' => 'menu.ai_quotas',   'icon' => 'bi-speedometer2', 'actions' => $crud],
-            ['func' => 'usage',    'url' => 'com006/usage',    'label' => 'menu.ai_usage',    'icon' => 'bi-receipt', 'actions' => ['view']],
-            ['func' => 'settings', 'url' => 'com006/settings', 'label' => 'menu.ai_settings', 'icon' => 'bi-sliders', 'actions' => ['view', 'edit']],
         ],
     ],
     'sys020' => [
@@ -187,21 +102,41 @@ return [
             ['func' => 'settings', 'url' => 'sys022/settings', 'label' => 'menu.sch_settings', 'icon' => 'bi-sliders', 'actions' => ['view', 'edit']],
         ],
     ],
-    'com008' => [
-        'icon' => 'bi-ui-checks-grid', 'label' => 'module.com008',
+    'sys015' => [
+        'icon' => 'bi-heart-pulse', 'label' => 'module.sys015',
         'items' => [
-            ['func' => 'fields', 'url' => 'com008/fields', 'label' => 'menu.cf_fields', 'icon' => 'bi-input-cursor', 'actions' => $crud],
-            ['func' => 'values', 'url' => 'com008/values', 'label' => 'menu.cf_values', 'icon' => 'bi-table', 'actions' => ['view', 'edit']],
+            ['func' => 'dashboard',   'url' => 'sys015/dashboard',   'label' => 'menu.mon_dashboard',   'icon' => 'bi-speedometer2', 'actions' => ['view']],
+            ['func' => 'incidents',   'url' => 'sys015/incidents',   'label' => 'menu.mon_incidents',   'icon' => 'bi-exclamation-octagon', 'actions' => ['view', 'edit', 'delete']],
+            ['func' => 'performance', 'url' => 'sys015/performance', 'label' => 'menu.mon_performance', 'icon' => 'bi-stopwatch', 'actions' => ['view']],
+            ['func' => 'history',     'url' => 'sys015/history',     'label' => 'menu.mon_history',     'icon' => 'bi-graph-up', 'actions' => ['view']],
+            ['func' => 'checks',      'url' => 'sys015/checks',      'label' => 'menu.mon_checks',      'icon' => 'bi-check2-circle', 'actions' => ['view', 'edit']],
+            ['func' => 'settings',    'url' => 'sys015/settings',    'label' => 'menu.mon_settings',    'icon' => 'bi-sliders', 'actions' => ['view', 'edit']],
         ],
     ],
-    'sys024' => [
-        'icon' => 'bi-shield-lock', 'label' => 'module.sys024',
+    'sys005' => [
+        'icon' => 'bi-journal-text', 'label' => 'module.sys005',
         'items' => [
-            ['func' => 'policy',     'url' => 'sys024/policy',     'label' => 'menu.sec_policy',     'icon' => 'bi-shield-check', 'actions' => ['view', 'edit']],
-            ['func' => 'iprules',    'url' => 'sys024/iprules',    'label' => 'menu.sec_iprules',    'icon' => 'bi-globe2', 'actions' => $crud],
-            ['func' => 'events',     'url' => 'sys024/events',     'label' => 'menu.sec_events',     'icon' => 'bi-exclamation-triangle', 'actions' => ['view', 'edit']],
-            ['func' => 'sessions',   'url' => 'sys024/sessions',   'label' => 'menu.sec_sessions',   'icon' => 'bi-person-lock', 'actions' => ['view', 'edit']],
-            ['func' => 'encryption', 'url' => 'sys024/encryption', 'label' => 'menu.sec_encryption', 'icon' => 'bi-file-lock2', 'actions' => ['view', 'edit']],
+            ['func' => 'operations', 'url' => 'sys005/operations', 'label' => 'menu.operations', 'icon' => 'bi-activity',       'actions' => ['view']],
+            ['func' => 'datalogs',   'url' => 'sys005/datalogs',   'label' => 'menu.datalogs',   'icon' => 'bi-clock-history', 'actions' => ['view']],
+        ],
+    ],
+    'sys017' => [
+        'icon' => 'bi-lightning-charge', 'label' => 'module.sys017',
+        'items' => [
+            ['func' => 'dashboard',  'url' => 'sys017/dashboard',  'label' => 'menu.cache_dashboard',  'icon' => 'bi-speedometer', 'actions' => ['view', 'delete']],
+            ['func' => 'namespaces', 'url' => 'sys017/namespaces', 'label' => 'menu.cache_namespaces', 'icon' => 'bi-collection', 'actions' => $crud],
+            ['func' => 'entries',    'url' => 'sys017/entries',    'label' => 'menu.cache_entries',    'icon' => 'bi-list-ul', 'actions' => ['view', 'delete']],
+            ['func' => 'rules',      'url' => 'sys017/rules',      'label' => 'menu.cache_rules',      'icon' => 'bi-arrow-repeat', 'actions' => $crud],
+            ['func' => 'logs',       'url' => 'sys017/logs',       'label' => 'menu.cache_logs',       'icon' => 'bi-journal-check', 'actions' => ['view']],
+            ['func' => 'settings',   'url' => 'sys017/settings',   'label' => 'menu.cache_settings',   'icon' => 'bi-sliders', 'actions' => ['view', 'edit']],
+        ],
+    ],
+    'sys014' => [
+        'icon' => 'bi-safe', 'label' => 'module.sys014',
+        'items' => [
+            ['func' => 'backups',   'url' => 'sys014/backups',   'label' => 'menu.backups',          'icon' => 'bi-archive',     'actions' => ['view', 'add', 'edit', 'delete']],
+            ['func' => 'schedules', 'url' => 'sys014/schedules', 'label' => 'menu.backup_schedules', 'icon' => 'bi-alarm',       'actions' => $crud],
+            ['func' => 'restores',  'url' => 'sys014/restores',  'label' => 'menu.restores',         'icon' => 'bi-clock-history', 'actions' => ['view', 'add']],
         ],
     ],
     'sys025' => [
@@ -211,6 +146,71 @@ return [
             ['func' => 'windows',  'url' => 'sys025/windows',  'label' => 'menu.mt_windows',  'icon' => 'bi-calendar-event', 'actions' => $crud],
             ['func' => 'logs',     'url' => 'sys025/logs',     'label' => 'menu.mt_logs',     'icon' => 'bi-journal-text', 'actions' => ['view', 'add']],
             ['func' => 'settings', 'url' => 'sys025/settings', 'label' => 'menu.mt_settings', 'icon' => 'bi-sliders', 'actions' => ['view', 'edit']],
+        ],
+    ],
+    'com001' => [
+        'icon' => 'bi-bell', 'label' => 'module.com001',
+        'items' => [
+            ['func' => 'notifications', 'url' => 'com001/notifications', 'label' => 'menu.notifications', 'icon' => 'bi-megaphone', 'actions' => ['view', 'add', 'delete']],
+        ],
+    ],
+    'com003' => [
+        'icon' => 'bi-folder2-open', 'label' => 'module.com003',
+        'items' => [
+            ['func' => 'files', 'url' => 'com003/files', 'label' => 'menu.files',      'icon' => 'bi-files',       'actions' => $crud],
+            ['func' => 'types', 'url' => 'com003/types', 'label' => 'menu.file_types', 'icon' => 'bi-file-earmark-check', 'actions' => $crud],
+        ],
+    ],
+    'com004' => [
+        'icon' => 'bi-file-earmark-text', 'label' => 'module.com004',
+        'items' => [
+            ['func' => 'documents',  'url' => 'com004/documents',  'label' => 'menu.documents',      'icon' => 'bi-file-earmark-richtext', 'actions' => ['view', 'add', 'edit', 'delete', 'approve']],
+            ['func' => 'categories', 'url' => 'com004/categories', 'label' => 'menu.doc_categories', 'icon' => 'bi-tags',                      'actions' => $crud],
+        ],
+    ],
+    'com002' => [
+        'icon' => 'bi-search', 'label' => 'module.com002',
+        'items' => [
+            ['func' => 'search',   'url' => 'com002/search',  'label' => 'menu.search_page',     'icon' => 'bi-search', 'actions' => ['view']],
+            ['func' => 'saved',    'url' => 'com002/saved',   'label' => 'menu.search_saved',    'icon' => 'bi-bookmark-star', 'actions' => ['view', 'add', 'delete']],
+            ['func' => 'sources',  'url' => 'com002/sources', 'label' => 'menu.search_sources',  'icon' => 'bi-database-gear', 'actions' => ['view', 'edit']],
+            ['func' => 'logs',     'url' => 'com002/logs',    'label' => 'menu.search_logs',     'icon' => 'bi-journal-check', 'actions' => ['view']],
+            ['func' => 'settings', 'url' => 'com002/settings', 'label' => 'menu.search_settings', 'icon' => 'bi-sliders', 'actions' => ['view', 'edit']],
+        ],
+    ],
+    'com005' => [
+        'icon' => 'bi-bar-chart-line', 'label' => 'module.com005',
+        'items' => [
+            ['func' => 'reports',  'url' => 'com005/reports',  'label' => 'menu.rpt_reports',  'icon' => 'bi-file-earmark-bar-graph', 'actions' => $crud],
+            ['func' => 'history',  'url' => 'com005/history',  'label' => 'menu.rpt_history',  'icon' => 'bi-clock-history', 'actions' => ['view', 'delete']],
+            ['func' => 'settings', 'url' => 'com005/settings', 'label' => 'menu.rpt_settings', 'icon' => 'bi-sliders', 'actions' => ['view', 'edit']],
+        ],
+    ],
+    'com007' => [
+        'icon' => 'bi-arrow-left-right', 'label' => 'module.com007',
+        'items' => [
+            ['func' => 'imports', 'url' => 'com007/imports', 'label' => 'menu.imports', 'icon' => 'bi-box-arrow-in-down', 'actions' => ['view', 'add', 'edit', 'delete']],
+            ['func' => 'exports', 'url' => 'com007/exports', 'label' => 'menu.exports', 'icon' => 'bi-box-arrow-up',      'actions' => ['view', 'add', 'delete']],
+        ],
+    ],
+    'com008' => [
+        'icon' => 'bi-ui-checks-grid', 'label' => 'module.com008',
+        'items' => [
+            ['func' => 'fields', 'url' => 'com008/fields', 'label' => 'menu.cf_fields', 'icon' => 'bi-input-cursor', 'actions' => $crud],
+            ['func' => 'values', 'url' => 'com008/values', 'label' => 'menu.cf_values', 'icon' => 'bi-table', 'actions' => ['view', 'edit']],
+        ],
+    ],
+    'com006' => [
+        'icon' => 'bi-stars', 'label' => 'module.com006',
+        'items' => [
+            ['func' => 'chat',     'url' => 'com006/chat',     'label' => 'menu.ai_chat',     'icon' => 'bi-chat-dots', 'actions' => ['view', 'add', 'delete']],
+            ['func' => 'analysis', 'url' => 'com006/analysis', 'label' => 'menu.ai_analysis', 'icon' => 'bi-graph-up-arrow', 'actions' => ['view']],
+            ['func' => 'docs',     'url' => 'com006/docs',     'label' => 'menu.ai_docs',     'icon' => 'bi-file-earmark-text', 'actions' => $crud],
+            ['func' => 'schemas',  'url' => 'com006/schemas',  'label' => 'menu.ai_schemas',  'icon' => 'bi-input-cursor-text', 'actions' => $crud],
+            ['func' => 'models',   'url' => 'com006/models',   'label' => 'menu.ai_models',   'icon' => 'bi-cpu', 'actions' => $crud],
+            ['func' => 'quotas',   'url' => 'com006/quotas',   'label' => 'menu.ai_quotas',   'icon' => 'bi-speedometer2', 'actions' => $crud],
+            ['func' => 'usage',    'url' => 'com006/usage',    'label' => 'menu.ai_usage',    'icon' => 'bi-receipt', 'actions' => ['view']],
+            ['func' => 'settings', 'url' => 'com006/settings', 'label' => 'menu.ai_settings', 'icon' => 'bi-sliders', 'actions' => ['view', 'edit']],
         ],
     ],
     'bsn001' => [
