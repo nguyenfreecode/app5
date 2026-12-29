@@ -8,7 +8,6 @@ use Phalcon\Db\Adapter\Pdo\Mysql;
 use Phalcon\Di\FactoryDefault;
 use Phalcon\Mvc\Application;
 use Phalcon\Mvc\Router;
-use Phalcon\Mvc\Url;
 use Phalcon\Mvc\View;
 use Phalcon\Mvc\View\Engine\Php as PhpEngine;
 use Phalcon\Session\Adapter\Stream as SessionStream;
@@ -186,7 +185,7 @@ final class Bootstrap
 
         $baseUri = $config['base_uri'] ?? $this->detectBaseUri();   // tinh truoc: trong closure DI, $this tro toi container
         $di->setShared('url', function () use ($baseUri) {
-            $url = new Url();
+            $url = new ShortUrl();
             $url->setBaseUri($baseUri);
             return $url;
         });
@@ -207,6 +206,12 @@ final class Bootstrap
             $r->add('/:module/:controller/:action/:params', ['module' => 1, 'controller' => 2, 'action' => 3, 'params' => 4]);
             $r->add('/:module/:controller/:action', ['module' => 1, 'controller' => 2, 'action' => 3]);
             $r->add('/:module/:controller', ['module' => 1, 'controller' => 2, 'action' => 'index']);
+            // URL rut gon cua controller chinh (them sau nen duoc xet truoc); ten controller khac van di theo route chung
+            foreach (ShortUrl::map() as $module => $main) {
+                $others = implode('|', ShortUrl::controllers($module));
+                $r->add("/$module", ['module' => $module, 'controller' => $main, 'action' => 'index']);
+                $r->add("#^/$module/(?!(?:$others)(?:/|$))([a-z0-9_-]+)(/.*)?$#D", ['module' => $module, 'controller' => $main, 'action' => 1, 'params' => 2]);
+            }
             return $r;
         });
 
