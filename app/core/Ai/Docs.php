@@ -18,7 +18,7 @@ final class Docs
 
     public static function schemas(bool $onlyEnabled = true): array
     {
-        $rows = Repo::all('SELECT * FROM com006schemas WHERE deleted_at IS NULL' . ($onlyEnabled ? ' AND enabled = 1' : '') . ' ORDER BY name');
+        $rows = Repo::all('SELECT * FROM com_ai_schemas WHERE deleted_at IS NULL' . ($onlyEnabled ? ' AND enabled = 1' : '') . ' ORDER BY name');
         foreach ($rows as &$r) {
             $r['fields_arr'] = (array) json_decode((string) $r['fields'], true);
         }

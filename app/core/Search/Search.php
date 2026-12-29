@@ -6,7 +6,7 @@ namespace App\Core\Search;
 use App\Core\Repo;
 
 /**
- * Tim kiem tap trung (com002). Chi muc FULLTEXT (com002index) chi dung de THU HEP ung vien;
+ * Tim kiem tap trung (com_search). Chi muc FULLTEXT (com_search_index) chi dung de THU HEP ung vien;
  * moi ket qua luon JOIN lai bang goc va ap dung dung quy tac xem cua module do (visible), nen khong bao gio vuot quyen
  * va khong hien ban ghi da xoa du chi muc chua kip cap nhat.
  */
@@ -25,7 +25,7 @@ final class Search
     public static function setting(string $k, string $d = ''): string
     {
         if (!array_key_exists($k, self::$set)) {
-            $v = Repo::val('SELECT setting_value FROM com002settings WHERE setting_key = ?', [$k]);
+            $v = Repo::val('SELECT setting_value FROM com_search_settings WHERE setting_key = ?', [$k]);
             self::$set[$k] = $v === null || $v === false ? null : (string) $v;
         }
         return self::$set[$k] ?? $d;
@@ -33,14 +33,14 @@ final class Search
 
     public static function saveSetting(string $k, string $v): void
     {
-        Repo::exec('INSERT INTO com002settings (setting_key, setting_value) VALUES (?, ?) ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)', [$k, $v]);
+        Repo::exec('INSERT INTO com_search_settings (setting_key, setting_value) VALUES (?, ?) ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)', [$k, $v]);
         self::$set[$k] = $v;
     }
 
     public static function ensureSources(): void
     {
         foreach (array_keys(self::config()) as $e) {
-            Repo::exec('INSERT IGNORE INTO com002sources (entity, enabled) VALUES (?, 1)', [$e]);
+            Repo::exec('INSERT IGNORE INTO com_search_sources (entity, enabled) VALUES (?, 1)', [$e]);
         }
     }
 
@@ -131,7 +131,7 @@ final class Search
             array_push($bind, $entity, (int) $r['id'], $code ?: null, $title, $body ?: null, self::fold($code) ?: null, self::fold($title), $body !== '' ? self::fold($body) : null,
                 $r['node_id'] !== null ? (int) $r['node_id'] : null, $r['upd'], $now);
         }
-        Repo::exec('INSERT INTO com002index (entity, ref_id, code, title, body, code_f, title_f, body_f, node_id, src_updated_at, indexed_at) VALUES ' . implode(',', $vals)
+        Repo::exec('INSERT INTO com_search_index (entity, ref_id, code, title, body, code_f, title_f, body_f, node_id, src_updated_at, indexed_at) VALUES ' . implode(',', $vals)
             . ' ON DUPLICATE KEY UPDATE code = VALUES(code), title = VALUES(title), body = VALUES(body), code_f = VALUES(code_f), title_f = VALUES(title_f), body_f = VALUES(body_f), node_id = VALUES(node_id), src_updated_at = VALUES(src_updated_at), indexed_at = VALUES(indexed_at)', $bind);
     }
 
@@ -145,7 +145,7 @@ final class Search
         @set_time_limit(0);
         self::ensureSources();
         $t0 = microtime(true);
-        $src = Repo::one('SELECT * FROM com002sources WHERE entity = ?', [$entity]);
+        $src = Repo::one('SELECT * FROM com_search_sources WHERE entity = ?', [$entity]);
         $since = !$full && $src['last_indexed_at'] ? date('Y-m-d H:i:s', strtotime((string) $src['last_indexed_at']) - 15) : null;
         $started = Repo::now();
         $ix = $cfg['index'];
@@ -168,12 +168,12 @@ final class Search
             if ($full) {
                 self::cleanup($entity, $cfg);
             }
-            $cnt = (int) Repo::val('SELECT COUNT(*) FROM com002index WHERE entity = ?', [$entity]);
+            $cnt = (int) Repo::val('SELECT COUNT(*) FROM com_search_index WHERE entity = ?', [$entity]);
             $ms = (int) round((microtime(true) - $t0) * 1000);
-            Repo::exec('UPDATE com002sources SET last_indexed_at = ?, last_full_at = IF(?, ?, last_full_at), doc_count = ?, last_ms = ?, last_error = NULL WHERE entity = ?', [$started, $full ? 1 : 0, $started, $cnt, $ms, $entity]);
+            Repo::exec('UPDATE com_search_sources SET last_indexed_at = ?, last_full_at = IF(?, ?, last_full_at), doc_count = ?, last_ms = ?, last_error = NULL WHERE entity = ?', [$started, $full ? 1 : 0, $started, $cnt, $ms, $entity]);
             return ['rows' => $n, 'ms' => $ms];
         } catch (\Throwable $e) {
-            Repo::exec('UPDATE com002sources SET last_error = ? WHERE entity = ?', [mb_substr($e->getMessage(), 0, 290), $entity]);
+            Repo::exec('UPDATE com_search_sources SET last_error = ? WHERE entity = ?', [mb_substr($e->getMessage(), 0, 290), $entity]);
             return ['rows' => $n, 'ms' => 0, 'error' => $e->getMessage()];
         }
     }
@@ -181,7 +181,7 @@ final class Search
     private static function cleanup(string $entity, array $cfg): void
     {
         $ix = $cfg['index'];
-        Repo::exec("DELETE i FROM com002index i WHERE i.entity = ? AND NOT EXISTS (SELECT 1 FROM {$ix['from']} WHERE t.id = i.ref_id AND ({$ix['where']}))", [$entity]);
+        Repo::exec("DELETE i FROM com_search_index i WHERE i.entity = ? AND NOT EXISTS (SELECT 1 FROM {$ix['from']} WHERE t.id = i.ref_id AND ({$ix['where']}))", [$entity]);
     }
 
     /** Dong bo them (cron moi phut) cac nguon dang bat; moi gio don dep. */
@@ -189,7 +189,7 @@ final class Search
     {
         self::ensureSources();
         $out = [];
-        foreach (Repo::all('SELECT entity FROM com002sources WHERE enabled = 1') as $s) {
+        foreach (Repo::all('SELECT entity FROM com_search_sources WHERE enabled = 1') as $s) {
             if (isset(self::config()[$s['entity']])) {
                 $r = self::reindex($s['entity'], false);
                 if ($r['rows']) {
@@ -201,7 +201,7 @@ final class Search
             }
         }
         if (date('i') === '41') {
-            Repo::exec('DELETE FROM com002logs WHERE created_at < ?', [date('Y-m-d H:i:s', time() - max(1, (int) self::setting('log_days', '90')) * 86400)]);
+            Repo::exec('DELETE FROM com_search_logs WHERE created_at < ?', [date('Y-m-d H:i:s', time() - max(1, (int) self::setting('log_days', '90')) * 86400)]);
         }
         return $out;
     }
@@ -215,7 +215,7 @@ final class Search
         }
         $ix = $cfg['index'];
         $rows = Repo::all("SELECT {$ix['select']}, {$ix['upd']} AS upd FROM {$ix['from']} WHERE ({$ix['where']}) AND t.id = ?", [$id]);
-        $rows ? self::upsert($entity, $rows) : Repo::exec('DELETE FROM com002index WHERE entity = ? AND ref_id = ?', [$entity, $id]);
+        $rows ? self::upsert($entity, $rows) : Repo::exec('DELETE FROM com_search_index WHERE entity = ? AND ref_id = ?', [$entity, $id]);
     }
 
     /** Nguon chua tung lap chi muc: tu lap neu nho (<=20000 dong), ngc lai tra ve danh sach de bao quan tri. @return string[] */
@@ -223,7 +223,7 @@ final class Search
     {
         self::ensureSources();
         $big = [];
-        foreach (Repo::all('SELECT entity FROM com002sources WHERE enabled = 1 AND last_indexed_at IS NULL') as $s) {
+        foreach (Repo::all('SELECT entity FROM com_search_sources WHERE enabled = 1 AND last_indexed_at IS NULL') as $s) {
             $cfg = self::config()[$s['entity']] ?? null;
             if (!$cfg) {
                 continue;
@@ -240,7 +240,7 @@ final class Search
     public static function allowed(): array
     {
         self::ensureSources();
-        $on = array_column(Repo::all('SELECT entity FROM com002sources WHERE enabled = 1'), 'entity');
+        $on = array_column(Repo::all('SELECT entity FROM com_search_sources WHERE enabled = 1'), 'entity');
         $acl = di('acl');
         $out = [];
         foreach (self::config() as $e => $c) {
@@ -328,7 +328,7 @@ final class Search
         foreach ($use as $e) {
             $c = $allowed[$e];
             [$vw, $vb] = $c['visible']($uid);
-            $parts[] = "(SELECT i.id AS iid, i.entity, i.ref_id, ($score) AS score, i.src_updated_at AS upd FROM com002index i JOIN " . self::table($c) . " t ON t.id = i.ref_id
+            $parts[] = "(SELECT i.id AS iid, i.entity, i.ref_id, ($score) AS score, i.src_updated_at AS upd FROM com_search_index i JOIN " . self::table($c) . " t ON t.id = i.ref_id
                 WHERE i.entity = ? AND ($cond)$extra AND ({$c['index']['where']}) AND ($vw) ORDER BY " . ($newest ? 'upd' : 'score') . " DESC LIMIT " . $cap . ')';
             $bind = array_merge($bind, $sb, [$e], $cb, $eb, $vb);
         }
@@ -356,7 +356,7 @@ final class Search
         $hits = array_slice($all, ($page - 1) * $size, $size);
         if ($hits) {
             [$ph, $ib] = Repo::in(array_column($hits, 'iid'));
-            $docs = array_column(Repo::all("SELECT id, code, title, body, node_id FROM com002index WHERE id IN ($ph)", $ib), null, 'id');
+            $docs = array_column(Repo::all("SELECT id, code, title, body, node_id FROM com_search_index WHERE id IN ($ph)", $ib), null, 'id');
             $nodes = [];
             foreach (Repo::all('SELECT id, code FROM sys_org_nodes WHERE id IN (' . implode(',', array_unique(array_map('intval', array_filter(array_column($docs, 'node_id'))) ?: [0])) . ')') as $n) {
                 $nodes[$n['id']] = $n['code'];
@@ -389,7 +389,7 @@ final class Search
         $out = [];
         foreach ($allowed as $e => $c) {
             [$vw, $vb] = $c['visible']($uid);
-            $rows = Repo::all("SELECT i.ref_id, i.code, i.title FROM com002index i JOIN " . self::table($c) . " t ON t.id = i.ref_id WHERE i.entity = ? AND (i.code_f LIKE ? OR i.title_f LIKE ?) AND ({$c['index']['where']}) AND ($vw) ORDER BY i.code_f = ? DESC, i.title LIMIT 3",
+            $rows = Repo::all("SELECT i.ref_id, i.code, i.title FROM com_search_index i JOIN " . self::table($c) . " t ON t.id = i.ref_id WHERE i.entity = ? AND (i.code_f LIKE ? OR i.title_f LIKE ?) AND ({$c['index']['where']}) AND ($vw) ORDER BY i.code_f = ? DESC, i.title LIMIT 3",
                 array_merge([$e, $l, $l], $vb, [self::fold($q)]));
             foreach ($rows as $r) {
                 $out[] = ['label' => t($c['label']), 'code' => $r['code'], 'title' => $r['title'], 'icon' => $c['icon'], 'url' => url(str_replace('{id}', (string) $r['ref_id'], $c['url']))];
@@ -406,6 +406,6 @@ final class Search
         if (self::setting('log_enabled', '1') !== '1' || trim($kw) === '') {
             return;
         }
-        Repo::exec('INSERT INTO com002logs (user_id, keyword, mode, entities, result_count, duration_ms, created_at) VALUES (?,?,?,?,?,?,?)', [$uid, mb_substr($kw, 0, 200), $mode, mb_substr(implode(',', $entities), 0, 290) ?: null, $count, $ms, Repo::now()]);
+        Repo::exec('INSERT INTO com_search_logs (user_id, keyword, mode, entities, result_count, duration_ms, created_at) VALUES (?,?,?,?,?,?,?)', [$uid, mb_substr($kw, 0, 200), $mode, mb_substr(implode(',', $entities), 0, 290) ?: null, $count, $ms, Repo::now()]);
     }
 }

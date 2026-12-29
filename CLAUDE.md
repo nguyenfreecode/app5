@@ -31,7 +31,7 @@ System configuration and shared data follow their defined scope.
 ## 4. Database Rules
 - Follow the project's database naming convention.
 - Name new tables `<module>_<entity>`, with `_` between the module code and the entity: `sys_org_nodes`, not `sys_orgnodes`; `com010_items`, not `com010items`. Use plural snake_case for the entity.
-- Existing tables without that `_` (e.g. `com001notifications`) keep their names; do not rename them unless asked.
+- Existing tables without that `_` (e.g. `bsn001products`) keep their names; do not rename them unless asked.
 - Use foreign keys where appropriate.
 - Use indexes appropriately.
 - Use soft delete by default.

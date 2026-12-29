@@ -1,0 +1,97 @@
+<?php
+use App\Core\Templates;
+
+$tid = (int) ($t['id'] ?? 0);
+$sel = fn($a, $b): string => (string) $a === (string) $b ? 'selected' : '';
+$stc = ['draft' => 'warning', 'published' => 'success', 'archived' => 'secondary'];
+?>
+<div class="card mb-3">
+  <div class="card-header d-flex flex-wrap gap-2 align-items-center">
+    <a href="<?= url('com_template/templates') ?>" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i> <?= e(t('common.back')) ?></a>
+    <?php if ($t): ?>
+      <span class="badge text-bg-<?= $draft ? 'warning' : 'success' ?>"><?= e(t($draft ? 'tpl.editing_draft' : 'tpl.editing_published')) ?></span>
+      <span class="ms-auto d-flex gap-1">
+        <a class="btn btn-sm btn-outline-info" href="<?= url('com_template/templates/preview/' . $tid) ?>"><i class="bi bi-eye"></i> <?= e(t('tpl.preview')) ?></a>
+        <?php if ($draft && $canPublish): ?><form method="post" action="<?= url('com_template/templates/publish') ?>"><?= csrf_field() ?><input type="hidden" name="id" value="<?= $tid ?>"><button class="btn btn-sm btn-success"><i class="bi bi-cloud-check"></i> <?= e(t('tpl.publish')) ?> v<?= (int) $draft['version_no'] ?></button></form><?php endif; ?>
+        <?php if ($draft && $t['current_version_id']): ?><form method="post" action="<?= url('com_template/templates/discard') ?>" data-confirm="<?= e(t('tpl.confirm_discard')) ?>"><?= csrf_field() ?><input type="hidden" name="id" value="<?= $tid ?>"><button class="btn btn-sm btn-outline-danger"><i class="bi bi-x-circle"></i> <?= e(t('tpl.discard')) ?></button></form><?php endif; ?>
+      </span>
+    <?php endif; ?>
+  </div>
+  <form method="post" action="<?= url('com_template/templates/save') ?>"><?= csrf_field() ?>
+    <?php if ($tid): ?><input type="hidden" name="id" value="<?= $tid ?>"><?php endif; ?>
+    <div class="card-body">
+      <?php if ($error): ?><div class="alert alert-danger"><?= e($error) ?></div><?php endif; ?>
+      <div class="row">
+        <div class="col-md-3 mb-3"><label class="form-label"><?= e(t('field.code')) ?> *</label><input class="form-control" name="code" maxlength="60" required value="<?= e($v['code'] ?? '') ?>"></div>
+        <div class="col-md-5 mb-3"><label class="form-label"><?= e(t('field.name')) ?> *</label><input class="form-control" name="name" maxlength="150" required value="<?= e($v['name'] ?? '') ?>"></div>
+        <div class="col-md-2 mb-3"><label class="form-label"><?= e(t('tpl.type')) ?></label><select class="form-select" name="type" <?= $t ? 'disabled' : '' ?>>
+          <?php foreach (Templates::TYPES as $k): ?><option value="<?= $k ?>" <?= $sel($v['type'] ?? '', $k) ?>><?= e(t('tpl.type.' . $k)) ?></option><?php endforeach; ?></select></div>
+        <div class="col-md-2 mb-3"><label class="form-label"><?= e(t('field.category')) ?></label><input class="form-control" name="category" maxlength="60" value="<?= e($v['category'] ?? '') ?>"></div>
+        <div class="col-md-3 mb-3"><label class="form-label"><?= e(t('tpl.owner_module')) ?></label><select class="form-select" name="module"><option value=""><?= e(t('tpl.common')) ?></option>
+          <?php foreach ($modules as $k => $n): ?><option value="<?= e($k) ?>" <?= $sel($v['module'] ?? '', $k) ?>><?= e($n) ?></option><?php endforeach; ?></select></div>
+        <div class="col-md-3 mb-3"><label class="form-label"><?= e(t('field.doc_type')) ?></label><input class="form-control" name="doc_type" maxlength="80" placeholder="bsn001.products" value="<?= e($v['doc_type'] ?? '') ?>"></div>
+        <div class="col-md-3 mb-3"><label class="form-label"><?= e(t('field.scope_node')) ?></label><select class="form-select" name="node_id">
+          <?php foreach ($nodes as $k => $n): ?><option value="<?= e((string) $k) ?>" <?= $sel($v['node_id'] ?? '', $k) ?>><?= e($n) ?></option><?php endforeach; ?></select></div>
+        <div class="col-md-3 mb-3"><label class="form-label"><?= e(t('tpl.visibility')) ?></label><select class="form-select" name="visibility">
+          <?php foreach (Templates::VISIBILITY as $k): ?><option value="<?= $k ?>" <?= $sel($v['visibility'] ?? '', $k) ?>><?= e(t('tpl.vis.' . $k)) ?></option><?php endforeach; ?></select></div>
+        <div class="col-md-3 mb-3"><label class="form-label"><?= e(t('tpl.layout')) ?></label><select class="form-select" name="layout_id"><option value="">—</option>
+          <?php foreach ($layouts as $k => $n): if ($k !== $tid): ?><option value="<?= $k ?>" <?= $sel($v['layout_id'] ?? '', $k) ?>><?= e($n) ?></option><?php endif; endforeach; ?></select></div>
+        <div class="col-md-2 mb-3"><label class="form-label"><?= e(t('tpl.paper')) ?></label><select class="form-select" name="paper"><?php foreach (Templates::PAPERS as $k): ?><option <?= $sel($v['paper'] ?? '', $k) ?>><?= $k ?></option><?php endforeach; ?></select></div>
+        <div class="col-md-2 mb-3"><label class="form-label"><?= e(t('tpl.orientation')) ?></label><select class="form-select" name="orientation"><?php foreach (['portrait', 'landscape'] as $k): ?><option value="<?= $k ?>" <?= $sel($v['orientation'] ?? '', $k) ?>><?= e(t('tpl.' . $k)) ?></option><?php endforeach; ?></select></div>
+        <div class="col-md-2 mb-3"><label class="form-label"><?= e(t('tpl.margin')) ?></label><input type="number" min="0" max="50" class="form-control" name="margin_mm" value="<?= (int) ($v['margin_mm'] ?? 15) ?>"></div>
+        <div class="col-md-3 mb-3"><label class="form-label"><?= e(t('field.status')) ?></label><select class="form-select" name="status" <?= $canPublish ? '' : 'disabled' ?>>
+          <?php foreach (['active', 'inactive'] as $k): ?><option value="<?= $k ?>" <?= $sel($v['status'] ?? '', $k) ?>><?= e(t('status.' . $k)) ?></option><?php endforeach; ?></select></div>
+        <div class="col-12 mb-3"><div class="form-check"><input class="form-check-input" type="checkbox" name="is_default" value="1" id="isDef" <?= !empty($v['is_default']) ? 'checked' : '' ?> <?= $canPublish ? '' : 'disabled' ?>><label class="form-check-label" for="isDef"><?= e(t('tpl.is_default')) ?></label></div></div>
+        <div class="col-12 mb-3"><label class="form-label"><?= e(t('field.description')) ?></label><input class="form-control" name="description" maxlength="500" value="<?= e($v['description'] ?? '') ?>"></div>
+        <div class="col-12 mb-3"><label class="form-label"><?= e(t('tpl.shared_modules')) ?></label><div class="d-flex flex-wrap gap-3">
+          <?php foreach ($modules as $k => $n): if (str_starts_with($k, 'sys')) continue; ?><div class="form-check"><input class="form-check-input" type="checkbox" name="modules[]" value="<?= e($k) ?>" id="m_<?= e($k) ?>" <?= in_array($k, $selModules, true) ? 'checked' : '' ?>><label class="form-check-label" for="m_<?= e($k) ?>"><?= e($n) ?></label></div><?php endforeach; ?>
+        </div><div class="form-text"><?= e(t('tpl.help.modules')) ?></div></div>
+      </div>
+
+      <div class="alert alert-light border small"><?= e(t('tpl.help.syntax')) ?><br>
+        <code>{{customer.name}}</code> <code>{{total|money}}</code> <code>{{due|date}}</code> <code>{{note|nl2br}}</code> <code>{{#each items}}…{{index}} {{name}}…{{/each}}</code> <code>{{#if note}}…{{else}}…{{/if}}</code> <code>{{content}}</code><br>
+        <code>{{company.name}}</code> <code>{{node.name}}</code> <code>{{user.name}}</code> <code>{{today|date}}</code> <code>{{app_url}}</code></div>
+
+      <ul class="nav nav-tabs" role="tablist"><?php foreach ($langs as $i => $l): ?><li class="nav-item"><button type="button" class="nav-link <?= $i ? '' : 'active' ?>" data-bs-toggle="tab" data-bs-target="#lg_<?= e($l['code']) ?>"><?= e($l['name']) ?> (<?= e($l['code']) ?>)<?= trim((string) ($c[$l['code']]['body'] ?? '')) !== '' ? ' <i class="bi bi-dot"></i>' : '' ?></button></li><?php endforeach; ?></ul>
+      <div class="tab-content border border-top-0 p-3 mb-3">
+        <?php foreach ($langs as $i => $l): $k = $l['code']; ?>
+        <div class="tab-pane fade <?= $i ? '' : 'show active' ?>" id="lg_<?= e($k) ?>">
+          <div class="mb-3"><label class="form-label"><?= e(t('tpl.subject')) ?></label><input class="form-control" name="subject_<?= e($k) ?>" maxlength="300" value="<?= e($c[$k]['subject'] ?? '') ?>"></div>
+          <div class="mb-3"><label class="form-label"><?= e(t('tpl.body')) ?></label><textarea class="form-control font-monospace" rows="16" name="body_<?= e($k) ?>"><?= e($c[$k]['body'] ?? '') ?></textarea></div>
+          <div><label class="form-label">CSS</label><textarea class="form-control font-monospace" rows="4" name="css_<?= e($k) ?>"><?= e($c[$k]['css'] ?? '') ?></textarea></div>
+        </div><?php endforeach; ?>
+      </div>
+
+      <div class="mb-3"><label class="form-label"><?= e(t('tpl.variables')) ?></label><textarea class="form-control font-monospace" rows="6" name="variables" placeholder="customer.name|Khách hàng|text|1|Công ty ABC"><?= e($varsText) ?></textarea><div class="form-text"><?= e(t('tpl.help.variables')) ?></div></div>
+      <div><label class="form-label"><?= e(t('tpl.change_note')) ?></label><input class="form-control" name="change_note" maxlength="500" value="<?= e($draft['change_note'] ?? '') ?>"></div>
+    </div>
+    <div class="card-footer"><button class="btn btn-primary"><i class="bi bi-check-lg"></i> <?= e(t('tpl.save_draft')) ?></button> <a class="btn btn-outline-secondary" href="<?= url('com_template/templates') ?>"><?= e(t('common.cancel')) ?></a></div>
+  </form>
+</div>
+
+<?php if ($t): ?>
+<div class="row">
+  <div class="col-lg-6"><div class="card mb-3"><div class="card-header"><h3 class="card-title"><?= e(t('tpl.versions')) ?></h3></div>
+    <div class="card-body p-0 table-responsive"><table class="table table-sm mb-0 align-middle"><tbody>
+      <?php foreach ($versions as $ver): ?><tr>
+        <td>v<?= (int) $ver['version_no'] ?> <span class="badge text-bg-<?= $stc[$ver['status']] ?>"><?= e(t('tpl.st.' . $ver['status'])) ?></span></td>
+        <td><?= e((string) $ver['change_note']) ?><?= $ver['published_at'] ? '<br><small class="text-muted">' . e($ver['publisher'] . ' · ' . fmt_datetime($ver['published_at'])) . '</small>' : '' ?></td>
+        <td class="text-end text-nowrap"><a class="btn btn-sm btn-outline-info" href="<?= url('com_template/templates/preview/' . $tid . '?v=' . (int) $ver['id']) ?>"><i class="bi bi-eye"></i></a>
+          <?php if ($ver['status'] !== 'draft'): ?><form method="post" action="<?= url('com_template/templates/restoreversion') ?>" class="d-inline" data-confirm="<?= e(t('tpl.confirm_restore')) ?>"><?= csrf_field() ?><input type="hidden" name="id" value="<?= $tid ?>"><input type="hidden" name="version_id" value="<?= (int) $ver['id'] ?>"><button class="btn btn-sm btn-outline-primary" title="<?= e(t('common.restore')) ?>"><i class="bi bi-arrow-counterclockwise"></i></button></form><?php endif; ?></td></tr><?php endforeach; ?>
+    </tbody></table></div></div></div>
+  <?php if ($t['_p']['manage']): ?>
+  <div class="col-lg-6"><div class="card mb-3"><div class="card-header"><h3 class="card-title"><?= e(t('tpl.sharing')) ?></h3></div>
+    <div class="card-body">
+      <form method="post" action="<?= url('com_template/templates/share') ?>" class="row g-2 align-items-center mb-3"><?= csrf_field() ?><input type="hidden" name="id" value="<?= $tid ?>">
+        <div class="col"><select class="form-select form-select-sm" name="subject">
+          <?php foreach ($subjects as $type => $list): ?><optgroup label="<?= e(t('tpl.subject.' . $type)) ?>"><?php foreach ($list as $sid => $n): ?><option value="<?= e($type . ':' . $sid) ?>"><?= e($n) ?></option><?php endforeach; ?></optgroup><?php endforeach; ?></select></div>
+        <div class="col-auto"><div class="form-check"><input class="form-check-input" type="checkbox" name="can_edit" value="1" id="canEdit"><label class="form-check-label" for="canEdit"><?= e(t('tpl.can_edit')) ?></label></div></div>
+        <div class="col-auto"><button class="btn btn-sm btn-outline-primary"><i class="bi bi-person-plus"></i> <?= e(t('tpl.share')) ?></button></div></form>
+      <table class="table table-sm mb-0"><tbody>
+        <?php foreach ($shares as $s): ?><tr><td><?= e(t('tpl.subject.' . $s['subject_type'])) ?></td><td><?= e((string) $s['subject_name']) ?></td><td><?= e(t((int) $s['can_edit'] ? 'tpl.can_edit' : 'tpl.can_use')) ?></td>
+          <td class="text-end"><form method="post" action="<?= url('com_template/templates/unshare') ?>" class="d-inline" data-confirm="<?= e(t('msg.confirm_delete')) ?>"><?= csrf_field() ?><input type="hidden" name="id" value="<?= $tid ?>"><input type="hidden" name="share_id" value="<?= (int) $s['id'] ?>"><button class="btn btn-sm btn-outline-danger"><i class="bi bi-x-lg"></i></button></form></td></tr><?php endforeach; ?>
+        <?php if (!$shares): ?><tr><td class="text-muted"><?= e(t('common.no_data')) ?></td></tr><?php endif; ?></tbody></table>
+    </div></div></div>
+  <?php endif; ?>
+</div>
+<?php endif; ?>

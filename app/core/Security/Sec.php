@@ -243,7 +243,7 @@ final class Sec
 
     // ---- Ma hoa ----
     /** Cac cot luu bi mat da ma hoa (bang, cot). */
-    public const SECRET_COLS = [['sys_email_accounts', 'password_enc'], ['com006models', 'api_key_enc'], ['sys_integration_connections', 'secret_enc'], ['sys_user_users', 'totp_secret_enc']];
+    public const SECRET_COLS = [['sys_email_accounts', 'password_enc'], ['com_ai_models', 'api_key_enc'], ['sys_integration_connections', 'secret_enc'], ['sys_user_users', 'totp_secret_enc']];
 
     public static function inventory(): array
     {

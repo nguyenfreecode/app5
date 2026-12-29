@@ -17,7 +17,7 @@ abstract class KvSettingsController extends BaseController
     /** Bang cau hinh cua module: sys_<ten> -> sys_<ten>_settings; ma cu (sys_api) -> sys_api_settings. */
     private function table(): string
     {
-        return $this->mod . (str_starts_with($this->mod, 'sys_') ? '_settings' : 'settings');
+        return $this->mod . (str_contains($this->mod, '_') ? '_settings' : 'settings');
     }
 
     protected function values(): array

@@ -4,7 +4,7 @@ declare(strict_types=1);
 namespace App\Core\Template;
 
 /**
- * Thay bien trong mau (com009). Khong eval/include: noi dung mau chi duoc hieu theo cu phap
+ * Thay bien trong mau (com_template). Khong eval/include: noi dung mau chi duoc hieu theo cu phap
  *   {{ten.con}}  {{tong|money}}  {{#each dong}}..{{/each}}  {{#if co}}..{{else}}..{{/if}}  {{content}} (khung layout)
  * Trong {{#each}}: truong cua dong hien tai, {{this}}, {{index}}. Che do 'html' luon ma hoa gia tri (khong co chen HTML tho).
  */

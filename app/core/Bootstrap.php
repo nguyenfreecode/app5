@@ -30,23 +30,23 @@ final class Bootstrap
         'sys_log' => 'App\\Modules\\Sys_log',
         'sys_workflow' => 'App\\Modules\\Sys_workflow',
         'sys_approval' => 'App\\Modules\\Sys_approval',
-        'com001' => 'App\\Modules\\Com001',
+        'com_notification' => 'App\\Modules\\Com_notification',
         'sys_sequence' => 'App\\Modules\\Sys_sequence',
-        'com003' => 'App\\Modules\\Com003',
-        'com004' => 'App\\Modules\\Com004',
-        'com009' => 'App\\Modules\\Com009',
-        'com007' => 'App\\Modules\\Com007',
+        'com_file' => 'App\\Modules\\Com_file',
+        'com_document' => 'App\\Modules\\Com_document',
+        'com_template' => 'App\\Modules\\Com_template',
+        'com_importexport' => 'App\\Modules\\Com_importexport',
         'sys_email' => 'App\\Modules\\Sys_email',
         'sys_backup' => 'App\\Modules\\Sys_backup',
         'sys_monitor' => 'App\\Modules\\Sys_monitor',
-        'com002' => 'App\\Modules\\Com002',
+        'com_search' => 'App\\Modules\\Com_search',
         'sys_cache' => 'App\\Modules\\Sys_cache',
-        'com005' => 'App\\Modules\\Com005',
-        'com006' => 'App\\Modules\\Com006',
+        'com_report' => 'App\\Modules\\Com_report',
+        'com_ai' => 'App\\Modules\\Com_ai',
         'sys_integration' => 'App\\Modules\\Sys_integration',
         'sys_api' => 'App\\Modules\\Sys_api',
         'sys_scheduler' => 'App\\Modules\\Sys_scheduler',
-        'com008' => 'App\\Modules\\Com008',
+        'com_customfield' => 'App\\Modules\\Com_customfield',
         'sys_security' => 'App\\Modules\\Sys_security',
         'sys_maintenance' => 'App\\Modules\\Sys_maintenance',
         'sys_config' => 'App\\Modules\\Sys_config',
@@ -125,7 +125,7 @@ final class Bootstrap
     private function recordPerf(Application $app, string $uri, $response): void
     {
         try {
-            $module = preg_match('#^(sys\d{3}|sys_[a-z]+|com\d{3}|bsn\d{3})(/|$)#', trim($uri, '/'), $mm) ? $mm[1] : 'other';
+            $module = preg_match('#^((sys|com|bsn)(\d{3}|_[a-z]+))(/|$)#', trim($uri, '/'), $mm) ? $mm[1] : 'other';
             $code = (int) ($response->getStatusCode() ?: 200);
             \App\Core\Monitor\Monitor::record($module, trim($uri, '/'), (string) ($_SERVER['REQUEST_METHOD'] ?? 'GET'),
                 $code, (microtime(true) - (float) ($_SERVER['REQUEST_TIME_FLOAT'] ?? microtime(true))) * 1000, memory_get_peak_usage(true));

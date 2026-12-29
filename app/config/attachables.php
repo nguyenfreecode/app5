@@ -5,7 +5,7 @@ use App\Core\Approval;
 use App\Core\Repo;
 
 /**
- * Dang ky doi tuong co the dinh kem tap tin (com003).
+ * Dang ky doi tuong co the dinh kem tap tin (com_file).
  * ref_type (thuong la ten bang) => [
  *   'view' => fn(int $id, int $uid): bool   // duoc xem/tai tap tin dinh kem
  *   'edit' => fn(int $id, int $uid): bool   // duoc them/xoa tap tin dinh kem
@@ -45,15 +45,15 @@ return [
         },
         'node' => static fn (int $id): int => (int) Repo::val('SELECT node_id FROM sys_approval_requests WHERE id = ?', [$id]),
     ],
-    // tep cua phien ban tai lieu (com004): thua huong quyen tu tai lieu
-    'com004versions' => [
+    // tep cua phien ban tai lieu (com_document): thua huong quyen tu tai lieu
+    'com_document_versions' => [
         'view' => static fn (int $id, int $uid): bool => \App\Core\Documents::forVersion($id, $uid, 'view'),
         'edit' => static fn (int $id, int $uid): bool => \App\Core\Documents::forVersion($id, $uid, 'edit'),
-        'node' => static fn (int $id): int => (int) Repo::val('SELECT d.node_id FROM com004versions v JOIN com004documents d ON d.id = v.document_id WHERE v.id = ?', [$id]),
+        'node' => static fn (int $id): int => (int) Repo::val('SELECT d.node_id FROM com_document_versions v JOIN com_document_documents d ON d.id = v.document_id WHERE v.id = ?', [$id]),
     ],
-    // tep nguon / ket qua cua cong viec nhap xuat (com007): chi nguoi tao (hoac super admin) xem
-    'com007jobs' => [
-        'view' => static fn (int $id, int $uid): bool => (bool) Repo::val('SELECT COUNT(*) FROM com007jobs WHERE id = ? AND created_by = ?', [$id, $uid]),
+    // tep nguon / ket qua cua cong viec nhap xuat (com_importexport): chi nguoi tao (hoac super admin) xem
+    'com_importexport_jobs' => [
+        'view' => static fn (int $id, int $uid): bool => (bool) Repo::val('SELECT COUNT(*) FROM com_importexport_jobs WHERE id = ? AND created_by = ?', [$id, $uid]),
         'edit' => null,
         'node' => static fn (int $id): int => 0,
     ],

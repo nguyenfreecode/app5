@@ -1,6 +1,6 @@
 <?php
 /**
- * Dataset bao cao (com005). Mau bao cao KHONG chua SQL tu do: chi chon truong/loc/nhom/thong ke tren cac dataset khai bao o day.
+ * Dataset bao cao (com_report). Mau bao cao KHONG chua SQL tu do: chi chon truong/loc/nhom/thong ke tren cac dataset khai bao o day.
  *  label   : khoa dich            perm : quyen xem du lieu goc ('' = quyen xem nam trong 'visible' / tung phan cua 'overview')
  *  from    : chuoi SQL (bang chinh alias t, co the JOIN them) HOAC fn(uid): [sql, bind]
  *  where   : dieu kien co dinh      visible : fn(uid): [sql, bind] (hoac ten nguon trong app/config/search.php de dung lai quy tac xem cua module)
@@ -48,7 +48,7 @@ return [
         ],
     ],
     'documents' => [
-        'label' => 'rpt.ds.documents', 'icon' => 'bi-journal-text', 'perm' => '', 'from' => 'com004documents t' . $nodeJoin . ' LEFT JOIN sys_user_users o ON o.id = t.owner_id', 'where' => 't.deleted_at IS NULL', 'visible' => 'documents', 'order' => 't.id DESC',
+        'label' => 'rpt.ds.documents', 'icon' => 'bi-journal-text', 'perm' => '', 'from' => 'com_document_documents t' . $nodeJoin . ' LEFT JOIN sys_user_users o ON o.id = t.owner_id', 'where' => 't.deleted_at IS NULL', 'visible' => 'documents', 'order' => 't.id DESC',
         'fields' => [
             'doc_no' => ['rpt.f.doc_no', 't.doc_no', 'text'],
             'title' => ['rpt.f.title', 't.title', 'text'],
@@ -63,7 +63,7 @@ return [
         ],
     ],
     'files' => [
-        'label' => 'rpt.ds.files', 'icon' => 'bi-paperclip', 'perm' => '', 'from' => 'com003files t' . $nodeJoin . ' LEFT JOIN sys_user_users o ON o.id = t.owner_id', 'where' => 't.deleted_at IS NULL', 'visible' => 'files', 'order' => 't.id DESC',
+        'label' => 'rpt.ds.files', 'icon' => 'bi-paperclip', 'perm' => '', 'from' => 'com_file_files t' . $nodeJoin . ' LEFT JOIN sys_user_users o ON o.id = t.owner_id', 'where' => 't.deleted_at IS NULL', 'visible' => 'files', 'order' => 't.id DESC',
         'fields' => [
             'original_name' => ['rpt.f.file_name', 't.original_name', 'text'],
             'ext' => ['rpt.f.ext', 't.ext', 'text'],
@@ -147,8 +147,8 @@ return [
             $parts = [
                 'requests' => ['sys_approval_requests', 't.status', 't.created_at', 't.node_id', ''],
                 'instances' => ['sys_workflow_instances', 't.status', 't.created_at', 't.node_id', ''],
-                'documents' => ['com004documents', 't.status', 't.created_at', 't.node_id', 't.deleted_at IS NULL'],
-                'files' => ['com003files', "t.visibility", 't.created_at', 't.node_id', 't.deleted_at IS NULL'],
+                'documents' => ['com_document_documents', 't.status', 't.created_at', 't.node_id', 't.deleted_at IS NULL'],
+                'files' => ['com_file_files', "t.visibility", 't.created_at', 't.node_id', 't.deleted_at IS NULL'],
                 'issued' => ['sys_sequence_issued', "'issued'", 't.issued_at', 't.node_id', ''],
             ];
             $search = \App\Core\Search\Search::config();

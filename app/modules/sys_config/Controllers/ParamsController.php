@@ -85,7 +85,7 @@ class ParamsController extends CrudController
         if (!preg_match('/^[a-z0-9_]+(\.[a-z0-9_]+)+$/', $key) || mb_strlen($key) > 80) {
             return t('msg.invalid_value') . ' (' . t('sys_config.f.key') . ')';
         }
-        if (!preg_match('/^(core|[a-z]{3}\d{3}|sys_[a-z]+)$/', (string) $data['module'])) {
+        if (!preg_match('/^(core|[a-z]{3}(\d{3}|_[a-z]+))$/', (string) $data['module'])) {
             return t('msg.invalid_value') . ' (' . t('field.module') . ')';
         }
         if (!$data['allow_system'] && !$data['allow_company'] && !$data['allow_branch'] && !$data['allow_user']) {

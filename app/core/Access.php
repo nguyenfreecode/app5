@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace App\Core;
 
-/** Ngu canh chia se (user/role/node) dung chung cho com003 (tap tin) va com004 (tai lieu). */
+/** Ngu canh chia se (user/role/node) dung chung cho com_file (tap tin) va com_document (tai lieu). */
 final class Access
 {
     private static array $ctx = [];

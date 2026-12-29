@@ -9,7 +9,7 @@ use App\Core\Template\Sanitizer;
 use App\Core\Template\TemplateException;
 
 /**
- * Mau dung chung (com009): quyen, phien ban, va giao dien cho module nghiep vu:
+ * Mau dung chung (com_template): quyen, phien ban, va giao dien cho module nghiep vu:
  *   Templates::options('bsn001', 'print', 'bsn001.products', $nodeId);                       // [ma => ten]
  *   Templates::render('CODE', $vars, ['module' => 'bsn001', 'node_id' => $n, 'lang' => 'vi']); // subject, html, text, css, page
  *   Templates::email('CODE', [['email'=>..,'name'=>..,'lang'=>'vi']], $vars, ['module' => 'bsn001']);
@@ -44,13 +44,13 @@ final class Templates
         // mau toan he thong: ghi can pham vi toan he thong
         $scoped = fn(string $p): bool => $node === null ? ($acl->can($p) && $acl->scope($p) === null) : $acl->canNode($p, $node);
         $p = $none;
-        $p['manage'] = $owner || $scoped('com009.templates.edit');
+        $p['manage'] = $owner || $scoped('com_template.templates.edit');
         $p['edit'] = $p['manage'];
-        $p['delete'] = $owner || $scoped('com009.templates.delete');
-        $p['publish'] = $scoped('com009.templates.approve');
+        $p['delete'] = $owner || $scoped('com_template.templates.delete');
+        $p['publish'] = $scoped('com_template.templates.approve');
         $p['view'] = $owner || $t['visibility'] === 'all'
-            || ($t['visibility'] === 'scope' && ($node === null ? $acl->can('com009.templates.view') : $acl->canNode('com009.templates.view', $node)));
-        foreach (Repo::all('SELECT * FROM com009shares WHERE template_id = ? AND deleted_at IS NULL', [$t['id']]) as $s) {
+            || ($t['visibility'] === 'scope' && ($node === null ? $acl->can('com_template.templates.view') : $acl->canNode('com_template.templates.view', $node)));
+        foreach (Repo::all('SELECT * FROM com_template_shares WHERE template_id = ? AND deleted_at IS NULL', [$t['id']]) as $s) {
             if (Access::matches($s, $uid)) {
                 $p['view'] = $p['view'] || (bool) $s['can_use'] || (bool) $s['can_edit'];
                 $p['edit'] = $p['edit'] || (bool) $s['can_edit'];
@@ -69,20 +69,20 @@ final class Templates
         }
         $or = ['t.owner_id = ?', "t.visibility = 'all'"];
         $bind = [$uid];
-        if ($acl->can('com009.templates.view')) {
-            [$w, $b] = $acl->scopeSql('com009.templates.view', 't.node_id');
+        if ($acl->can('com_template.templates.view')) {
+            [$w, $b] = $acl->scopeSql('com_template.templates.view', 't.node_id');
             $or[] = "(t.visibility = 'scope' AND (t.node_id IS NULL OR $w))";
             $bind = array_merge($bind, $b);
         }
         foreach (['edit', 'approve'] as $a) {
-            $code = "com009.templates.$a";
+            $code = "com_template.templates.$a";
             if ($acl->can($code)) {
                 [$w, $b] = $acl->scopeSql($code, 't.node_id');
                 $or[] = "($w)";
                 $bind = array_merge($bind, $b);
             }
         }
-        [$ex, $b] = Access::aclExists('com009shares', 'template_id', 't', $uid, 'a.deleted_at IS NULL AND (a.can_use = 1 OR a.can_edit = 1)');
+        [$ex, $b] = Access::aclExists('com_template_shares', 'template_id', 't', $uid, 'a.deleted_at IS NULL AND (a.can_use = 1 OR a.can_edit = 1)');
         $or[] = $ex;
         return ['(' . implode(' OR ', $or) . ')', array_merge($bind, $b)];
     }
@@ -90,13 +90,13 @@ final class Templates
     // ------------------------------------------------------------------ phien ban & noi dung
     public static function draft(int $templateId): ?array
     {
-        return Repo::one("SELECT * FROM com009versions WHERE template_id = ? AND status = 'draft' AND deleted_at IS NULL ORDER BY version_no DESC LIMIT 1", [$templateId]);
+        return Repo::one("SELECT * FROM com_template_versions WHERE template_id = ? AND status = 'draft' AND deleted_at IS NULL ORDER BY version_no DESC LIMIT 1", [$templateId]);
     }
 
     /** @return array<string,array> ma ngon ngu => dong noi dung */
     public static function contents(int $versionId): array
     {
-        return array_column(Repo::all('SELECT * FROM com009contents WHERE version_id = ? AND deleted_at IS NULL ORDER BY id', [$versionId]), null, 'lang_code');
+        return array_column(Repo::all('SELECT * FROM com_template_contents WHERE version_id = ? AND deleted_at IS NULL ORDER BY id', [$versionId]), null, 'lang_code');
     }
 
     /**
@@ -106,17 +106,17 @@ final class Templates
     public static function saveDraft(int $templateId, array $contents, array $variables, ?string $note): int
     {
         return Repo::tx(function () use ($templateId, $contents, $variables, $note): int {
-            Repo::one('SELECT id FROM com009templates WHERE id = ? FOR UPDATE', [$templateId]);
+            Repo::one('SELECT id FROM com_template_templates WHERE id = ? FOR UPDATE', [$templateId]);
             $data = ['variables' => $variables ? json_encode($variables, JSON_UNESCAPED_UNICODE) : null, 'change_note' => $note ? mb_substr($note, 0, 500) : null];
             $d = self::draft($templateId);
             if ($d) {
                 $vid = (int) $d['id'];
-                Repo::update('com009versions', $vid, $data);
+                Repo::update('com_template_versions', $vid, $data);
             } else {
-                $no = (int) Repo::val('SELECT COALESCE(MAX(version_no), 0) FROM com009versions WHERE template_id = ?', [$templateId]) + 1;
-                $vid = Repo::insert('com009versions', $data + ['template_id' => $templateId, 'version_no' => $no, 'status' => 'draft']);
+                $no = (int) Repo::val('SELECT COALESCE(MAX(version_no), 0) FROM com_template_versions WHERE template_id = ?', [$templateId]) + 1;
+                $vid = Repo::insert('com_template_versions', $data + ['template_id' => $templateId, 'version_no' => $no, 'status' => 'draft']);
             }
-            $have = array_column(Repo::all('SELECT id, lang_code, deleted_at FROM com009contents WHERE version_id = ?', [$vid]), null, 'lang_code');
+            $have = array_column(Repo::all('SELECT id, lang_code, deleted_at FROM com_template_contents WHERE version_id = ?', [$vid]), null, 'lang_code');
             foreach ($contents as $code => $c) {
                 $subject = mb_substr(Mail::clean((string) $c['subject']), 0, 300);
                 $body = Sanitizer::html((string) $c['body']);
@@ -124,15 +124,15 @@ final class Templates
                 $old = $have[$code] ?? null;
                 if ($subject === '' && $body === '' && $css === '') {
                     if ($old && $old['deleted_at'] === null) {
-                        Repo::softDelete('com009contents', $old['id']);
+                        Repo::softDelete('com_template_contents', $old['id']);
                     }
                     continue;
                 }
                 $row = ['subject' => $subject ?: null, 'body' => $body, 'css' => $css ?: null];
                 if ($old) {
-                    Repo::update('com009contents', $old['id'], $row + ['deleted_at' => null, 'deleted_by' => null]);
+                    Repo::update('com_template_contents', $old['id'], $row + ['deleted_at' => null, 'deleted_by' => null]);
                 } else {
-                    Repo::insert('com009contents', $row + ['version_id' => $vid, 'lang_code' => $code]);
+                    Repo::insert('com_template_contents', $row + ['version_id' => $vid, 'lang_code' => $code]);
                 }
             }
             return $vid;
@@ -143,7 +143,7 @@ final class Templates
     public static function publish(int $templateId): void
     {
         Repo::tx(function () use ($templateId) {
-            Repo::one('SELECT id FROM com009templates WHERE id = ? FOR UPDATE', [$templateId]);
+            Repo::one('SELECT id FROM com_template_templates WHERE id = ? FOR UPDATE', [$templateId]);
             $d = self::draft($templateId);
             if (!$d) {
                 throw new TemplateException(t('tpl.err.no_draft'));
@@ -151,18 +151,18 @@ final class Templates
             if (!array_filter(self::contents((int) $d['id']), fn($c) => trim((string) $c['body']) !== '')) {
                 throw new TemplateException(t('tpl.err.need_content'));
             }
-            foreach (Repo::all("SELECT id FROM com009versions WHERE template_id = ? AND status = 'published' AND deleted_at IS NULL", [$templateId]) as $v) {
-                Repo::update('com009versions', $v['id'], ['status' => 'archived']);
+            foreach (Repo::all("SELECT id FROM com_template_versions WHERE template_id = ? AND status = 'published' AND deleted_at IS NULL", [$templateId]) as $v) {
+                Repo::update('com_template_versions', $v['id'], ['status' => 'archived']);
             }
-            Repo::update('com009versions', $d['id'], ['status' => 'published', 'published_at' => Repo::now(), 'published_by' => Repo::uid()]);
-            Repo::update('com009templates', $templateId, ['current_version_id' => (int) $d['id']]);
+            Repo::update('com_template_versions', $d['id'], ['status' => 'published', 'published_at' => Repo::now(), 'published_by' => Repo::uid()]);
+            Repo::update('com_template_templates', $templateId, ['current_version_id' => (int) $d['id']]);
         });
     }
 
     /** Khoi phuc phien ban cu = chep noi dung vao ban nhap (ghi de ban nhap dang co). */
     public static function restoreVersion(int $templateId, int $versionId): int
     {
-        $v = Repo::one('SELECT * FROM com009versions WHERE id = ? AND template_id = ? AND deleted_at IS NULL', [$versionId, $templateId]);
+        $v = Repo::one('SELECT * FROM com_template_versions WHERE id = ? AND template_id = ? AND deleted_at IS NULL', [$versionId, $templateId]);
         if (!$v) {
             throw new TemplateException(t('msg.not_found'));
         }
@@ -291,7 +291,7 @@ final class Templates
         $html = Sanitizer::html(Renderer::render((string) $c['body'], $all, true, $l));
         $css = Sanitizer::css((string) $c['css']);
         if ($t['layout_id']) {
-            $lay = Repo::one("SELECT v.id FROM com009templates x JOIN com009versions v ON v.id = x.current_version_id AND v.deleted_at IS NULL
+            $lay = Repo::one("SELECT v.id FROM com_template_templates x JOIN com_template_versions v ON v.id = x.current_version_id AND v.deleted_at IS NULL
                                WHERE x.id = ? AND x.type = 'layout' AND x.status = 'active' AND x.deleted_at IS NULL", [$t['layout_id']]);
             $lc = $lay ? self::pick(self::contents((int) $lay['id']), (string) $l['code']) : null;
             if ($lc) {
@@ -324,7 +324,7 @@ final class Templates
     public static function allowedFor(array $t, string $module): bool
     {
         return $t['module'] === null || $t['module'] === $module
-            || (bool) Repo::val('SELECT COUNT(*) FROM com009modules WHERE template_id = ? AND module = ? AND deleted_at IS NULL', [$t['id'], $module]);
+            || (bool) Repo::val('SELECT COUNT(*) FROM com_template_modules WHERE template_id = ? AND module = ? AND deleted_at IS NULL', [$t['id'], $module]);
     }
 
     /** Mau toan he thong dung duoc moi noi; mau cua don vi chi dung cho don vi do va don vi con. */
@@ -342,7 +342,7 @@ final class Templates
     /** Mau da phat hanh ma module duoc dung, xep uu tien (don vi gan nhat, mac dinh, ma). */
     private static function candidates(string $where, array $bind, string $module, ?int $nodeId): array
     {
-        $rows = Repo::all("SELECT t.* FROM com009templates t WHERE t.status = 'active' AND t.deleted_at IS NULL AND t.current_version_id IS NOT NULL AND $where", $bind);
+        $rows = Repo::all("SELECT t.* FROM com_template_templates t WHERE t.status = 'active' AND t.deleted_at IS NULL AND t.current_version_id IS NOT NULL AND $where", $bind);
         $out = [];
         foreach ($rows as $t) {
             $depth = self::nodeDepth($t, $nodeId);
@@ -390,7 +390,7 @@ final class Templates
 
     private static function current(array $t): array
     {
-        $v = Repo::one("SELECT * FROM com009versions WHERE id = ? AND status = 'published' AND deleted_at IS NULL", [$t['current_version_id']]);
+        $v = Repo::one("SELECT * FROM com_template_versions WHERE id = ? AND status = 'published' AND deleted_at IS NULL", [$t['current_version_id']]);
         if (!$v) {
             throw new TemplateException(t('tpl.err.unavailable', ['code' => $t['code']]));
         }
@@ -444,7 +444,7 @@ final class Templates
         return $ids;
     }
 
-    /** Thong bao (com001) theo mau, moi nhom nguoi nhan cung ngon ngu mot thong bao. @return int[] id thong bao */
+    /** Thong bao (com_notification) theo mau, moi nhom nguoi nhan cung ngon ngu mot thong bao. @return int[] id thong bao */
     public static function notify(string $code, array $userIds, array $vars, array $opt): array
     {
         $t = self::resolve($code, $opt);
@@ -470,7 +470,7 @@ final class Templates
     }
 
     /**
-     * Tao tai lieu (com004) tu mau; noi dung tai lieu la van ban thuong. Module goi phai kiem tra quyen com004.documents.add tren node.
+     * Tao tai lieu (com_document) tu mau; noi dung tai lieu la van ban thuong. Module goi phai kiem tra quyen com_document.documents.add tren node.
      * @param array{node_id:int,title?:string,category_id?:?int,confidentiality?:string} $doc
      */
     public static function document(string $code, array $vars, array $doc, array $opt): int

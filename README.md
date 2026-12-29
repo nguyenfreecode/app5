@@ -112,9 +112,9 @@ Các PHP extensions cần thiết:
 - `pdo_mysql`
 - `zip` (phục vụ đọc/ghi XLSX)
 - `openssl` (mã hóa mật khẩu SMTP, API key và bí mật kết nối)
-- `curl` (bắt buộc cho SYS_INTEGRATION; nên có cho COM006 khi gọi mô hình AI bên ngoài)
+- `curl` (bắt buộc cho SYS_INTEGRATION; nên có cho COM_AI khi gọi mô hình AI bên ngoài)
 
-Công cụ dòng lệnh tùy chọn, chỉ cần khi COM006 đọc PDF hoặc ảnh (phải có trong `PATH` và PHP được phép dùng `proc_open`):
+Công cụ dòng lệnh tùy chọn, chỉ cần khi COM_AI đọc PDF hoặc ảnh (phải có trong `PATH` và PHP được phép dùng `proc_open`):
 
 - `pdftotext`, `pdftoppm` (Poppler): đọc PDF.
 - `tesseract` (kèm gói ngôn ngữ `vie`): OCR ảnh và PDF quét.
@@ -218,7 +218,7 @@ C:\xampp\mysql\bin\mysql -u root < database\schema.sql
 C:\xampp\mysql\bin\mysql -u root < database\seed.sql
 ```
 
-`schema.sql` và `seed.sql` đã bao gồm SYS_LANG–SYS_MASTERDATA (trừ 008, 010, 011, 012, 016, 018, 019, 023), COM001–COM009 và BSN001, không cần chạy thêm các file `upgrade_*.sql`.
+`schema.sql` và `seed.sql` đã bao gồm SYS_LANG–SYS_MASTERDATA (trừ 008, 010, 011, 012, 016, 018, 019, 023), các module COM (từ COM_NOTIFICATION đến COM_TEMPLATE) và BSN001, không cần chạy thêm các file `upgrade_*.sql`.
 
 **Cảnh báo:** `schema.sql` xóa và tạo lại các bảng (`DROP TABLE`). Chỉ dùng khi cài mới; với hệ thống đang có dữ liệu, xem mục 16.
 
@@ -340,9 +340,9 @@ app/
     sys_user/
     ...
     sys_maintenance/
-    com001/
+    com_notification/
     ...
-    com009/
+    com_template/
     bsn001/
 
   views/
@@ -392,6 +392,15 @@ database/
   upgrade_sys_masterdata.sql
   upgrade_sys_maintenance.sql
   upgrade_sys_config.sql
+  upgrade_com_notification.sql
+  upgrade_com_file.sql
+  upgrade_com_document.sql
+  upgrade_com_template.sql
+  upgrade_com_search.sql
+  upgrade_com_report.sql
+  upgrade_com_importexport.sql
+  upgrade_com_customfield.sql
+  upgrade_com_ai.sql
   *_schema.sql            (cấu trúc bảng tách riêng theo module)
 
 public/
@@ -474,15 +483,15 @@ App5 hiện có 19 module hệ thống cung cấp nền tảng, 9 module dùng c
 
 | Module | Tên | Bảng dữ liệu | Chức năng |
 |---|---|---|---|
-| COM001 | Thông báo (Notification) | `com001notifications`, `com001recipients` | Chuông thông báo và hộp thư; chưa đọc/đã đọc, lọc, ẩn; gửi thủ công đến người dùng/vai trò/đơn vị (kèm đơn vị con)/toàn hệ thống; kiểm soát phạm vi; theo dõi tỷ lệ đã đọc; thu hồi và khôi phục; thông báo đa ngôn ngữ tự phát sinh từ Workflow, Approval và các chức năng hệ thống. |
-| COM002 | Tìm kiếm (Search) | `com002settings`, `com002sources`, `com002index`, `com002saved`, `com002logs` | Tìm kiếm tập trung nhiều module; chế độ thông minh/chính xác/chứa/nâng cao; không phân biệt dấu tiếng Việt; lọc theo loại/đơn vị/ngày; gợi ý khi gõ; lưu bộ lọc; nhật ký từ khóa không có kết quả; kết quả luôn tuân thủ quyền truy cập của người dùng; chỉ mục cập nhật qua cron hoặc từ module nghiệp vụ. |
-| COM003 | Tập tin (File) | `com003types`, `com003files`, `com003acl`, `com003access_logs` | Kho tập tin tập trung ngoài web root (`storage/files`), tên ngẫu nhiên; tải lên nhiều tập tin; tải về/xem trước; xóa mềm và khôi phục; quản lý loại tập tin, đuôi và dung lượng tối đa; chặn file thực thi, kiểm tra đuôi kép và MIME; chia sẻ theo người dùng/vai trò/đơn vị với quyền xem, tải, quản lý; nhật ký truy cập; tập tin đính kèm kế thừa quyền bản ghi cha. |
-| COM004 | Tài liệu (Document) | `com004categories`, `com004documents`, `com004versions`, `com004acl`, `com004history` | Danh mục dạng cây; soạn thảo trực tiếp hoặc đính kèm tập tin; mỗi lần lưu tạo phiên bản; xem lại và khôi phục bằng cách tạo phiên bản mới; quản lý lịch sử; tự cấp số bằng SYS_SEQUENCE; phân loại công khai/nội bộ/mật; chia sẻ xem/sửa/chia sẻ/duyệt; luồng nháp → chờ duyệt → đã duyệt → lưu trữ; tìm kiếm và lọc. |
-| COM005 | Báo cáo (Report) | `com005settings`, `com005templates`, `com005access`, `com005runs` | Xây dựng mẫu báo cáo dùng chung; chọn nguồn dữ liệu, cột, bộ lọc, tham số, nhóm, thống kê, sắp xếp và biểu đồ; hỗ trợ dữ liệu tổng hợp xuyên module; không sử dụng SQL tự do; luôn áp dụng quyền xem của module nguồn; chia sẻ mẫu; xuất Excel/PDF/CSV/JSON; lịch sử chạy và cache kết quả qua SYS_CACHE. |
-| COM006 | AI | `com006settings`, `com006models`, `com006model_roles`, `com006quotas`, `com006usage`, `com006conversations`, `com006messages`, `com006schemas`, `com006docs` | Hỏi đáp và tra cứu dữ liệu theo quyền người dùng; phân tích và dự báo chuỗi thời gian theo tháng; nhận diện loại tài liệu và trích xuất trường theo lược đồ (mẫu có sẵn: hóa đơn, hợp đồng, đơn đặt hàng); quản lý mô hình `builtin`, OpenAI và tương thích, Ollama, Anthropic, Google Gemini; giới hạn mô hình theo vai trò; hạn mức yêu cầu/ngày, token/tháng, chi phí/tháng; thống kê sử dụng và chi phí. |
-| COM007 | Nhập/Xuất (Import/Export) | `com007jobs`, `com007job_rows` | Nhập CSV/TSV/JSON/XLSX; chạy thử xác thực, báo lỗi từng dòng và xuất báo cáo lỗi; nhập trong giao dịch với chế độ chỉ thêm/chỉ cập nhật/thêm-hoặc-cập nhật; xử lý lỗi theo cấu hình; xuất CSV/TSV/XLSX/PDF/JSON theo phạm vi quyền; tập tin mẫu; lưu lịch sử và tập tin nguồn/kết quả qua COM003. |
-| COM008 | Trường tùy chỉnh (Custom Fields) | `com008fields`, `com008values` | Thêm trường mà không đổi cấu trúc bảng; các kiểu văn bản, văn bản dài, số, ngày, danh sách, hộp kiểm, email, điện thoại; bắt buộc, giá trị mặc định, thứ tự, gợi ý; điều kiện hiển thị `ma=giá trị` hoặc `ma!=giá trị`. |
-| COM009 | Quản lý mẫu (Template) | `com009templates`, `com009versions`, `com009contents`, `com009shares`, `com009modules` | Mẫu in chứng từ, hợp đồng, báo cáo, email, thông báo, tài liệu, biểu mẫu và khung bố cục; nội dung HTML/CSS đa ngôn ngữ; biến thay thế an toàn; bản nháp, phát hành, khôi phục phiên bản; phân quyền theo đơn vị; chia sẻ cho người dùng/vai trò/đơn vị và module nghiệp vụ; in/PDF, xuất HTML, Word, TXT. |
+| COM_NOTIFICATION | Thông báo (Notification) | `com_notification_notifications`, `com_notification_recipients` | Chuông thông báo và hộp thư; chưa đọc/đã đọc, lọc, ẩn; gửi thủ công đến người dùng/vai trò/đơn vị (kèm đơn vị con)/toàn hệ thống; kiểm soát phạm vi; theo dõi tỷ lệ đã đọc; thu hồi và khôi phục; thông báo đa ngôn ngữ tự phát sinh từ Workflow, Approval và các chức năng hệ thống. |
+| COM_SEARCH | Tìm kiếm (Search) | `com_search_settings`, `com_search_sources`, `com_search_index`, `com_search_saved`, `com_search_logs` | Tìm kiếm tập trung nhiều module; chế độ thông minh/chính xác/chứa/nâng cao; không phân biệt dấu tiếng Việt; lọc theo loại/đơn vị/ngày; gợi ý khi gõ; lưu bộ lọc; nhật ký từ khóa không có kết quả; kết quả luôn tuân thủ quyền truy cập của người dùng; chỉ mục cập nhật qua cron hoặc từ module nghiệp vụ. |
+| COM_FILE | Tập tin (File) | `com_file_types`, `com_file_files`, `com_file_acl`, `com_file_access_logs` | Kho tập tin tập trung ngoài web root (`storage/files`), tên ngẫu nhiên; tải lên nhiều tập tin; tải về/xem trước; xóa mềm và khôi phục; quản lý loại tập tin, đuôi và dung lượng tối đa; chặn file thực thi, kiểm tra đuôi kép và MIME; chia sẻ theo người dùng/vai trò/đơn vị với quyền xem, tải, quản lý; nhật ký truy cập; tập tin đính kèm kế thừa quyền bản ghi cha. |
+| COM_DOCUMENT | Tài liệu (Document) | `com_document_categories`, `com_document_documents`, `com_document_versions`, `com_document_acl`, `com_document_history` | Danh mục dạng cây; soạn thảo trực tiếp hoặc đính kèm tập tin; mỗi lần lưu tạo phiên bản; xem lại và khôi phục bằng cách tạo phiên bản mới; quản lý lịch sử; tự cấp số bằng SYS_SEQUENCE; phân loại công khai/nội bộ/mật; chia sẻ xem/sửa/chia sẻ/duyệt; luồng nháp → chờ duyệt → đã duyệt → lưu trữ; tìm kiếm và lọc. |
+| COM_REPORT | Báo cáo (Report) | `com_report_settings`, `com_report_templates`, `com_report_access`, `com_report_runs` | Xây dựng mẫu báo cáo dùng chung; chọn nguồn dữ liệu, cột, bộ lọc, tham số, nhóm, thống kê, sắp xếp và biểu đồ; hỗ trợ dữ liệu tổng hợp xuyên module; không sử dụng SQL tự do; luôn áp dụng quyền xem của module nguồn; chia sẻ mẫu; xuất Excel/PDF/CSV/JSON; lịch sử chạy và cache kết quả qua SYS_CACHE. |
+| COM_AI | AI | `com_ai_settings`, `com_ai_models`, `com_ai_model_roles`, `com_ai_quotas`, `com_ai_usage`, `com_ai_conversations`, `com_ai_messages`, `com_ai_schemas`, `com_ai_docs` | Hỏi đáp và tra cứu dữ liệu theo quyền người dùng; phân tích và dự báo chuỗi thời gian theo tháng; nhận diện loại tài liệu và trích xuất trường theo lược đồ (mẫu có sẵn: hóa đơn, hợp đồng, đơn đặt hàng); quản lý mô hình `builtin`, OpenAI và tương thích, Ollama, Anthropic, Google Gemini; giới hạn mô hình theo vai trò; hạn mức yêu cầu/ngày, token/tháng, chi phí/tháng; thống kê sử dụng và chi phí. |
+| COM_IMPORTEXPORT | Nhập/Xuất (Import/Export) | `com_importexport_jobs`, `com_importexport_job_rows` | Nhập CSV/TSV/JSON/XLSX; chạy thử xác thực, báo lỗi từng dòng và xuất báo cáo lỗi; nhập trong giao dịch với chế độ chỉ thêm/chỉ cập nhật/thêm-hoặc-cập nhật; xử lý lỗi theo cấu hình; xuất CSV/TSV/XLSX/PDF/JSON theo phạm vi quyền; tập tin mẫu; lưu lịch sử và tập tin nguồn/kết quả qua COM_FILE. |
+| COM_CUSTOMFIELD | Trường tùy chỉnh (Custom Fields) | `com_customfield_fields`, `com_customfield_values` | Thêm trường mà không đổi cấu trúc bảng; các kiểu văn bản, văn bản dài, số, ngày, danh sách, hộp kiểm, email, điện thoại; bắt buộc, giá trị mặc định, thứ tự, gợi ý; điều kiện hiển thị `ma=giá trị` hoặc `ma!=giá trị`. |
+| COM_TEMPLATE | Quản lý mẫu (Template) | `com_template_templates`, `com_template_versions`, `com_template_contents`, `com_template_shares`, `com_template_modules` | Mẫu in chứng từ, hợp đồng, báo cáo, email, thông báo, tài liệu, biểu mẫu và khung bố cục; nội dung HTML/CSS đa ngôn ngữ; biến thay thế an toàn; bản nháp, phát hành, khôi phục phiên bản; phân quyền theo đơn vị; chia sẻ cho người dùng/vai trò/đơn vị và module nghiệp vụ; in/PDF, xuất HTML, Word, TXT. |
 
 ### 10.9. Module nghiệp vụ mẫu
 
@@ -506,7 +515,7 @@ App5 hiện có 19 module hệ thống cung cấp nền tảng, 9 module dùng c
 
 Dữ liệu mẫu: chính sách `BSN001_PRODUCT` (Quản lý duyệt; giá từ 10 triệu thêm cấp Quản trị công ty), quy trình `WF_BSN001_PRODUCT` (Duyệt → Kiểm tra dữ liệu chuẩn → Kết thúc), sản phẩm `SP-001`, `SP-002`.
 
-BSN001 hiện chưa tích hợp đánh số (SYS_SEQUENCE), tập tin đính kèm (COM003), nhập/xuất (COM007), tìm kiếm (COM002), báo cáo (COM005) và trường tùy chỉnh (COM008).
+BSN001 hiện chưa tích hợp đánh số (SYS_SEQUENCE), tập tin đính kèm (COM_FILE), nhập/xuất (COM_IMPORTEXPORT), tìm kiếm (COM_SEARCH), báo cáo (COM_REPORT) và trường tùy chỉnh (COM_CUSTOMFIELD).
 
 ---
 
@@ -677,8 +686,8 @@ Tập tin đính kèm chỉ được xem/tải khi người dùng có quyền xe
 - Quyền xem/sửa/chia sẻ/duyệt được kiểm tra theo từng tài liệu qua `Documents::perms($doc)`.
 - Thay đổi nội dung sử dụng `Documents::addVersion()`.
 - Khôi phục nội dung tạo phiên bản mới.
-- Phê duyệt tài liệu sử dụng quyền `com004.documents.approve`, không đi qua SYS_APPROVAL.
-- Có thể sử dụng SYS_SEQUENCE để tự động cấp số tài liệu theo loại `com004.documents`.
+- Phê duyệt tài liệu sử dụng quyền `com_document.documents.approve`, không đi qua SYS_APPROVAL.
+- Có thể sử dụng SYS_SEQUENCE để tự động cấp số tài liệu theo loại `com_document.documents`.
 
 ### 11.6. Import/Export
 
@@ -714,7 +723,7 @@ curl -H "X-API-Key: ak_..." "http://localhost/app5/sys_api/gateway/data/v1/users
 
 ### 11.8. Integration (SYS_INTEGRATION)
 
-- **Push** lấy dữ liệu từ nguồn của COM005 theo quyền của người dùng được chọn (`run_as`), gửi theo lô dạng JSON.
+- **Push** lấy dữ liệu từ nguồn của COM_REPORT theo quyền của người dùng được chọn (`run_as`), gửi theo lô dạng JSON.
 - **Pull** đọc mảng JSON (hoặc mảng trong `items`, `data`, `results`) và lưu vào `sys_integration_inbox`. Dữ liệu kéo về không tự ghi vào bảng nghiệp vụ; module nghiệp vụ phải tự xử lý.
 - Ánh xạ trường (dùng cho push): mỗi dòng một cặp `trường_nguồn = trường_đích`.
 - Lỗi kết nối, HTTP 5xx, 408 và 429 được thử lại; các lỗi 4xx khác được coi là lỗi cấu hình và không thử lại.
@@ -729,15 +738,15 @@ curl -H "X-API-Key: ak_..." "http://localhost/app5/sys_api/gateway/data/v1/users
 
 Phần tử thứ ba là khóa dịch. Sau đó tạo tác vụ trong SYS_SCHEDULER; tham số có dạng `ten=gia tri`, phân cách bằng `;` hoặc xuống dòng. Ném exception để báo thất bại.
 
-### 11.10. Custom Fields (COM008)
+### 11.10. Custom Fields (COM_CUSTOMFIELD)
 
 1. Khai báo đối tượng trong `app/config/customfields.php`: mã => [bảng, khóa dịch, quyền sửa giá trị].
 2. Với Controller kế thừa `CrudController`, đặt `protected string $cfEntity = 'ma_doi_tuong';` để trường tự hiển thị, kiểm tra và lưu cùng form.
 3. Với form tự viết, dùng `CustomFields::render()`, `validate()` và `save()`.
 
-Người dùng, đơn vị và danh mục tài liệu đã tích hợp vào form. Tài liệu và yêu cầu phê duyệt hiện nhập giá trị tại màn hình COM008.
+Người dùng, đơn vị và danh mục tài liệu đã tích hợp vào form. Tài liệu và yêu cầu phê duyệt hiện nhập giá trị tại màn hình COM_CUSTOMFIELD.
 
-### 11.11. AI (COM006)
+### 11.11. AI (COM_AI)
 
 ```php
 $model = \App\Core\Ai\Ai::pickModel($userId, $modelId);
@@ -790,11 +799,11 @@ MasterData::related('PROVINCE_COUNTRY', 'VN', true);      // chiều ngược l�
 - Khai báo cột đang dùng danh mục trong `app/config/sys_masterdata_usage.php` để chặn xóa/đổi mã/gộp mục đang dùng và để màn **Kiểm tra dữ liệu** đối chiếu giá trị lạ.
 - Danh mục dùng chung toàn hệ thống: sửa cần quyền phạm vi toàn hệ thống. Loại danh mục có chọn vai trò thì chỉ vai trò đó (gán trực tiếp) và super admin sửa được mục, quan hệ của loại đó.
 - Đọc danh mục bằng mã nguồn không cần quyền `sys_masterdata.*`. Dữ liệu được cache và tự làm mới khi thay đổi qua ứng dụng.
-- Nhập/xuất hàng loạt ở COM007 (khóa `LOẠI/MÃ`, ví dụ `UNIT/KG`; thuộc tính riêng và bản dịch chưa hỗ trợ). Báo cáo (COM005) và API (SYS_API) dùng nguồn dữ liệu `mdm_items`.
+- Nhập/xuất hàng loạt ở COM_IMPORTEXPORT (khóa `LOẠI/MÃ`, ví dụ `UNIT/KG`; thuộc tính riêng và bản dịch chưa hỗ trợ). Báo cáo (COM_REPORT) và API (SYS_API) dùng nguồn dữ liệu `mdm_items`.
 - BSN001 gợi ý đơn vị tính từ danh mục `UNIT` (vẫn nhập tự do được).
 - Cài đặt có sẵn: chạy `database/upgrade_sys027.sql` (chạy lại được), rồi xóa `storage/cache/data/acl`. Quyền `sys_masterdata.*` mới chỉ super admin có.
 
-### 11.14. Mẫu dùng chung (COM009)
+### 11.14. Mẫu dùng chung (COM_TEMPLATE)
 
 Module nghiệp vụ gọi qua `\App\Core\Templates`; chỉ bản **đã phát hành** mới được dùng. Tham số `module` là bắt buộc: mẫu có module sở hữu chỉ dùng được bởi module đó và các module được chia sẻ.
 
@@ -812,9 +821,9 @@ Templates::document('DOC_ANNOUNCEMENT', $vars, ['node_id' => $nodeId], ['module'
 - Mã để trống thì truyền `doc_type` và `type` để lấy mẫu mặc định (đơn vị gần nhất, rồi toàn hệ thống).
 - Module gọi phải tự kiểm tra quyền trên dữ liệu nghiệp vụ trước khi đưa vào `$vars`.
 - Cú pháp: `{{ten.con}}`, `{{tong|money}}` (`date`, `datetime`, `number`, `upper`, `lower`, `nl2br`), `{{#each dong}}…{{/each}}`, `{{#if co}}…{{else}}…{{/if}}`, `{{content}}` trong khung bố cục. Không chạy mã PHP; giá trị luôn được mã hóa; HTML/CSS được lọc theo danh sách trắng khi lưu và khi dựng.
-- PDF được tạo bằng hộp thoại in của trình duyệt. Tài liệu (COM004) chỉ nhận văn bản thường. Mẫu email SYS_EMAIL (thông báo hệ thống) giữ nguyên; COM009 có nút sao chép một lần sang mẫu riêng.
+- PDF được tạo bằng hộp thoại in của trình duyệt. Tài liệu (COM_DOCUMENT) chỉ nhận văn bản thường. Mẫu email SYS_EMAIL (thông báo hệ thống) giữ nguyên; COM_TEMPLATE có nút sao chép một lần sang mẫu riêng.
 - Thông tin mẫu (khổ giấy, khung, chia sẻ…) có hiệu lực ngay, không theo phiên bản.
-- Quyền `com009.templates.*` (`approve` = phát hành) mới chỉ super admin có; cấp cho vai trò khác ở SYS_ACL.
+- Quyền `com_template.templates.*` (`approve` = phát hành) mới chỉ super admin có; cấp cho vai trò khác ở SYS_ACL.
 - Cài đặt có sẵn: chạy `database/upgrade_com009.sql` (chạy lại được), rồi xóa `storage/cache/data/acl`.
 
 ---
@@ -911,14 +920,14 @@ http://erp.congty.local/app5
 - Không sao lưu `config.php` và khóa `storage/.appkey`.
 - Phải tự lưu trữ hai thành phần này ở nơi an toàn.
 - Mất khóa `.appkey` sẽ phải nhập lại mật khẩu SMTP.
-- Khóa này cũng mã hóa API key của mô hình AI (COM006) và bí mật kết nối (SYS_INTEGRATION); mất khóa thì phải nhập lại cả hai.
+- Khóa này cũng mã hóa API key của mô hình AI (COM_AI) và bí mật kết nối (SYS_INTEGRATION); mất khóa thì phải nhập lại cả hai.
 - Phục hồi cần quyền CREATE/DROP trên CSDL.
 - Kiểm tra sâu cần thêm quyền CREATE DATABASE.
 - Phục hồi chỉ ghi đè các bảng có trong bản sao lưu; các bảng `sys_backup*` không bị ảnh hưởng.
 
 ### 12.5. Xoay khóa mã hóa (SYS_SECURITY)
 
-- Chức năng xoay khóa mã hóa lại bí mật của SYS_EMAIL, COM006, SYS_INTEGRATION bằng khóa mới và giữ khóa cũ tại `storage/.appkey.bak.<thời gian>`.
+- Chức năng xoay khóa mã hóa lại bí mật của SYS_EMAIL, COM_AI, SYS_INTEGRATION bằng khóa mới và giữ khóa cũ tại `storage/.appkey.bak.<thời gian>`.
 - Sao lưu CSDL trước khi xoay khóa và lưu lại `storage/.appkey` mới ở nơi an toàn.
 - Bí mật trong bản sao lưu CSDL tạo trước khi xoay chỉ giải mã được bằng khóa cũ; giữ khóa cũ chừng nào còn cần các bản đó.
 - Không đưa `storage/.appkey` và các file `.appkey.bak.*` lên Git (`.gitignore` đã loại trừ các file này).
@@ -1015,7 +1024,7 @@ App5 sử dụng cấu trúc menu bên trái gồm 3 cấp:
 Nhóm menu mặc định được xác định từ tiền tố mã module:
 
 - `sys_lang`, `sys_org`, `sys_user`...: Nhóm Hệ thống (`sys`).
-- `com001`, `com002`...: Nhóm Dùng chung (`com`).
+- `com_notification`, `com_search`...: Nhóm Dùng chung (`com`).
 - `bsn001`, `bsn002`...: Nhóm Nghiệp vụ (`bsn`).
 
 Khi phát triển module mới, hệ thống có thể tự xác định nhóm theo tiền tố mà không cần cấu hình bổ sung.
@@ -1076,7 +1085,7 @@ Các cơ chế bảo mật đã được triển khai:
 - Sao lưu và phục hồi chỉ dành cho quản trị toàn quyền.
 - Kiểm tra chống zip-slip khi phục hồi dữ liệu.
 
-Bổ sung từ COM006 và SYS_INTEGRATION–SYS_SECURITY:
+Bổ sung từ COM_AI và SYS_INTEGRATION–SYS_SECURITY:
 
 - API key của mô hình AI và bí mật kết nối tích hợp cũng được mã hóa AES-256-GCM.
 - Key và token của cổng API chỉ lưu dạng SHA-256; quyền theo người dùng gắn với key.
@@ -1128,7 +1137,7 @@ database/upgrade_menu_app_groups.sql
 
 - `upgrade_sys003_totp.sql` (xác thực hai lớp) phải chạy **trước khi** dùng mã nguồn mới, nếu không đăng nhập có thể lỗi vì thiếu cột và bảng.
 - Nếu đã cài một phần, chỉ chạy tiếp từ file tương ứng với module còn thiếu.
-- `upgrade_sys019_gemini.sql` chỉ cần khi đã cài AI (SYS019, nay là COM006) từ trước lúc có Google Gemini; bản `upgrade_sys019.sql` hiện tại đã bao gồm.
+- `upgrade_sys019_gemini.sql` chỉ cần khi đã cài AI (SYS019, nay là COM_AI) từ trước lúc có Google Gemini; bản `upgrade_sys019.sql` hiện tại đã bao gồm.
 - Dữ liệu mẫu trong `upgrade_sys006_sys007.sql` và `upgrade_bsn001.sql` dùng ID cố định cho chính sách và quy trình. Nếu hệ thống đã có chính sách hoặc quy trình tự tạo, hãy xóa phần `DU LIEU MAU` trước khi chạy để tránh cấp duyệt hoặc bước mẫu gắn nhầm vào bản ghi có sẵn.
 
 `upgrade_com001_com002.sql` chuyển SYS008 thành COM001 và SYS016 thành COM002 (đổi tên bảng, giữ dữ liệu và quyền đã gán). Sau khi chạy file này, không chạy lại `upgrade_sys008_sys009.sql` và `upgrade_sys015_sys016.sql` vì sẽ tạo lại bảng cũ rỗng.
@@ -1176,6 +1185,24 @@ database/upgrade_menu_app_groups.sql
 `upgrade_sys_maintenance.sql` đổi mã SYS025 thành SYS_MAINTENANCE và các bảng `sys025*` thành `sys_maintenance_*`. Chạy sau `upgrade_sys_masterdata.sql`, rồi xóa cache.
 
 `upgrade_sys_config.sql` đổi mã SYS026 thành SYS_CONFIG và các bảng `sys026*` thành `sys_config_*`. Chạy sau `upgrade_sys_maintenance.sql` (và sau `upgrade_sys026.sql`), rồi xóa cache.
+
+`upgrade_com_notification.sql` đổi mã COM001 thành COM_NOTIFICATION và các bảng `com001*` thành `com_notification_*`. Chạy sau tất cả các file `upgrade_sys*`, rồi xóa cache.
+
+`upgrade_com_file.sql` đổi mã COM003 thành COM_FILE và các bảng `com003*` thành `com_file_*`. Chạy sau `upgrade_com_notification.sql`, rồi xóa cache.
+
+`upgrade_com_document.sql` đổi mã COM004 thành COM_DOCUMENT và các bảng `com004*` thành `com_document_*`. Chạy sau `upgrade_com_file.sql`, rồi xóa cache.
+
+`upgrade_com_template.sql` đổi mã COM009 thành COM_TEMPLATE và các bảng `com009*` thành `com_template_*`. Chạy sau `upgrade_com_document.sql`, rồi xóa cache.
+
+`upgrade_com_search.sql` đổi mã COM002 thành COM_SEARCH và các bảng `com002*` thành `com_search_*`. Chạy sau `upgrade_com_template.sql`, rồi xóa cache.
+
+`upgrade_com_report.sql` đổi mã COM005 thành COM_REPORT và các bảng `com005*` thành `com_report_*`. Chạy sau `upgrade_com_search.sql`, rồi xóa cache.
+
+`upgrade_com_importexport.sql` đổi mã COM007 thành COM_IMPORTEXPORT và các bảng `com007*` thành `com_importexport_*`. Chạy sau `upgrade_com_report.sql`, rồi xóa cache.
+
+`upgrade_com_customfield.sql` đổi mã COM008 thành COM_CUSTOMFIELD và các bảng `com008*` thành `com_customfield_*`. Chạy sau `upgrade_com_importexport.sql`, rồi xóa cache.
+
+`upgrade_com_ai.sql` đổi mã COM006 thành COM_AI và các bảng `com006*` thành `com_ai_*`. Chạy sau `upgrade_com_customfield.sql`, rồi xóa cache.
 
 **Sau khi chạy các file `upgrade_com*`:** xóa cache (các file `*.cache` trong `storage/cache/data` và `storage/cache/lang_*.php`), nếu không người dùng có thể gặp lỗi 403 do cache quyền cũ.
 
@@ -1262,7 +1289,7 @@ Giai đoạn tiếp theo tập trung vào phát triển các module nghiệp v�
 - [x] Tích hợp hệ thống ngoài và cổng API.
 - [x] Lập lịch tác vụ.
 - [x] Gia cố đăng nhập và xác thực hai lớp (TOTP).
-- [x] Tách nhóm module dùng chung (COM001–COM008).
+- [x] Tách nhóm module dùng chung (COM_NOTIFICATION, COM_SEARCH, COM_FILE, COM_DOCUMENT, COM_REPORT, COM_AI, COM_IMPORTEXPORT, COM_CUSTOMFIELD).
 - [x] Trường dữ liệu tùy chỉnh.
 - [x] Chính sách bảo mật và bảo trì hệ thống.
 - [x] Module nghiệp vụ mẫu (BSN001 – Sản phẩm).

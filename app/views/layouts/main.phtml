@@ -61,7 +61,7 @@ $appName = \App\Core\Config::get('core.app_name', (string) di('config')['app_nam
         <?php endif; ?>
       </ul>
       <ul class="navbar-nav ms-auto">
-      <?php if (can('com002.search.view')): ?><form class="d-none d-md-flex align-items-center position-relative me-2" action="<?= url('com002/search') ?>" method="get" autocomplete="off" style="min-width:240px"><div class="input-group input-group-sm"><input type="search" name="q" id="gSearch" class="form-control" maxlength="200" placeholder="<?= e(t('srch.placeholder_short')) ?>"><button class="btn btn-outline-secondary"><i class="bi bi-search"></i></button></div><div id="gSuggest" class="list-group position-absolute shadow-sm w-100" style="z-index:1050;display:none;top:100%"></div></form><?php endif; ?>
+      <?php if (can('com_search.search.view')): ?><form class="d-none d-md-flex align-items-center position-relative me-2" action="<?= url('com_search/search') ?>" method="get" autocomplete="off" style="min-width:240px"><div class="input-group input-group-sm"><input type="search" name="q" id="gSearch" class="form-control" maxlength="200" placeholder="<?= e(t('srch.placeholder_short')) ?>"><button class="btn btn-outline-secondary"><i class="bi bi-search"></i></button></div><div id="gSuggest" class="list-group position-absolute shadow-sm w-100" style="z-index:1050;display:none;top:100%"></div></form><?php endif; ?>
         <li class="nav-item dropdown">
           <a class="nav-link" data-bs-toggle="dropdown" href="#"><i class="bi bi-translate"></i> <?= e(strtoupper($lang->code())) ?></a>
           <div class="dropdown-menu dropdown-menu-end">
@@ -78,10 +78,10 @@ $appName = \App\Core\Config::get('core.app_name', (string) di('config')['app_nam
             <div class="dropdown-header fw-bold"><?= e(t('nt.inbox')) ?></div>
             <div id="ntList" class="list-group list-group-flush" style="max-height:340px;overflow:auto">
               <?php foreach ($ntUid ? \App\Core\Notify::latest($ntUid, 6) : [] as $ntN): ?>
-                <a class="list-group-item list-group-item-action small <?= $ntN['read_at'] === null ? 'fw-bold' : '' ?>" href="<?= url('com001/inbox/open/' . (int) $ntN['id']) ?>"><?= e(\App\Core\Notify::text($ntN)[0]) ?><div class="text-muted fw-normal"><?= e(fmt_datetime($ntN['created_at'])) ?></div></a>
+                <a class="list-group-item list-group-item-action small <?= $ntN['read_at'] === null ? 'fw-bold' : '' ?>" href="<?= url('com_notification/inbox/open/' . (int) $ntN['id']) ?>"><?= e(\App\Core\Notify::text($ntN)[0]) ?><div class="text-muted fw-normal"><?= e(fmt_datetime($ntN['created_at'])) ?></div></a>
               <?php endforeach; ?>
             </div>
-            <a class="dropdown-item text-center border-top py-2" href="<?= url('com001/inbox') ?>"><?= e(t('nt.view_all')) ?></a>
+            <a class="dropdown-item text-center border-top py-2" href="<?= url('com_notification/inbox') ?>"><?= e(t('nt.view_all')) ?></a>
           </div>
         </li>
         <li class="nav-item dropdown">
@@ -144,7 +144,7 @@ $appName = \App\Core\Config::get('core.app_name', (string) di('config')['app_nam
 <script src="<?= asset('bootstrap/js/bootstrap.bundle.min.js') ?>"></script>
 <script src="<?= asset('adminlte/js/adminlte.min.js') ?>"></script>
 <script>
-(function(){var i=document.getElementById('gSearch'),b=document.getElementById('gSuggest');if(!i)return;var tm=null,url='<?= url('com002/search/suggest') ?>';
+(function(){var i=document.getElementById('gSearch'),b=document.getElementById('gSuggest');if(!i)return;var tm=null,url='<?= url('com_search/search/suggest') ?>';
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 i.addEventListener('input',function(){clearTimeout(tm);var v=i.value.trim();if(v.length<2){b.style.display='none';return}tm=setTimeout(function(){fetch(url+'?q='+encodeURIComponent(v),{credentials:'same-origin'}).then(function(r){return r.json()}).then(function(a){if(!a.length){b.style.display='none';return}b.innerHTML=a.map(function(x){return '<a class="list-group-item list-group-item-action py-1 small" href="'+esc(x.url)+'"><i class="bi '+esc(x.icon)+'"></i> '+(x.code?'<code>'+esc(x.code)+'</code> ':'')+esc(x.title)+' <span class="text-muted float-end">'+esc(x.label)+'</span></a>'}).join('');b.style.display='block'}).catch(function(){})},220)});
 document.addEventListener('click',function(e){if(!b.contains(e.target)&&e.target!==i)b.style.display='none'});})();
@@ -169,7 +169,7 @@ document.addEventListener('click',function(e){if(!b.contains(e.target)&&e.target
 (function(){ // lam moi chuong thong bao moi 60 giay
   var cnt = document.getElementById('ntCount'), list = document.getElementById('ntList'); if (!cnt || !list) return;
   function esc(s){var d=document.createElement('div');d.textContent=s;return d.innerHTML}
-  function tick(){ fetch('<?= url('com001/inbox/summary') ?>', {credentials:'same-origin'}).then(function(r){return r.ok?r.json():null}).then(function(j){
+  function tick(){ fetch('<?= url('com_notification/inbox/summary') ?>', {credentials:'same-origin'}).then(function(r){return r.ok?r.json():null}).then(function(j){
     if(!j) return; cnt.textContent = j.unread > 99 ? '99+' : j.unread; cnt.style.display = j.unread ? '' : 'none';
     list.innerHTML = j.items.map(function(i){return '<a class="list-group-item list-group-item-action small '+(i.unread?'fw-bold':'')+'" href="'+esc(i.url)+'">'+esc(i.title)+'<div class="text-muted fw-normal">'+esc(i.time)+'</div></a>'}).join('');
   }).catch(function(){}); }

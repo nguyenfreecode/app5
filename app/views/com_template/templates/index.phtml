@@ -1,0 +1,31 @@
+<?php $sv = ['private' => 'secondary', 'scope' => 'info', 'all' => 'success']; ?>
+<div class="card"><div class="card-header"><form class="row g-2 align-items-center" method="get"><?php if ($trash): ?><input type="hidden" name="trash" value="1"><?php endif; ?>
+  <div class="col-auto"><input class="form-control form-control-sm" name="q" value="<?= e($q) ?>" placeholder="<?= e(t('common.search')) ?>"></div>
+  <div class="col-auto"><select name="type" class="form-select form-select-sm"><option value=""><?= e(t('tpl.type')) ?></option><?php foreach (\App\Core\Templates::TYPES as $k): ?><option value="<?= $k ?>" <?= $type === $k ? 'selected' : '' ?>><?= e(t('tpl.type.' . $k)) ?></option><?php endforeach; ?></select></div>
+  <div class="col-auto"><select name="module" class="form-select form-select-sm"><option value=""><?= e(t('field.module')) ?></option><?php foreach ($modules as $k => $n): ?><option value="<?= e($k) ?>" <?= $mod === $k ? 'selected' : '' ?>><?= e($n) ?></option><?php endforeach; ?></select></div>
+  <div class="col-auto"><button class="btn btn-sm btn-outline-primary"><i class="bi bi-search"></i> <?= e(t('common.search')) ?></button></div>
+  <div class="col text-end"><?php if ($trash): ?><a href="<?= url('com_template/templates') ?>" class="btn btn-sm btn-outline-secondary"><?= e(t('common.back')) ?></a><?php else: ?>
+    <?php if (can('com_template.templates.delete')): ?><a href="<?= url('com_template/templates?trash=1') ?>" class="btn btn-sm btn-outline-secondary"><i class="bi bi-trash"></i> <?= e(t('common.trash')) ?></a> <?php endif; ?>
+    <?php if (can('com_template.templates.add')): ?><a href="<?= url('com_template/templates/create') ?>" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg"></i> <?= e(t('common.add')) ?></a><?php endif; ?><?php endif; ?></div>
+</form></div>
+<div class="card-body p-0 table-responsive"><table class="table table-sm table-striped table-hover mb-0 align-middle">
+  <thead><tr><th><?= e(t('field.name')) ?></th><th><?= e(t('tpl.type')) ?></th><th><?= e(t('field.module')) ?></th><th><?= e(t('field.scope_node')) ?></th><th><?= e(t('tpl.languages')) ?></th><th><?= e(t('tpl.version')) ?></th><th><?= e(t('tpl.visibility')) ?></th><th></th></tr></thead><tbody>
+  <?php foreach ($pg['rows'] as $r): $p = $r['_p']; ?><tr class="<?= $r['status'] === 'inactive' ? 'text-muted' : '' ?>">
+    <td><strong><?= e($r['name']) ?></strong> <small class="text-muted"><?= e($r['code']) ?></small><?= (int) $r['is_default'] ? ' <span class="badge text-bg-primary">' . e(t('tpl.default')) . '</span>' : '' ?><?= $r['status'] === 'inactive' ? ' <span class="badge text-bg-warning">' . e(t('status.inactive')) . '</span>' : '' ?><?= $r['category'] ? '<br><small class="text-muted">' . e($r['category']) . '</small>' : '' ?></td>
+    <td><?= e(t('tpl.type.' . $r['type'])) ?></td><td><?= $r['module'] ? e(strtoupper($r['module'])) : e(t('tpl.common')) ?><?= $r['doc_type'] ? '<br><small class="text-muted">' . e($r['doc_type']) . '</small>' : '' ?></td>
+    <td><?= e($r['node_code'] ?? t('tpl.system_wide')) ?></td><td><?= e((string) $r['langs']) ?></td>
+    <td class="text-nowrap"><?= $r['pub_no'] ? '<span class="badge text-bg-success">v' . (int) $r['pub_no'] . '</span>' : '<span class="badge text-bg-secondary">' . e(t('tpl.unpublished')) . '</span>' ?><?= (int) $r['drafts'] ? ' <span class="badge text-bg-warning">' . e(t('tpl.st.draft')) . '</span>' : '' ?></td>
+    <td><span class="badge text-bg-<?= $sv[$r['visibility']] ?>"><?= e(t('tpl.vis.' . $r['visibility'])) ?></span><br><small class="text-muted"><?= e((string) $r['owner_name']) ?></small></td>
+    <td class="text-end text-nowrap"><?php if ($trash): ?><?php if ($p['delete']): ?><form method="post" action="<?= url('com_template/templates/restore') ?>" class="d-inline"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $r['id'] ?>"><button class="btn btn-sm btn-outline-success" title="<?= e(t('common.restore')) ?>"><i class="bi bi-arrow-counterclockwise"></i></button></form><?php endif; ?>
+    <?php else: ?>
+      <a class="btn btn-sm btn-outline-info" href="<?= url('com_template/templates/preview/' . $r['id']) ?>" title="<?= e(t('tpl.preview')) ?>"><i class="bi bi-eye"></i></a>
+      <?php if (can('com_template.templates.add')): ?><form method="post" action="<?= url('com_template/templates/copy') ?>" class="d-inline"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $r['id'] ?>"><button class="btn btn-sm btn-outline-secondary" title="<?= e(t('tpl.copy')) ?>"><i class="bi bi-files"></i></button></form><?php endif; ?>
+      <?php if ($p['edit'] && can('com_template.templates.edit')): ?><a class="btn btn-sm btn-outline-primary" href="<?= url('com_template/templates/edit/' . $r['id']) ?>" title="<?= e(t('common.edit')) ?>"><i class="bi bi-pencil"></i></a><?php endif; ?>
+      <?php if ($p['delete'] && can('com_template.templates.delete')): ?><form method="post" action="<?= url('com_template/templates/delete') ?>" class="d-inline" data-confirm="<?= e(t('msg.confirm_delete')) ?>"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $r['id'] ?>"><button class="btn btn-sm btn-outline-danger" title="<?= e(t('common.delete')) ?>"><i class="bi bi-trash"></i></button></form><?php endif; ?>
+    <?php endif; ?></td></tr><?php endforeach; ?>
+  <?php if (!$pg['rows']): ?><tr><td colspan="8" class="text-center text-muted py-4"><?= e(t('common.no_data')) ?></td></tr><?php endif; ?></tbody></table></div>
+<div class="card-footer"><?php $this->partial('partials/pager', ['pg' => $pg]); ?>
+  <?php if ($mail): ?><form method="post" action="<?= url('com_template/templates/importmail') ?>" class="row g-2 align-items-center mt-1"><?= csrf_field() ?>
+    <div class="col-auto"><select name="mail_id" class="form-select form-select-sm"><?php foreach ($mail as $m): ?><option value="<?= (int) $m['id'] ?>"><?= e($m['code'] . ' · ' . $m['name']) ?></option><?php endforeach; ?></select></div>
+    <div class="col-auto"><button class="btn btn-sm btn-outline-secondary"><i class="bi bi-envelope-arrow-down"></i> <?= e(t('tpl.import_mail')) ?></button></div></form><?php endif; ?>
+</div></div>

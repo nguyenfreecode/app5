@@ -21,7 +21,7 @@ $add('sys_integration_settings', 'sys_integration.settings', ['enabled', 'max_ro
 $add('sys_api_settings', 'sys_api.settings', ['enabled', 'token_ttl', 'default_rate', 'default_quota', 'log_days']);
 $add('sys_scheduler_settings', 'sys_scheduler.settings', ['enabled', 'history_days']);
 $add('sys_maintenance_settings', 'sys_maintenance.settings', ['notice_hours', 'tmp_days', 'sessions_days', 'log_days', 'auto_cleanup', 'post_check']);
-$add('com002settings', 'com002.settings', ['page_size', 'max_results', 'snippet_len', 'log_days', 'log_enabled', 'suggest_enabled']);
-$add('com005settings', 'com005.settings', ['max_rows', 'export_max', 'history_days', 'record_history']);
-$add('com006settings', 'com006.settings', ['enabled', 'mask_pii', 'store_content', 'ssl_verify', 'context_rows', 'context_chars', 'doc_chars', 'history_days']);
+$add('com_search_settings', 'com_search.settings', ['page_size', 'max_results', 'snippet_len', 'log_days', 'log_enabled', 'suggest_enabled']);
+$add('com_report_settings', 'com_report.settings', ['max_rows', 'export_max', 'history_days', 'record_history']);
+$add('com_ai_settings', 'com_ai.settings', ['enabled', 'mask_pii', 'store_content', 'ssl_verify', 'context_rows', 'context_chars', 'doc_chars', 'history_days']);
 return $map;

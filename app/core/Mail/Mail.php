@@ -185,7 +185,7 @@ final class Mail
     }
 
     /**
-     * Tich hop Thong bao (com001) -> email: Workflow, Approval, Tai lieu... deu phat sinh thong bao nen tu dong co email.
+     * Tich hop Thong bao (com_notification) -> email: Workflow, Approval, Tai lieu... deu phat sinh thong bao nen tu dong co email.
      * Chi gui cho danh muc trong cau hinh "notify_categories"; mau chon theo msg_key (event), khong co thi dung mau '*'.
      * @param int[] $userIds
      */
@@ -220,7 +220,7 @@ final class Mail
             }
             self::fromTemplate((string) $tpl['code'], [['email' => $u['email'], 'name' => $u['full_name'], 'user_id' => (int) $u['id'], 'lang' => $l]],
                 ['title' => $title, 'body' => $body, 'link' => $abs, 'username' => $u['username'], 'category' => $category] + array_map('strval', array_filter($params, 'is_scalar')),
-                ['source' => ($n['source'] ?? '') ?: 'notification', 'ref_type' => 'com001notifications', 'ref_id' => $notificationId]);
+                ['source' => ($n['source'] ?? '') ?: 'notification', 'ref_type' => 'com_notification_notifications', 'ref_id' => $notificationId]);
         }
     }
 
