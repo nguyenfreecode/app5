@@ -11,3 +11,22 @@ pre.diff { white-space: pre-wrap; word-break: break-word; max-height: 360px; ove
 .sidebar-menu .nav-treeview > .nav-item > .nav-treeview > .nav-item > .nav-link { padding-top: .2rem; padding-bottom: .2rem; font-size: .85rem; }
 .sidebar-menu .nav-treeview > .nav-item > .nav-treeview .nav-icon { display: none; }
 .sidebar-menu .nav-treeview > .nav-item > .nav-treeview > .nav-item > .nav-link { padding-left: 2.6rem; }
+
+/* Dashboard: icon giu nguyen kich thuoc, nhan dai thi cat bang ... */
+.dash-stats .info-box-icon { flex: 0 0 auto; }
+.dash-stats .info-box-content { flex: 1 1 0; min-width: 0; }
+
+/* Dashboard tren dien thoai: moi dong hoat dong thanh mot khoi, khong tran ngang */
+@media (max-width: 767.98px) {
+  .dash-activity, .dash-activity tbody { display: block; }
+  .dash-activity tr { display: flex; flex-wrap: wrap; align-items: center; column-gap: .5rem; padding: .5rem .75rem; border-bottom: var(--bs-border-width) solid var(--bs-border-color); }
+  .dash-activity tr:last-child { border-bottom: 0; }
+  .card-body.p-0 .table.dash-activity > tbody > tr > td { display: block; border: 0; padding: 0; min-width: 0; }
+  .dash-activity td:nth-child(4) { order: 1; flex: 0 0 100%; overflow-wrap: anywhere; }
+  .dash-activity td:nth-child(5) { margin-left: auto; font-size: .8rem; color: var(--bs-secondary-color); }
+}
+
+@media (max-width: 575.98px) { /* o thong ke hep: thu icon lai (khong bi bop) de nhuong cho cho nhan */
+  .dash-stats .info-box-icon { width: 46px; font-size: 1.4rem; }
+  .dash-stats .info-box-content { padding: 0 0 0 .5rem; }
+}
