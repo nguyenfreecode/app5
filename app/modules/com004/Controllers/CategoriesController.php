@@ -12,6 +12,7 @@ class CategoriesController extends CrudController
     protected string $cfEntity = 'categories';
     protected string $table = 'com004categories';
     protected string $permFunc = 'categories';
+    protected bool $globalWrite = true;
     protected string $titleKey = 'menu.doc_categories';
     protected array $searchCols = ['t.code', 't.name', 't.description'];
     protected string $orderBy = 't.sort_order, t.code';

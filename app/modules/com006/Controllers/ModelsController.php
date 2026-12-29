@@ -27,7 +27,7 @@ class ModelsController extends BaseController
 
     private function form(array $r)
     {
-        $roles = Repo::all("SELECT id, name FROM sys004roles WHERE deleted_at IS NULL AND status = 'active' ORDER BY name");
+        $roles = Repo::all("SELECT id, name FROM sys_acl_roles WHERE deleted_at IS NULL AND status = 'active' ORDER BY name");
         $sel = $r['id'] ? array_map('intval', array_column(Repo::all('SELECT role_id FROM com006model_roles WHERE model_id = ?', [$r['id']]), 'role_id')) : [];
         $this->render('com006/models/form', ['title' => $r['id'] ? $r['name'] : t('ai.model_new'), 'r' => $r, 'roles' => $roles, 'selRoles' => $sel, 'hasKey' => !empty($r['api_key_enc'])]);
     }

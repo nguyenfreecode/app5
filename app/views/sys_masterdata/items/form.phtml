@@ -1,0 +1,47 @@
+<?php $id = (int) ($item['id'] ?? 0); $val = fn(string $k) => e((string) ($v[$k] ?? '')); $deleted = $item && $item['deleted_at'] !== null;
+$writable = !$deleted && $canEdit && can($id ? 'sys_masterdata.items.edit' : 'sys_masterdata.items.add'); ?>
+<div class="card"><form method="post" action="<?= url('sys_masterdata/items/save') ?>" autocomplete="off"><?= csrf_field() ?>
+  <input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="catalog_id" value="<?= (int) $catalog['id'] ?>">
+  <div class="card-body">
+    <?php if ($error): ?><div class="alert alert-<?= $warn ? 'warning' : 'danger' ?>"><?= e($error) ?>
+      <?php if ($warn): ?><div class="form-check mt-2"><input class="form-check-input" type="checkbox" name="confirm_dup" value="1" id="confirm_dup"><label class="form-check-label" for="confirm_dup"><?= e(t('mdm.confirm_dup')) ?></label></div><?php endif; ?></div><?php endif; ?>
+    <div class="row">
+      <div class="col-md-3 mb-3"><label class="form-label"><?= e(t('field.code')) ?></label><input class="form-control" name="code" maxlength="50" value="<?= $val('code') ?>" <?= !$id && (int) $catalog['code_digits'] ? 'placeholder="' . e(t('mdm.auto_code')) . '"' : 'required' ?>></div>
+      <div class="col-md-6 mb-3"><label class="form-label"><?= e(t('field.name')) ?></label><input class="form-control" name="name" maxlength="200" value="<?= $val('name') ?>" required></div>
+      <div class="col-md-3 mb-3"><label class="form-label"><?= e(t('mdm.short_name')) ?></label><input class="form-control" name="short_name" maxlength="50" value="<?= $val('short_name') ?>"></div>
+      <?php foreach ($languages as $l): if ($l['code'] === 'vi') { continue; } ?>
+        <div class="col-md-6 mb-3"><label class="form-label"><?= e(t('field.name') . ' (' . $l['code'] . ')') ?></label><input class="form-control" name="names[<?= (int) $l['id'] ?>]" maxlength="200" value="<?= e($names[$l['id']] ?? '') ?>"></div>
+      <?php endforeach; ?>
+      <?php if ((int) $catalog['is_tree']): ?>
+        <div class="col-md-6 mb-3"><label class="form-label"><?= e(t('field.parent')) ?></label><select class="form-select" name="parent_id"><option value="">—</option><?php foreach ($parents as $pid => $label): ?><option value="<?= (int) $pid ?>" <?= (int) ($v['parent_id'] ?? 0) === (int) $pid ? 'selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?></select></div>
+      <?php endif; ?>
+      <?php foreach ($attrs as $a): $av = (string) ($v['attrs'][$a['code']] ?? ''); $n = 'attrs[' . $a['code'] . ']'; ?>
+        <div class="col-md-3 mb-3"><label class="form-label"><?= e($a['label']) ?><?= $a['is_required'] ? ' <span class="text-danger">*</span>' : '' ?></label>
+          <?php if ($a['data_type'] === 'bool'): ?><div class="form-check form-switch"><input type="hidden" name="<?= e($n) ?>" value="0"><input class="form-check-input" type="checkbox" name="<?= e($n) ?>" value="1" <?= $av === '1' ? 'checked' : '' ?>></div>
+          <?php else: ?><input class="form-control" type="<?= $a['data_type'] === 'date' ? 'date' : 'text' ?>" name="<?= e($n) ?>" maxlength="500" value="<?= e($av) ?>"><?php endif; ?></div>
+      <?php endforeach; ?>
+      <div class="col-md-3 mb-3"><label class="form-label"><?= e(t('field.sort')) ?></label><input type="number" class="form-control" name="sort_order" value="<?= (int) ($v['sort_order'] ?? 0) ?>"></div>
+      <div class="col-md-3 mb-3"><label class="form-label"><?= e(t('field.status')) ?></label><select class="form-select" name="status"><?php foreach (['active', 'inactive'] as $s): ?><option value="<?= $s ?>" <?= ($v['status'] ?? 'active') === $s ? 'selected' : '' ?>><?= e(t('status.' . $s)) ?></option><?php endforeach; ?></select></div>
+      <div class="col-12 mb-3"><label class="form-label"><?= e(t('field.description')) ?></label><textarea class="form-control" rows="2" name="description" maxlength="500"><?= $val('description') ?></textarea></div>
+    </div>
+  </div>
+  <div class="card-footer">
+    <?php if ($writable): ?><button class="btn btn-primary"><i class="bi bi-check-lg"></i> <?= e(t('common.save')) ?></button><?php endif; ?>
+    <a class="btn btn-outline-secondary" href="<?= url('sys_masterdata/items') ?>?catalog=<?= e(rawurlencode($catalog['code'])) ?>"><?= e(t('common.cancel')) ?></a>
+  </div>
+</form></div>
+<?php if ($relations): ?>
+<div class="card"><div class="card-header"><h3 class="card-title"><?= e(t('menu.sys_masterdata_relations')) ?></h3></div>
+  <div class="card-body p-0 table-responsive"><table class="table table-sm mb-0"><tbody>
+    <?php foreach ($relations as $r): ?><tr><td><?php if (can('sys_masterdata.relations.view')): ?><a href="<?= url('sys_masterdata/relations') ?>?type=<?= (int) $r['type_id'] ?>"><?= e($r['type_name']) ?></a><?php else: ?><?= e($r['type_name']) ?><?php endif; ?></td>
+      <td><?= e($r['from_code'] . ' · ' . $r['from_name']) ?></td><td><i class="bi bi-arrow-right"></i></td><td><?= e($r['to_code'] . ' · ' . $r['to_name']) ?></td></tr><?php endforeach; ?>
+  </tbody></table></div></div>
+<?php endif; ?>
+<?php if ($writable && $mergeTargets && !$item['is_system']): ?>
+<div class="card"><div class="card-body">
+  <form method="post" action="<?= url('sys_masterdata/quality/merge') ?>" class="row g-2 align-items-center" data-confirm="<?= e(t('mdm.confirm_merge')) ?>"><?= csrf_field() ?><input type="hidden" name="ids[]" value="<?= $id ?>">
+    <div class="col-auto"><?= e(t('mdm.merge_this_into')) ?></div>
+    <div class="col-md-5"><select class="form-select form-select-sm" name="into" required><option value="">—</option><?php foreach ($mergeTargets as $mid => $label): ?><option value="<?= (int) $mid ?>"><?= e($label) ?></option><?php endforeach; ?></select></div>
+    <div class="col-auto"><button class="btn btn-sm btn-outline-warning"><i class="bi bi-intersect"></i> <?= e(t('mdm.merge')) ?></button></div>
+  </form></div></div>
+<?php endif; ?>

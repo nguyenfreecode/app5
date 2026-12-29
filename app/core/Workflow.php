@@ -4,14 +4,14 @@ declare(strict_types=1);
 namespace App\Core;
 
 /**
- * Engine quy trinh dung chung (sys006): tuan tu, song song (split/join) va re nhanh theo dieu kien.
+ * Engine quy trinh dung chung (sys_workflow): tuan tu, song song (split/join) va re nhanh theo dieu kien.
  *
  * Module nghiep vu goi:
  *   $instId = Workflow::start(['doc_type' => 'bsn001.orders', 'doc_id' => 7, 'title' => 'Don hang 7', 'node_id' => 4, 'payload' => ['amount' => 25000000]]);
  *   $inst   = Workflow::instanceOf('bsn001.orders', 7);      // trang thai quy trinh cua chung tu
  * Hook ket thuc quy trinh (app/config/hooks.php): khoa 'wf:<doc_type>' => callable(array $instance, 'completed'|'rejected'|'cancelled'|'failed').
  *
- * Buoc: start, task (nguoi/bo phan xu ly), approval (goi sys007), condition (re nhanh), parallel_split, parallel_join, end.
+ * Buoc: start, task (nguoi/bo phan xu ly), approval (goi sys_approval), condition (re nhanh), parallel_split, parallel_join, end.
  * Chuyen tiep (transition): action next|approve|reject|revise; dieu kien tren payload JSON; nhanh mac dinh.
  */
 final class Workflow
@@ -22,10 +22,10 @@ final class Workflow
     // ------------------------------------------------------------------ tra cuu
     public static function resolve(string $docType, ?int $nodeId): ?array
     {
-        $path = $nodeId ? (string) Repo::val('SELECT path FROM sys002nodes WHERE id = ?', [$nodeId]) : '';
+        $path = $nodeId ? (string) Repo::val('SELECT path FROM sys_org_nodes WHERE id = ?', [$nodeId]) : '';
         $best = null;
         $bestLen = -1;
-        foreach (Repo::all("SELECT w.*, n.path AS node_path FROM sys006workflows w LEFT JOIN sys002nodes n ON n.id = w.node_id
+        foreach (Repo::all("SELECT w.*, n.path AS node_path FROM sys_workflow_workflows w LEFT JOIN sys_org_nodes n ON n.id = w.node_id
                              WHERE w.doc_type = ? AND w.status = 'active' AND w.deleted_at IS NULL", [$docType]) as $w) {
             if ($w['node_id'] === null) {
                 $len = 0;
@@ -44,7 +44,7 @@ final class Workflow
 
     public static function instanceOf(string $docType, int $docId): ?array
     {
-        return Repo::one('SELECT * FROM sys006instances WHERE doc_type = ? AND doc_id = ? ORDER BY id DESC LIMIT 1', [$docType, $docId]);
+        return Repo::one('SELECT * FROM sys_workflow_instances WHERE doc_type = ? AND doc_id = ? ORDER BY id DESC LIMIT 1', [$docType, $docId]);
     }
 
     // ------------------------------------------------------------------ khoi dong
@@ -53,18 +53,18 @@ final class Workflow
     {
         return Repo::tx(function () use ($doc): int {
             $nodeId = !empty($doc['node_id']) ? (int) $doc['node_id'] : null;
-            $wf = !empty($doc['workflow_id']) ? Repo::find('sys006workflows', (int) $doc['workflow_id']) : self::resolve((string) $doc['doc_type'], $nodeId);
+            $wf = !empty($doc['workflow_id']) ? Repo::find('sys_workflow_workflows', (int) $doc['workflow_id']) : self::resolve((string) $doc['doc_type'], $nodeId);
             if (!$wf) {
                 throw new \RuntimeException(t('wf.err.no_workflow', ['doc' => $doc['doc_type']]));
             }
             if ($wf['status'] !== 'active') {
                 throw new \RuntimeException(t('wf.err.not_active'));
             }
-            $startStep = Repo::one("SELECT * FROM sys006steps WHERE workflow_id = ? AND step_type = 'start' AND deleted_at IS NULL LIMIT 1", [$wf['id']]);
+            $startStep = Repo::one("SELECT * FROM sys_workflow_steps WHERE workflow_id = ? AND step_type = 'start' AND deleted_at IS NULL LIMIT 1", [$wf['id']]);
             if (!$startStep) {
                 throw new \RuntimeException(t('wf.err.no_start'));
             }
-            $id = Repo::insert('sys006instances', [
+            $id = Repo::insert('sys_workflow_instances', [
                 'workflow_id' => $wf['id'], 'doc_type' => $doc['doc_type'], 'doc_id' => (int) ($doc['doc_id'] ?? 0),
                 'title' => mb_substr((string) $doc['title'], 0, 250), 'payload' => json_encode($doc['payload'] ?? new \stdClass(), JSON_UNESCAPED_UNICODE),
                 'node_id' => $nodeId, 'status' => 'running',
@@ -82,7 +82,7 @@ final class Workflow
     public static function completeTask(int $taskId, string $comment, int $userId): void
     {
         Repo::tx(function () use ($taskId, $comment, $userId) {
-            $task = Repo::one('SELECT * FROM sys006tasks WHERE id = ? FOR UPDATE', [$taskId]);
+            $task = Repo::one('SELECT * FROM sys_workflow_tasks WHERE id = ? FOR UPDATE', [$taskId]);
             if (!$task || $task['status'] !== 'pending' || $task['kind'] !== 'task') {
                 throw new \RuntimeException(t('wf.err.task_not_pending'));
             }
@@ -93,11 +93,11 @@ final class Workflow
             if (!in_array($userId, self::taskCandidates($task, $inst), true)) {
                 throw new \RuntimeException(t('wf.err.task_not_yours'));
             }
-            Repo::exec("UPDATE sys006tasks SET status = 'done', result = 'next', comment = ?, acted_by = ?, acted_at = ? WHERE id = ?",
+            Repo::exec("UPDATE sys_workflow_tasks SET status = 'done', result = 'next', comment = ?, acted_by = ?, acted_at = ? WHERE id = ?",
                 [mb_substr(trim($comment), 0, 500) ?: null, $userId, Repo::now(), $taskId]);
             self::log((int) $inst['id'], (int) $task['step_id'], 'task_done', trim($comment), $userId);
             self::$hops = 0;
-            $step = Repo::find('sys006steps', (int) $task['step_id'], true);
+            $step = Repo::find('sys_workflow_steps', (int) $task['step_id'], true);
             self::leave($inst, $step, 'next');
             self::tryFinish((int) $inst['id']);
         });
@@ -117,10 +117,10 @@ final class Workflow
     {
         $rows = Repo::all(
             "SELECT t.*, s.name AS step_name, i.title, i.node_id, i.created_by, i.doc_type, i.doc_id, w.name AS workflow_name
-               FROM sys006tasks t
-               JOIN sys006instances i ON i.id = t.instance_id AND i.status = 'running'
-               JOIN sys006steps s ON s.id = t.step_id
-               JOIN sys006workflows w ON w.id = i.workflow_id
+               FROM sys_workflow_tasks t
+               JOIN sys_workflow_instances i ON i.id = t.instance_id AND i.status = 'running'
+               JOIN sys_workflow_steps s ON s.id = t.step_id
+               JOIN sys_workflow_workflows w ON w.id = i.workflow_id
               WHERE t.status = 'pending' AND t.kind = 'task' ORDER BY t.id LIMIT 1000");
         $cache = [];
         $out = [];
@@ -138,7 +138,7 @@ final class Workflow
     /** Duoc Approval goi khi yeu cau thuoc buoc approval ket thuc. */
     public static function onApprovalResult(array $request, string $result): void
     {
-        $task = Repo::one("SELECT * FROM sys006tasks WHERE id = ? AND kind = 'approval' AND status = 'pending'", [$request['workflow_task_id']]);
+        $task = Repo::one("SELECT * FROM sys_workflow_tasks WHERE id = ? AND kind = 'approval' AND status = 'pending'", [$request['workflow_task_id']]);
         if (!$task) {
             return;
         }
@@ -154,14 +154,14 @@ final class Workflow
         if (!$action) {
             return;
         }
-        $step = Repo::find('sys006steps', (int) $task['step_id'], true);
+        $step = Repo::find('sys_workflow_steps', (int) $task['step_id'], true);
         self::log((int) $inst['id'], (int) $step['id'], 'approval_' . $action, '#' . $request['id']);
         if ($action === 'revise' && !self::hasTransition((int) $step['id'], 'revise')) {
             // khong co nhanh 'revise': cho nguoi gui sua va gui lai yeu cau phe duyet
-            Repo::exec("UPDATE sys006instances SET status = 'revision', updated_at = ? WHERE id = ?", [Repo::now(), $inst['id']]);
+            Repo::exec("UPDATE sys_workflow_instances SET status = 'revision', updated_at = ? WHERE id = ?", [Repo::now(), $inst['id']]);
             return;
         }
-        Repo::exec("UPDATE sys006tasks SET status = 'done', result = ?, acted_at = ? WHERE id = ?", [$action, Repo::now(), $task['id']]);
+        Repo::exec("UPDATE sys_workflow_tasks SET status = 'done', result = ?, acted_at = ? WHERE id = ?", [$action, Repo::now(), $task['id']]);
         self::$hops = 0;
         self::leave(self::inst((int) $inst['id']), $step, $action);
         self::tryFinish((int) $inst['id']);
@@ -172,7 +172,7 @@ final class Workflow
     {
         $inst = self::inst($instanceId);
         if ($inst && $inst['status'] === 'revision') {
-            Repo::exec("UPDATE sys006instances SET status = 'running', updated_at = ? WHERE id = ?", [Repo::now(), $instanceId]);
+            Repo::exec("UPDATE sys_workflow_instances SET status = 'running', updated_at = ? WHERE id = ?", [Repo::now(), $instanceId]);
             self::log($instanceId, null, 'resumed', '');
         }
     }
@@ -181,7 +181,7 @@ final class Workflow
     public static function cancel(int $instanceId, int $userId, string $reason = ''): void
     {
         Repo::tx(function () use ($instanceId, $userId, $reason) {
-            $inst = Repo::one('SELECT * FROM sys006instances WHERE id = ? FOR UPDATE', [$instanceId]);
+            $inst = Repo::one('SELECT * FROM sys_workflow_instances WHERE id = ? FOR UPDATE', [$instanceId]);
             if (!$inst || !in_array($inst['status'], ['running', 'revision', 'failed'], true)) {
                 throw new \RuntimeException(t('wf.err.instance_not_running'));
             }
@@ -193,10 +193,10 @@ final class Workflow
     private static function finishInstance(array $inst, string $status, string $msg = '', ?int $userId = null): void
     {
         $id = (int) $inst['id'];
-        Repo::exec('UPDATE sys006instances SET status = ?, finished_at = ?, updated_at = ?, updated_by = ? WHERE id = ?', [$status, Repo::now(), Repo::now(), $userId, $id]);
-        Repo::exec("UPDATE sys006tasks SET status = 'cancelled' WHERE instance_id = ? AND status = 'pending'", [$id]);
-        Repo::exec('DELETE FROM sys006arrivals WHERE instance_id = ?', [$id]);
-        foreach (Repo::all("SELECT id FROM sys007requests WHERE workflow_instance_id = ? AND status IN ('pending','revision')", [$id]) as $r) {
+        Repo::exec('UPDATE sys_workflow_instances SET status = ?, finished_at = ?, updated_at = ?, updated_by = ? WHERE id = ?', [$status, Repo::now(), Repo::now(), $userId, $id]);
+        Repo::exec("UPDATE sys_workflow_tasks SET status = 'cancelled' WHERE instance_id = ? AND status = 'pending'", [$id]);
+        Repo::exec('DELETE FROM sys_workflow_arrivals WHERE instance_id = ?', [$id]);
+        foreach (Repo::all("SELECT id FROM sys_approval_requests WHERE workflow_instance_id = ? AND status IN ('pending','revision')", [$id]) as $r) {
             try {
                 Approval::cancel((int) $r['id'], (int) ($userId ?? 0), true, true);
             } catch (\Throwable $e) {
@@ -206,7 +206,7 @@ final class Workflow
         $nk = ['completed' => ['nt.wf_completed', 'success'], 'rejected' => ['nt.wf_rejected', 'danger'], 'failed' => ['nt.wf_failed', 'danger']][$status] ?? null;
         if ($nk && !empty($inst['created_by'])) {
             Notify::event([(int) $inst['created_by']], $nk[0], ['title' => $inst['title']],
-                ['category' => 'result', 'level' => $nk[1], 'link' => 'sys006/instances/view/' . $id, 'source' => 'sys006', 'ref_type' => 'sys006instances', 'ref_id' => $id]);
+                ['category' => 'result', 'level' => $nk[1], 'link' => 'sys_workflow/instances/view/' . $id, 'source' => 'sys_workflow', 'ref_type' => 'sys_workflow_instances', 'ref_id' => $id]);
         }
         $hook = (require APP_PATH . '/config/hooks.php')['wf:' . $inst['doc_type']] ?? null;
         if ($hook && is_callable($hook)) {
@@ -240,17 +240,17 @@ final class Workflow
                     self::fail($inst, t('wf.err.no_assignee', ['step' => $step['name']]));
                     return;
                 }
-                Repo::insert('sys006tasks', [
+                Repo::insert('sys_workflow_tasks', [
                     'instance_id' => $iid, 'step_id' => $sid, 'kind' => 'task', 'assignee_type' => $type, 'assignee_id' => $aid,
                     'status' => 'pending', 'created_at' => Repo::now(),
                 ], false, false);
                 Notify::event(self::taskCandidates($probe, $inst), 'nt.task_assigned', ['title' => $inst['title'], 'step' => $step['name']],
-                    ['category' => 'task', 'level' => 'info', 'link' => 'sys006/tasks', 'source' => 'sys006', 'ref_type' => 'sys006instances', 'ref_id' => $iid]);
+                    ['category' => 'task', 'level' => 'info', 'link' => 'sys_workflow/tasks', 'source' => 'sys_workflow', 'ref_type' => 'sys_workflow_instances', 'ref_id' => $iid]);
                 self::log($iid, $sid, 'task_created', $step['name'] . ' → ' . ($type === 'requester' ? t('wf.assignee.requester') : Approvers::label($type, $aid)));
                 break;
 
             case 'approval':
-                $taskId = Repo::insert('sys006tasks', [
+                $taskId = Repo::insert('sys_workflow_tasks', [
                     'instance_id' => $iid, 'step_id' => $sid, 'kind' => 'approval', 'assignee_type' => 'none',
                     'status' => 'pending', 'created_at' => Repo::now(),
                 ], false, false);
@@ -266,7 +266,7 @@ final class Workflow
                     self::fail($inst, $e->getMessage());
                     return;
                 }
-                Repo::exec('UPDATE sys006tasks SET approval_request_id = ? WHERE id = ?', [$reqId, $taskId]);
+                Repo::exec('UPDATE sys_workflow_tasks SET approval_request_id = ? WHERE id = ?', [$reqId, $taskId]);
                 self::log($iid, $sid, 'approval_sent', $step['name'] . ' #' . $reqId);
                 break;
 
@@ -281,20 +281,20 @@ final class Workflow
                 break;
 
             case 'parallel_join':
-                Repo::exec('INSERT IGNORE INTO sys006arrivals (instance_id, step_id, from_step_id) VALUES (?, ?, ?)', [$iid, $sid, $fromStepId ?? 0]);
-                $arrived = (int) Repo::val('SELECT COUNT(*) FROM sys006arrivals WHERE instance_id = ? AND step_id = ?', [$iid, $sid]);
-                $need = (int) Repo::val('SELECT COUNT(DISTINCT from_step_id) FROM sys006transitions WHERE to_step_id = ? AND deleted_at IS NULL', [$sid]);
+                Repo::exec('INSERT IGNORE INTO sys_workflow_arrivals (instance_id, step_id, from_step_id) VALUES (?, ?, ?)', [$iid, $sid, $fromStepId ?? 0]);
+                $arrived = (int) Repo::val('SELECT COUNT(*) FROM sys_workflow_arrivals WHERE instance_id = ? AND step_id = ?', [$iid, $sid]);
+                $need = (int) Repo::val('SELECT COUNT(DISTINCT from_step_id) FROM sys_workflow_transitions WHERE to_step_id = ? AND deleted_at IS NULL', [$sid]);
                 if ($arrived < $need) {
                     self::log($iid, $sid, 'join_wait', $arrived . '/' . $need);
                     break;
                 }
-                Repo::exec('DELETE FROM sys006arrivals WHERE instance_id = ? AND step_id = ?', [$iid, $sid]);
+                Repo::exec('DELETE FROM sys_workflow_arrivals WHERE instance_id = ? AND step_id = ?', [$iid, $sid]);
                 self::log($iid, $sid, 'join', $step['name']);
                 self::leave($inst, $step, 'next');
                 break;
 
             case 'end':
-                Repo::exec('UPDATE sys006instances SET reached_end = 1 WHERE id = ?', [$iid]);
+                Repo::exec('UPDATE sys_workflow_instances SET reached_end = 1 WHERE id = ?', [$iid]);
                 self::log($iid, $sid, 'step', $step['name']);
                 break;
         }
@@ -309,7 +309,7 @@ final class Workflow
         }
         $payload = json_decode((string) $inst['payload'], true) ?: [];
         $trs = Repo::all(
-            "SELECT * FROM sys006transitions WHERE from_step_id = ? AND deleted_at IS NULL AND (action = ? OR (? = 'approve' AND action = 'next')) ORDER BY sort_order, id",
+            "SELECT * FROM sys_workflow_transitions WHERE from_step_id = ? AND deleted_at IS NULL AND (action = ? OR (? = 'approve' AND action = 'next')) ORDER BY sort_order, id",
             [$step['id'], $action, $action]);
         $matched = [];
         $default = null;
@@ -330,7 +330,7 @@ final class Workflow
             if ($action === 'reject') {
                 self::finishInstance($inst, 'rejected', $step['name'], null);
             } elseif ($action === 'revise') {
-                Repo::exec("UPDATE sys006instances SET status = 'revision', updated_at = ? WHERE id = ?", [Repo::now(), $inst['id']]);
+                Repo::exec("UPDATE sys_workflow_instances SET status = 'revision', updated_at = ? WHERE id = ?", [Repo::now(), $inst['id']]);
                 self::log((int) $inst['id'], (int) $step['id'], 'revision', $step['name']);
             } else {
                 self::fail($inst, t('wf.err.no_transition', ['step' => $step['name']]));
@@ -338,7 +338,7 @@ final class Workflow
             return;
         }
         foreach ($chosen as $t) {
-            $next = Repo::find('sys006steps', (int) $t['to_step_id']);
+            $next = Repo::find('sys_workflow_steps', (int) $t['to_step_id']);
             if (!$next) {
                 self::fail($inst, t('wf.err.no_transition', ['step' => $step['name']]));
                 return;
@@ -385,7 +385,7 @@ final class Workflow
 
     private static function hasTransition(int $stepId, string $action): bool
     {
-        return (bool) Repo::val('SELECT COUNT(*) FROM sys006transitions WHERE from_step_id = ? AND action = ? AND deleted_at IS NULL', [$stepId, $action]);
+        return (bool) Repo::val('SELECT COUNT(*) FROM sys_workflow_transitions WHERE from_step_id = ? AND action = ? AND deleted_at IS NULL', [$stepId, $action]);
     }
 
     /** Hoan tat instance khi da toi buoc end va khong con viec cho; bao loi neu bi ket. */
@@ -395,7 +395,7 @@ final class Workflow
         if ($inst['status'] !== 'running') {
             return;
         }
-        $pending = (int) Repo::val("SELECT COUNT(*) FROM sys006tasks WHERE instance_id = ? AND status = 'pending'", [$instanceId]);
+        $pending = (int) Repo::val("SELECT COUNT(*) FROM sys_workflow_tasks WHERE instance_id = ? AND status = 'pending'", [$instanceId]);
         if ($pending > 0) {
             return;
         }
@@ -408,22 +408,22 @@ final class Workflow
 
     private static function fail(array $inst, string $msg): void
     {
-        Repo::exec('UPDATE sys006instances SET last_error = ?, updated_at = ? WHERE id = ?', [mb_substr($msg, 0, 255), Repo::now(), $inst['id']]);
+        Repo::exec('UPDATE sys_workflow_instances SET last_error = ?, updated_at = ? WHERE id = ?', [mb_substr($msg, 0, 255), Repo::now(), $inst['id']]);
         $fresh = self::inst((int) $inst['id']);
         if (in_array($fresh['status'], ['running', 'revision'], true)) {
             self::finishInstance($fresh, 'failed', $msg);
-            Repo::exec('UPDATE sys006instances SET last_error = ? WHERE id = ?', [mb_substr($msg, 0, 255), $inst['id']]);
+            Repo::exec('UPDATE sys_workflow_instances SET last_error = ? WHERE id = ?', [mb_substr($msg, 0, 255), $inst['id']]);
         }
     }
 
     private static function inst(int $id): array
     {
-        return Repo::one('SELECT * FROM sys006instances WHERE id = ?', [$id]) ?? [];
+        return Repo::one('SELECT * FROM sys_workflow_instances WHERE id = ?', [$id]) ?? [];
     }
 
     private static function log(int $instanceId, ?int $stepId, string $event, ?string $msg, ?int $userId = null): void
     {
-        Repo::insert('sys006history', [
+        Repo::insert('sys_workflow_history', [
             'instance_id' => $instanceId, 'step_id' => $stepId, 'event' => $event, 'message' => $msg === null ? null : mb_substr($msg, 0, 500),
             'user_id' => $userId ?? Repo::uid(), 'created_at' => Repo::now(),
         ], false, false);
@@ -434,8 +434,8 @@ final class Workflow
     public static function validate(int $workflowId): array
     {
         $err = [];
-        $steps = Repo::all('SELECT * FROM sys006steps WHERE workflow_id = ? AND deleted_at IS NULL', [$workflowId]);
-        $trs = Repo::all('SELECT * FROM sys006transitions WHERE workflow_id = ? AND deleted_at IS NULL', [$workflowId]);
+        $steps = Repo::all('SELECT * FROM sys_workflow_steps WHERE workflow_id = ? AND deleted_at IS NULL', [$workflowId]);
+        $trs = Repo::all('SELECT * FROM sys_workflow_transitions WHERE workflow_id = ? AND deleted_at IS NULL', [$workflowId]);
         $by = array_column($steps, null, 'id');
         $out = [];
         $in = [];
@@ -487,7 +487,7 @@ final class Workflow
                     if (!array_filter($o, fn($t) => in_array($t['action'], ['approve', 'next'], true))) {
                         $err[] = t('wf.v.need_approve', ['step' => $n]);
                     }
-                    if ($s['policy_id'] && !Repo::find('sys007policies', (int) $s['policy_id'])) {
+                    if ($s['policy_id'] && !Repo::find('sys_approval_policies', (int) $s['policy_id'])) {
                         $err[] = t('wf.v.bad_policy', ['step' => $n]);
                     }
                     break;

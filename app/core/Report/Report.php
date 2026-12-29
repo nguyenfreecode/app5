@@ -8,7 +8,7 @@ use App\Core\Repo;
 
 /**
  * Bo may bao cao (com005): mau (JSON) + dataset khai bao -> SQL tham so hoa (khong nhan SQL tu do),
- * luon kem dieu kien phan quyen cua module nguon. Ket qua co the dem qua Cache (sys017, ns 'report').
+ * luon kem dieu kien phan quyen cua module nguon. Ket qua co the dem qua Cache (sys_cache, ns 'report').
  */
 final class Report
 {
@@ -75,7 +75,7 @@ final class Report
 
     public static function userRoleIds(int $uid): array
     {
-        return array_map('intval', array_column(Repo::all('SELECT DISTINCT role_id FROM sys004user_roles WHERE user_id = ? AND deleted_at IS NULL', [$uid]), 'role_id'));
+        return array_map('intval', array_column(Repo::all('SELECT DISTINCT role_id FROM sys_acl_user_roles WHERE user_id = ? AND deleted_at IS NULL', [$uid]), 'role_id'));
     }
 
     /** Dieu kien SQL (alias t) cho cac mau nguoi dung nhin thay. @return array{0:string,1:array} */

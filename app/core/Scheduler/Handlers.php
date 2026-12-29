@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace App\Core\Scheduler;
 
-/** Cac tac vu he thong co the lap lich (sys022); moi ham nhan mang tham so va tra ve chuoi ket qua. */
+/** Cac tac vu he thong co the lap lich (sys_scheduler); moi ham nhan mang tham so va tra ve chuoi ket qua. */
 final class Handlers
 {
     public static function cacheSweep(array $p = []): string

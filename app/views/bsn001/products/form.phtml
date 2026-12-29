@@ -6,7 +6,7 @@
       <div class="col-md-4 mb-3"><label class="form-label"><?= e(t('field.code')) ?></label><input class="form-control" name="code" maxlength="40" value="<?= e($p['code'] ?? '') ?>" required></div>
       <div class="col-md-8 mb-3"><label class="form-label"><?= e(t('field.name')) ?></label><input class="form-control" name="name" maxlength="200" value="<?= e($p['name'] ?? '') ?>" required></div>
       <div class="col-md-4 mb-3"><label class="form-label"><?= e(t('bp.category')) ?></label><input class="form-control" name="category" maxlength="100" value="<?= e($p['category'] ?? '') ?>"></div>
-      <div class="col-md-4 mb-3"><label class="form-label"><?= e(t('bp.unit')) ?></label><input class="form-control" name="unit" maxlength="30" value="<?= e($p['unit'] ?? '') ?>"></div>
+      <div class="col-md-4 mb-3"><label class="form-label"><?= e(t('bp.unit')) ?></label><input class="form-control" list="unit_list" name="unit" maxlength="30" value="<?= e($p['unit'] ?? '') ?>"><datalist id="unit_list"><?php foreach (\App\Core\MasterData::options('UNIT') as $unit): ?><option value="<?= e($unit) ?>"><?php endforeach; ?></datalist></div>
       <div class="col-md-4 mb-3"><label class="form-label"><?= e(t('bp.price')) ?></label><input class="form-control" name="price" value="<?= e((string) ($p['price'] ?? '0')) ?>"></div>
       <div class="col-md-12 mb-3"><label class="form-label"><?= e(t('field.scope_node')) ?></label>
         <select class="form-select" name="node_id" required><?php foreach ($nodes as $id => $l): ?><option value="<?= (int) $id ?>" <?= (int) ($p['node_id'] ?? 0) === (int) $id ? 'selected' : '' ?>><?= e($l) ?></option><?php endforeach; ?></select></div>

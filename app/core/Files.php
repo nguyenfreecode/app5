@@ -271,7 +271,7 @@ final class Files
     {
         $uid ??= (int) di('auth')->id();
         $out = [];
-        foreach (Repo::all('SELECT f.*, u.username AS owner_name FROM com003files f LEFT JOIN sys003users u ON u.id = f.owner_id WHERE f.ref_type = ? AND f.ref_id = ? AND f.deleted_at IS NULL ORDER BY f.id', [$type, $id]) as $f) {
+        foreach (Repo::all('SELECT f.*, u.username AS owner_name FROM com003files f LEFT JOIN sys_user_users u ON u.id = f.owner_id WHERE f.ref_type = ? AND f.ref_id = ? AND f.deleted_at IS NULL ORDER BY f.id', [$type, $id]) as $f) {
             if (self::can($f, 'view', $uid)) {
                 $out[] = $f;
             }

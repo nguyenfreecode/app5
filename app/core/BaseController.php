@@ -19,6 +19,9 @@ abstract class BaseController extends Controller
     /** Controller API (xac thuc bang key/token, khong dung phien) mien kiem tra CSRF. */
     protected bool $csrfExempt = false;
     /** Cau hinh dung chung toan he thong (khong theo don vi): thao tac ghi doi quyen pham vi toan he thong. */
+    /** Action ghi du lieu ngoai danh sach chung ben duoi (vd 'run') chi nhan POST. */
+    protected array $postOnly = [];
+
     protected bool $globalWrite = false;
     /** Action -> thao tac quyen. Controller con co the them/ghi de. */
     protected array $actionPerm = [];
@@ -46,6 +49,13 @@ abstract class BaseController extends Controller
         }
         $public = $action === 'forbidden' || in_array($action, $this->publicActions, true);
 
+        // CSRF chi kiem tra POST: action ghi ma goi bang GET (bam mot duong link) phai bi tu choi
+        if (!$public && !$this->request->isPost() && (in_array($action, $this->postOnly, true)
+            || preg_match('/^(save|delete|restore|purge|process|upload|activate|deactivate|copy|cancel|lock|unlock|share|unshare|verify)(-|$)/', $action))) {
+            $d->forward(['action' => 'forbidden']);
+            return false;
+        }
+
         if (!$public && !di('auth')->check()) {
             $reason = di('auth')->denyReason;
             $msg = match ($reason) {
@@ -56,7 +66,7 @@ abstract class BaseController extends Controller
                 $this->flash('warning', t($msg));
             }
             $next = $this->request->isGet() ? '?next=' . rawurlencode((string) ($_GET['_url'] ?? '')) : '';
-            $this->response->redirect('sys003/auth/login' . $next)->send();
+            $this->response->redirect('sys_user/auth/login' . $next)->send();
             exit;
         }
 
@@ -69,7 +79,13 @@ abstract class BaseController extends Controller
             $user = di('auth')->user();
             if ($user && (int) $user['must_change_password'] && $d->getControllerName() !== 'profile' && $action !== 'logout') {
                 $this->flash('warning', t('msg.must_change_password'));
-                $this->response->redirect('sys003/profile/password')->send();
+                $this->response->redirect('sys_user/profile/password')->send();
+                exit;
+            }
+            if ($user && $d->getControllerName() !== 'profile' && $action !== 'logout'
+                && !\App\Core\Security\Totp::enabled($user) && \App\Core\Security\Totp::required($user)) {
+                $this->flash('warning', t('msg.totp_required'));
+                $this->response->redirect('sys_user/profile/totp')->send();
                 exit;
             }
             if ($this->permFunc !== '') {

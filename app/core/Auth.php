@@ -5,7 +5,7 @@ namespace App\Core;
 
 use Phalcon\Di\Di;
 
-/** Xac thuc: phien dang nhap luu o sys003sessions (co han, co the thu hoi), chinh sach LAN/Internet theo tai khoan. */
+/** Xac thuc: phien dang nhap luu o sys_user_sessions (co han, co the thu hoi), chinh sach LAN/Internet theo tai khoan. */
 final class Auth
 {
     private ?array $user = null;
@@ -25,10 +25,10 @@ final class Auth
         return $cache[$key] ?? $default;
     }
 
-    /** Toan bo cau hinh (qua Cache ns 'settings'; tu xoa khi bang sys003settings thay doi). */
+    /** Toan bo cau hinh (qua Cache ns 'settings'; tu xoa khi bang sys_user_settings thay doi). */
     public static function loadSettings(): array
     {
-        return \App\Core\Cache\Cache::remember('settings', 'all', fn() => array_column(Repo::all('SELECT setting_key, setting_value FROM sys003settings'), 'setting_value', 'setting_key'));
+        return \App\Core\Cache\Cache::remember('settings', 'all', fn() => array_column(Repo::all('SELECT setting_key, setting_value FROM sys_user_settings'), 'setting_value', 'setting_key'));
     }
 
     public static function clientIp(): string
@@ -63,7 +63,7 @@ final class Auth
     /** Chay thay mat nguoi dung (API key, tac vu nen): dat user hien tai va nap lai quyen. */
     public function actAs(int $uid): bool
     {
-        $u = Repo::one("SELECT * FROM sys003users WHERE id = ? AND deleted_at IS NULL AND status = 'active'", [$uid]);
+        $u = Repo::one("SELECT * FROM sys_user_users WHERE id = ? AND deleted_at IS NULL AND status = 'active'", [$uid]);
         $this->user = $u ?: null;
         $this->checked = true;
         di('acl')->reset();
@@ -112,7 +112,7 @@ final class Auth
             return false;
         }
         try {
-            $s = Repo::one('SELECT * FROM sys003sessions WHERE session_token = ?', [$token]);
+            $s = Repo::one('SELECT * FROM sys_user_sessions WHERE session_token = ?', [$token]);
         } catch (\Throwable $e) {
             return false;
         }
@@ -122,9 +122,16 @@ final class Auth
             $session->remove('auth_token');
             return false;
         }
-        $u = Repo::one('SELECT * FROM sys003users WHERE id = ? AND deleted_at IS NULL', [$s['user_id']]);
+        $u = Repo::one('SELECT * FROM sys_user_users WHERE id = ? AND deleted_at IS NULL', [$s['user_id']]);
         if (!$u || $u['status'] !== 'active') {
             $this->denyReason = 'locked';
+            $session->remove('auth_token');
+            return false;
+        }
+        // tai khoan Internet: phien co thoi han tuyet doi, khong gia han mai theo hoat dong
+        $hours = (int) \App\Core\Security\Sec::setting('internet_session_hours');
+        if ((int) $u['allow_internet'] && $hours > 0 && strtotime((string) $s['created_at']) < time() - $hours * 3600) {
+            $this->denyReason = 'expired';
             $session->remove('auth_token');
             return false;
         }
@@ -136,7 +143,7 @@ final class Auth
         // gia han phien (sliding), ghi toi da 1 lan/phut
         if (strtotime($now) - strtotime($s['last_activity']) > 60) {
             $minutes = max(5, (int) self::setting('session_lifetime_minutes', '120'));
-            Repo::exec('UPDATE sys003sessions SET last_activity = ?, expires_at = ? WHERE id = ?',
+            Repo::exec('UPDATE sys_user_sessions SET last_activity = ?, expires_at = ? WHERE id = ?',
                 [$now, date('Y-m-d H:i:s', time() + $minutes * 60), $s['id']]);
         }
         return true;
@@ -150,7 +157,7 @@ final class Auth
         $token = bin2hex(random_bytes(32));
         $minutes = max(5, (int) self::setting('session_lifetime_minutes', '120'));
         $now = Repo::now();
-        Repo::insert('sys003sessions', [
+        Repo::insert('sys_user_sessions', [
             'user_id' => $user['id'], 'session_token' => $token, 'ip' => self::clientIp(),
             'user_agent' => mb_substr((string) ($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 255),
             'created_at' => $now, 'last_activity' => $now,
@@ -168,7 +175,7 @@ final class Auth
         $session = Di::getDefault()->getShared('session');
         $token = (string) $session->get('auth_token', '');
         if ($token !== '') {
-            Repo::exec('UPDATE sys003sessions SET revoked_at = ?, revoked_by = ? WHERE session_token = ? AND revoked_at IS NULL',
+            Repo::exec('UPDATE sys_user_sessions SET revoked_at = ?, revoked_by = ? WHERE session_token = ? AND revoked_at IS NULL',
                 [Repo::now(), $this->id(), $token]);
         }
         $lang = $session->get('lang');
@@ -180,15 +187,33 @@ final class Auth
         $this->user = null;
     }
 
+    /** "Password@123456", "Qwerty123456"...: tu pho bien kem so / ky hieu, hoac qua it ky tu khac nhau. */
+    private static function isCommonPassword(string $plain): bool
+    {
+        $word = (string) preg_replace('/[^a-z]/', '', strtr(strtolower($plain), ['@' => 'a', '$' => 's']));
+        $common = ['password', 'passw', 'pass', 'pwd', 'matkhau', 'qwerty', 'qwertyuiop', 'asdfgh', 'abc', 'abcd', 'abcdef', 'admin', 'administrator', 'root', 'user', 'test',
+            'welcome', 'letmein', 'iloveyou', 'monkey', 'dragon', 'football', 'master', 'login', 'changeme', 'company', 'vietnam', 'anhyeuem', 'app', 'erp'];
+        $core = (string) preg_replace('/^[^a-z]+|[^a-z]+$/', '', strtolower($plain));
+        return in_array($word, $common, true) || in_array($core, $common, true) || count(array_unique(str_split($plain))) < 5;
+    }
+
     public static function hashPassword(string $plain): string
     {
         return password_hash($plain, PASSWORD_BCRYPT, ['cost' => 10]);
     }
 
     /** Kiem tra do manh mat khau theo cau hinh; tra ve ma loi dich hoac null neu hop le. */
-    public static function passwordError(string $plain, ?int $uid = null): ?string
+    public static function passwordError(string $plain, ?int $uid = null, bool $internet = false): ?string
     {
         $min = max(6, (int) self::setting('password_min_length', '8'));
+        // tai khoan duoc truy cap tu Internet: dai hon va khong dung mat khau pho bien
+        $internet = $internet || ($uid && (int) Repo::val('SELECT allow_internet FROM sys_user_users WHERE id = ?', [$uid]));
+        if ($internet) {
+            $min = max($min, (int) \App\Core\Security\Sec::setting('internet_pw_min'));
+            if (self::isCommonPassword($plain)) {
+                return t('msg.password_common');
+            }
+        }
         if (mb_strlen($plain) < $min) {
             return t('msg.password_too_short', ['min' => $min]);
         }

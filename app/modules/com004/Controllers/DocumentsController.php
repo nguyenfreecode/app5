@@ -30,7 +30,7 @@ class DocumentsController extends BaseController
     {
         [$sw, $sb] = di('acl')->scopeSql($perm, 'n.id');
         $nodes = [];
-        foreach (Repo::all("SELECT n.id, n.code, n.name, n.level FROM sys002nodes n WHERE n.deleted_at IS NULL AND n.status = 'active' AND $sw ORDER BY n.path", $sb) as $n) {
+        foreach (Repo::all("SELECT n.id, n.code, n.name, n.level FROM sys_org_nodes n WHERE n.deleted_at IS NULL AND n.status = 'active' AND $sw ORDER BY n.path", $sb) as $n) {
             $nodes[$n['id']] = str_repeat('— ', max(0, (int) $n['level'] - 1)) . $n['code'] . ' · ' . $n['name'];
         }
         return $nodes;
@@ -117,7 +117,7 @@ class DocumentsController extends BaseController
             $bind[] = $tag;
         }
         $pg = Repo::page('t.*, c.name AS cat_name, u.username AS owner_name, n.code AS node_code',
-            'com004documents t LEFT JOIN com004categories c ON c.id = t.category_id LEFT JOIN sys003users u ON u.id = t.owner_id LEFT JOIN sys002nodes n ON n.id = t.node_id',
+            'com004documents t LEFT JOIN com004categories c ON c.id = t.category_id LEFT JOIN sys_user_users u ON u.id = t.owner_id LEFT JOIN sys_org_nodes n ON n.id = t.node_id',
             $where, $bind, 't.id DESC', $this->page());
         $this->render('com004/documents/index', ['title' => t('menu.documents'), 'pg' => $pg, 'q' => $q, 'trash' => $trash, 'cats' => $this->categoryOptions()]);
     }
@@ -218,13 +218,13 @@ class DocumentsController extends BaseController
             $ver = Repo::one('SELECT * FROM com004versions WHERE id = ? AND document_id = ?', [$vid, $d['id']]);
         }
         $ver ??= Repo::one('SELECT * FROM com004versions WHERE id = ?', [$d['current_version_id']]);
-        $versions = Repo::all('SELECT v.id, v.version_no, v.title, v.change_note, v.created_at, v.file_id, u.username FROM com004versions v LEFT JOIN sys003users u ON u.id = v.created_by WHERE v.document_id = ? ORDER BY v.version_no DESC', [$d['id']]);
+        $versions = Repo::all('SELECT v.id, v.version_no, v.title, v.change_note, v.created_at, v.file_id, u.username FROM com004versions v LEFT JOIN sys_user_users u ON u.id = v.created_by WHERE v.document_id = ? ORDER BY v.version_no DESC', [$d['id']]);
         $file = $ver && $ver['file_id'] ? Repo::find('com003files', (int) $ver['file_id'], true) : null;
         $p = $d['_p'];
         $this->render('com004/documents/view', [
-            'title' => $d['title'], 'd' => $d + Repo::one('SELECT (SELECT name FROM com004categories WHERE id = ?) AS cat_name, (SELECT username FROM sys003users WHERE id = ?) AS owner_name, (SELECT CONCAT(code, \' · \', name) FROM sys002nodes WHERE id = ?) AS node_name, (SELECT username FROM sys003users WHERE id = ?) AS reviewer_name', [$d['category_id'], $d['owner_id'], $d['node_id'], $d['reviewed_by']]),
+            'title' => $d['title'], 'd' => $d + Repo::one('SELECT (SELECT name FROM com004categories WHERE id = ?) AS cat_name, (SELECT username FROM sys_user_users WHERE id = ?) AS owner_name, (SELECT CONCAT(code, \' · \', name) FROM sys_org_nodes WHERE id = ?) AS node_name, (SELECT username FROM sys_user_users WHERE id = ?) AS reviewer_name', [$d['category_id'], $d['owner_id'], $d['node_id'], $d['reviewed_by']]),
             'ver' => $ver, 'versions' => $versions, 'file' => $file, 'p' => $p, 'isCurrent' => $ver && (int) $ver['id'] === (int) $d['current_version_id'],
-            'hist' => Repo::all('SELECT h.*, u.username FROM com004history h LEFT JOIN sys003users u ON u.id = h.user_id WHERE h.document_id = ? ORDER BY h.id DESC LIMIT 100', [$d['id']]),
+            'hist' => Repo::all('SELECT h.*, u.username FROM com004history h LEFT JOIN sys_user_users u ON u.id = h.user_id WHERE h.document_id = ? ORDER BY h.id DESC LIMIT 100', [$d['id']]),
             'acl' => $p['share'] ? Repo::all('SELECT * FROM com004acl WHERE document_id = ? ORDER BY id', [$d['id']]) : [],
             'subjects' => $p['share'] ? Approvers::options() : [],
         ]);
@@ -242,7 +242,7 @@ class DocumentsController extends BaseController
         $nodes = $this->nodeOptions('com004.documents.edit');
         $nodes += $this->nodeOptions('com004.documents.add');
         if (!isset($nodes[$d['node_id']])) {
-            $nodes[$d['node_id']] = (string) Repo::val("SELECT CONCAT(code, ' · ', name) FROM sys002nodes WHERE id = ?", [$d['node_id']]);
+            $nodes[$d['node_id']] = (string) Repo::val("SELECT CONCAT(code, ' · ', name) FROM sys_org_nodes WHERE id = ?", [$d['node_id']]);
         }
         $this->render('com004/documents/meta', ['title' => t('common.edit'), 'd' => $d, 'cats' => $this->categoryOptions(), 'nodes' => $nodes]);
     }

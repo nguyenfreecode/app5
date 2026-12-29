@@ -5,14 +5,14 @@ namespace App\Core\Io;
 
 use App\Core\Repo;
 
-/** sys002 - Cay to chuc. Cha tham chieu bang parent_code (phai co truoc con trong file). */
+/** sys_org - Cay to chuc. Cha tham chieu bang parent_code (phai co truoc con trong file). */
 final class NodesEntity extends IoEntity
 {
     private const CHILD_TYPE = ['company' => 'branch', 'branch' => 'department', 'department' => 'group'];
 
-    public function key(): string { return 'sys002.nodes'; }
+    public function key(): string { return 'sys_org.nodes'; }
     public function labelKey(): string { return 'menu.nodes'; }
-    public function permBase(): string { return 'sys002.nodes'; }
+    public function permBase(): string { return 'sys_org.nodes'; }
     public function naturalKey(): string { return 'code'; }
 
     public function columns(): array
@@ -30,14 +30,14 @@ final class NodesEntity extends IoEntity
 
     public function load(array $filters, int $limit): array
     {
-        [$sw, $sb] = di('acl')->scopeSql('sys002.nodes.view', 't.id');
+        [$sw, $sb] = di('acl')->scopeSql('sys_org.nodes.view', 't.id');
         $where = ["t.deleted_at IS NULL", $sw];
         $bind = $sb;
         if (!empty($filters['status'])) {
             $where[] = 't.status = ?';
             $bind[] = $filters['status'];
         }
-        return Repo::all('SELECT t.code, t.name, p.code AS parent_code, t.node_type, t.sort_order, t.status, t.note FROM sys002nodes t LEFT JOIN sys002nodes p ON p.id = t.parent_id
+        return Repo::all('SELECT t.code, t.name, p.code AS parent_code, t.node_type, t.sort_order, t.status, t.note FROM sys_org_nodes t LEFT JOIN sys_org_nodes p ON p.id = t.parent_id
                            WHERE ' . implode(' AND ', $where) . ' ORDER BY t.path LIMIT ' . (int) $limit, $bind);
     }
 
@@ -48,10 +48,10 @@ final class NodesEntity extends IoEntity
 
     public function find(string $key): ?array
     {
-        $r = Repo::one('SELECT * FROM sys002nodes WHERE code = ?', [strtoupper($key)]);
+        $r = Repo::one('SELECT * FROM sys_org_nodes WHERE code = ?', [strtoupper($key)]);
         if ($r) {
             $r['_deleted'] = $r['deleted_at'] !== null;
-            $r['parent_code'] = $r['parent_id'] ? Repo::val('SELECT code FROM sys002nodes WHERE id = ?', [$r['parent_id']]) : '';
+            $r['parent_code'] = $r['parent_id'] ? Repo::val('SELECT code FROM sys_org_nodes WHERE id = ?', [$r['parent_id']]) : '';
         }
         return $r;
     }
@@ -72,7 +72,7 @@ final class NodesEntity extends IoEntity
             }
             $parent = $ctx['pending'][$parentCode] ?? null;
             if (!$parent) {
-                $parent = Repo::one('SELECT id, node_type, path, level FROM sys002nodes WHERE code = ? AND deleted_at IS NULL', [$parentCode]);
+                $parent = Repo::one('SELECT id, node_type, path, level FROM sys_org_nodes WHERE code = ? AND deleted_at IS NULL', [$parentCode]);
             }
             if (!$parent) {
                 return t('io.err.parent_not_found', ['code' => $parentCode]);
@@ -82,17 +82,17 @@ final class NodesEntity extends IoEntity
             }
             $type = self::CHILD_TYPE[$parent['node_type']];
             $scopeNode = isset($parent['id']) && $parent['id'] ? (int) $parent['id'] : 0;
-            if ($scopeNode && !$acl->canNode($action === 'insert' ? 'sys002.nodes.add' : 'sys002.nodes.edit', $scopeNode)) {
+            if ($scopeNode && !$acl->canNode($action === 'insert' ? 'sys_org.nodes.add' : 'sys_org.nodes.edit', $scopeNode)) {
                 return t('msg.forbidden');
             }
         } else {
             $type = 'company';
-            if ($acl->scope('sys002.nodes.' . ($action === 'insert' ? 'add' : 'edit')) !== null) {
+            if ($acl->scope('sys_org.nodes.' . ($action === 'insert' ? 'add' : 'edit')) !== null) {
                 return t('msg.node_root_forbidden');
             }
         }
         if ($action === 'update') {
-            if (!$acl->canNode('sys002.nodes.edit', (int) $existing['id'])) {
+            if (!$acl->canNode('sys_org.nodes.edit', (int) $existing['id'])) {
                 return t('msg.forbidden');
             }
             if ($existing['node_type'] !== $type) {
@@ -109,13 +109,13 @@ final class NodesEntity extends IoEntity
     public function insert(array $row): int
     {
         $code = strtoupper((string) $row['code']);
-        $parent = !empty($row['parent_code']) ? Repo::one('SELECT id, node_type, path, level FROM sys002nodes WHERE code = ? AND deleted_at IS NULL', [strtoupper((string) $row['parent_code'])]) : null;
+        $parent = !empty($row['parent_code']) ? Repo::one('SELECT id, node_type, path, level FROM sys_org_nodes WHERE code = ? AND deleted_at IS NULL', [strtoupper((string) $row['parent_code'])]) : null;
         $type = $parent ? self::CHILD_TYPE[$parent['node_type']] : 'company';
-        $id = Repo::insert('sys002nodes', [
+        $id = Repo::insert('sys_org_nodes', [
             'parent_id' => $parent['id'] ?? null, 'node_type' => $type, 'code' => $code, 'name' => $row['name'], 'path' => '/', 'level' => $parent ? (int) $parent['level'] + 1 : 1,
             'sort_order' => (int) ($row['sort_order'] ?? 0), 'status' => $row['status'] ?? 'active', 'note' => ($row['note'] ?? '') !== '' ? $row['note'] : null,
         ]);
-        Repo::update('sys002nodes', $id, ['path' => ($parent['path'] ?? '/') . $id . '/']);
+        Repo::update('sys_org_nodes', $id, ['path' => ($parent['path'] ?? '/') . $id . '/']);
         return $id;
     }
 
@@ -134,7 +134,7 @@ final class NodesEntity extends IoEntity
             $upd['note'] = $row['note'] !== '' ? $row['note'] : null;
         }
         if ($upd) {
-            Repo::update('sys002nodes', (int) $existing['id'], $upd);
+            Repo::update('sys_org_nodes', (int) $existing['id'], $upd);
         }
     }
 }

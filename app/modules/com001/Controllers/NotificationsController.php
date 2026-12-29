@@ -38,7 +38,7 @@ class NotificationsController extends CrudController
 
     protected function fromSql(): string
     {
-        return '`com001notifications` t LEFT JOIN sys003users u ON u.id = t.created_by';
+        return '`com001notifications` t LEFT JOIN sys_user_users u ON u.id = t.created_by';
     }
 
     protected function extraFilters(array &$where, array &$bind): void
@@ -143,7 +143,7 @@ JS;
         if (!$this->unscoped()) {
             $scope = di('acl')->scope('com001.notifications.add') ?? [];
             [$ph, $bind] = Repo::in($scope);
-            $allowed = array_map('intval', array_column(Repo::all("SELECT DISTINCT user_id FROM sys003user_nodes WHERE node_id IN ($ph)", $bind), 'user_id'));
+            $allowed = array_map('intval', array_column(Repo::all("SELECT DISTINCT user_id FROM sys_user_nodes WHERE node_id IN ($ph)", $bind), 'user_id'));
             $users = array_values(array_intersect($users, $allowed));
         }
         if (!$users) {
@@ -171,7 +171,7 @@ JS;
         if (!$n) {
             return $this->notFound();
         }
-        $rec = Repo::all('SELECT r.*, u.username, u.full_name FROM com001recipients r JOIN sys003users u ON u.id = r.user_id WHERE r.notification_id = ? ORDER BY u.username', [$n['id']]);
+        $rec = Repo::all('SELECT r.*, u.username, u.full_name FROM com001recipients r JOIN sys_user_users u ON u.id = r.user_id WHERE r.notification_id = ? ORDER BY u.username', [$n['id']]);
         $this->render('com001/notifications/detail', ['title' => t('menu.notifications') . ' #' . $n['id'], 'n' => $n, 'rec' => $rec]);
     }
 }

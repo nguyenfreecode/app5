@@ -9,7 +9,7 @@ namespace App\Core\Io;
  */
 abstract class IoEntity
 {
-    /** Khoa ngan gon, vd 'sys002.nodes' */
+    /** Khoa ngan gon, vd 'sys_org.nodes' */
     abstract public function key(): string;
 
     /** Khoa dich ten doi tuong */

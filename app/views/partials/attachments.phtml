@@ -1,5 +1,5 @@
 <?php
-/** Khung tap tin dinh kem dung lai: $this->partial('partials/attachments', ['refType' => 'sys007requests', 'refId' => 5, 'back' => 'sys007/requests/view/5']) */
+/** Khung tap tin dinh kem dung lai: $this->partial('partials/attachments', ['refType' => 'sys_approval_requests', 'refId' => 5, 'back' => 'sys_approval/requests/view/5']) */
 $atFiles = \App\Core\Files::forRef($refType, (int) $refId);
 $atCanEdit = \App\Core\Files::refAllowed($refType, (int) $refId, 'edit');
 $atUid = (int) di('auth')->id();

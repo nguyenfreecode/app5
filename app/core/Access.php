@@ -14,9 +14,9 @@ final class Access
         if (isset(self::$ctx[$uid])) {
             return self::$ctx[$uid];
         }
-        $roles = array_map('intval', array_column(Repo::all('SELECT DISTINCT role_id FROM sys004user_roles WHERE user_id = ? AND deleted_at IS NULL', [$uid]), 'role_id'));
+        $roles = array_map('intval', array_column(Repo::all('SELECT DISTINCT role_id FROM sys_acl_user_roles WHERE user_id = ? AND deleted_at IS NULL', [$uid]), 'role_id'));
         $nodes = [];
-        foreach (Repo::all('SELECT n.path FROM sys003user_nodes un JOIN sys002nodes n ON n.id = un.node_id AND n.deleted_at IS NULL WHERE un.user_id = ?', [$uid]) as $r) {
+        foreach (Repo::all('SELECT n.path FROM sys_user_nodes un JOIN sys_org_nodes n ON n.id = un.node_id AND n.deleted_at IS NULL WHERE un.user_id = ?', [$uid]) as $r) {
             foreach (explode('/', trim($r['path'], '/')) as $p) {
                 if ($p !== '') {
                     $nodes[(int) $p] = (int) $p;
@@ -63,9 +63,9 @@ final class Access
     public static function validSubject(string $type, int $id): bool
     {
         return match ($type) {
-            'user' => (bool) Repo::val("SELECT COUNT(*) FROM sys003users WHERE id = ? AND deleted_at IS NULL", [$id]),
-            'role' => (bool) Repo::val("SELECT COUNT(*) FROM sys004roles WHERE id = ? AND deleted_at IS NULL", [$id]),
-            'node' => (bool) Repo::val("SELECT COUNT(*) FROM sys002nodes WHERE id = ? AND deleted_at IS NULL", [$id]),
+            'user' => (bool) Repo::val("SELECT COUNT(*) FROM sys_user_users WHERE id = ? AND deleted_at IS NULL", [$id]),
+            'role' => (bool) Repo::val("SELECT COUNT(*) FROM sys_acl_roles WHERE id = ? AND deleted_at IS NULL", [$id]),
+            'node' => (bool) Repo::val("SELECT COUNT(*) FROM sys_org_nodes WHERE id = ? AND deleted_at IS NULL", [$id]),
             default => false,
         };
     }

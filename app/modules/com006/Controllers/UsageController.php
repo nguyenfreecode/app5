@@ -55,11 +55,11 @@ class UsageController extends BaseController
         $w = implode(' AND ', $where);
         $sum = Repo::one("SELECT COUNT(*) n, COALESCE(SUM(u.tokens_in),0) ti, COALESCE(SUM(u.tokens_out),0) tout, COALESCE(SUM(u.cost),0) c, COALESCE(SUM(u.status='error'),0) err, COALESCE(SUM(u.status='blocked'),0) blk FROM com006usage u WHERE $w", $b);
         $byModel = Repo::all("SELECT COALESCE(m.name, '-') name, COUNT(*) n, SUM(u.tokens_in + u.tokens_out) tok, SUM(u.cost) c FROM com006usage u LEFT JOIN com006models m ON m.id = u.model_id WHERE $w GROUP BY m.id, m.name ORDER BY c DESC, n DESC", $b);
-        $byUser = $all ? Repo::all("SELECT COALESCE(us.username, '-') name, COUNT(*) n, SUM(u.tokens_in + u.tokens_out) tok, SUM(u.cost) c FROM com006usage u LEFT JOIN sys003users us ON us.id = u.user_id WHERE $w GROUP BY u.user_id, us.username ORDER BY c DESC, n DESC LIMIT 15", $b) : [];
+        $byUser = $all ? Repo::all("SELECT COALESCE(us.username, '-') name, COUNT(*) n, SUM(u.tokens_in + u.tokens_out) tok, SUM(u.cost) c FROM com006usage u LEFT JOIN sys_user_users us ON us.id = u.user_id WHERE $w GROUP BY u.user_id, us.username ORDER BY c DESC, n DESC LIMIT 15", $b) : [];
         $byDay = Repo::all("SELECT DATE(u.created_at) d, COUNT(*) n, SUM(u.cost) c FROM com006usage u WHERE $w GROUP BY d ORDER BY d DESC LIMIT 31", $b);
-        $pg = Repo::page('u.*, us.username, m.name AS model_name', 'com006usage u LEFT JOIN sys003users us ON us.id = u.user_id LEFT JOIN com006models m ON m.id = u.model_id', $where, $b, 'u.id DESC', $this->page());
+        $pg = Repo::page('u.*, us.username, m.name AS model_name', 'com006usage u LEFT JOIN sys_user_users us ON us.id = u.user_id LEFT JOIN com006models m ON m.id = u.model_id', $where, $b, 'u.id DESC', $this->page());
         $this->render('com006/usage/index', ['title' => t('menu.ai_usage'), 'pg' => $pg, 'sum' => $sum, 'byModel' => $byModel, 'byUser' => $byUser, 'byDay' => array_reverse($byDay), 'all' => $all, 'from' => $from, 'to' => $to, 'feat' => $feat, 'st' => $st, 'mid' => $mid, 'usr' => $usr,
-            'models' => Repo::all('SELECT id, name FROM com006models ORDER BY name'), 'users' => $all ? Repo::all('SELECT id, username FROM sys003users WHERE deleted_at IS NULL ORDER BY username') : [], 'cur' => Ai::setting('currency', 'USD'),
+            'models' => Repo::all('SELECT id, name FROM com006models ORDER BY name'), 'users' => $all ? Repo::all('SELECT id, username FROM sys_user_users WHERE deleted_at IS NULL ORDER BY username') : [], 'cur' => Ai::setting('currency', 'USD'),
             'quota' => Ai::quota($uid), 'used' => Ai::used($uid)]);
     }
 }

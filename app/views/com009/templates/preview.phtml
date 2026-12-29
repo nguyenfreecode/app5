@@ -1,0 +1,37 @@
+<?php $tid = (int) $t['id']; $vq = '?v=' . (int) $version['id']; ?>
+<div class="card mb-3"><div class="card-header d-flex flex-wrap gap-2 align-items-center">
+    <a href="<?= url('com009/templates') ?>" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i> <?= e(t('common.back')) ?></a>
+    <span class="badge text-bg-secondary">v<?= (int) $version['version_no'] ?> · <?= e(t('tpl.st.' . $version['status'])) ?></span>
+    <?php if ($t['_p']['edit'] && can('com009.templates.edit')): ?><a class="btn btn-sm btn-outline-primary" href="<?= url('com009/templates/edit/' . $tid) ?>"><i class="bi bi-pencil"></i> <?= e(t('common.edit')) ?></a><?php endif; ?>
+  </div>
+  <form method="post" action="<?= url('com009/templates/preview/' . $tid) . $vq ?>"><?= csrf_field() ?>
+    <div class="card-body">
+      <?php if ($error): ?><div class="alert alert-danger"><?= e($error) ?></div><?php endif; ?>
+      <div class="row">
+        <div class="col-lg-4">
+          <label class="form-label"><?= e(t('field.language')) ?></label>
+          <select class="form-select mb-2" name="lang"><?php foreach ($langs as $l): ?><option value="<?= e($l['code']) ?>" <?= $l['code'] === $lang ? 'selected' : '' ?>><?= e($l['name']) ?></option><?php endforeach; ?></select>
+          <label class="form-label"><?= e(t('tpl.sample_data')) ?></label>
+          <textarea class="form-control font-monospace small mb-2" rows="14" name="data"><?= e($data) ?></textarea>
+          <button class="btn btn-sm btn-primary"><i class="bi bi-arrow-repeat"></i> <?= e(t('tpl.preview')) ?></button>
+          <?php if ($out): ?>
+            <button type="button" class="btn btn-sm btn-success" id="tplPrint"><i class="bi bi-printer"></i> <?= e(t('tpl.print')) ?></button>
+            <?php foreach (['html' => 'HTML', 'doc' => 'Word', 'txt' => 'TXT'] as $f => $label): ?>
+              <button class="btn btn-sm btn-outline-secondary" formaction="<?= url('com009/templates/export/' . $tid) . $vq . '&amp;fmt=' . $f ?>"><i class="bi bi-download"></i> <?= $label ?></button>
+            <?php endforeach; ?>
+          <?php endif; ?>
+        </div>
+        <div class="col-lg-8">
+          <?php if ($out): ?>
+            <p class="mb-2"><strong><?= e(t('tpl.subject')) ?>:</strong> <?= e($out['subject']) ?> <span class="badge text-bg-light"><?= e($out['lang']) ?></span></p>
+            <?php /* khong cho chay script trong khung; same-origin de goi duoc lenh in */ ?>
+            <iframe id="tplFrame" sandbox="allow-same-origin allow-modals" style="width:100%;height:640px;border:1px solid #ddd;background:#fff" srcdoc="<?= e($out['page']) ?>"></iframe>
+          <?php endif; ?>
+        </div>
+      </div>
+    </div>
+  </form>
+</div>
+<script>
+(function(){var b=document.getElementById('tplPrint'),f=document.getElementById('tplFrame');if(b&&f)b.addEventListener('click',function(){f.contentWindow.focus();f.contentWindow.print();});})();
+</script>

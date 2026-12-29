@@ -1,9 +1,0 @@
-<p class="login-box-msg"><?= e(t('auth.totp_hint')) ?></p>
-<form method="post" action="<?= url('sys003/auth/totp') ?>" autocomplete="off">
-  <?= csrf_field() ?>
-  <div class="input-group mb-3"><span class="input-group-text"><i class="bi bi-shield-lock"></i></span>
-    <input type="text" name="code" class="form-control" placeholder="<?= e(t('auth.totp_code')) ?>" maxlength="20" inputmode="numeric" autocomplete="one-time-code" required autofocus></div>
-  <button class="btn btn-primary w-100"><?= e(t('auth.totp_verify')) ?></button>
-</form>
-<div class="mt-3"><a href="<?= url('sys003/auth/login') ?>"><?= e(t('auth.back_login')) ?></a></div>
-<?php $GLOBALS['langInline'] = 1; ?>

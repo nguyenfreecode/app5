@@ -358,7 +358,7 @@ final class Search
             [$ph, $ib] = Repo::in(array_column($hits, 'iid'));
             $docs = array_column(Repo::all("SELECT id, code, title, body, node_id FROM com002index WHERE id IN ($ph)", $ib), null, 'id');
             $nodes = [];
-            foreach (Repo::all('SELECT id, code FROM sys002nodes WHERE id IN (' . implode(',', array_unique(array_map('intval', array_filter(array_column($docs, 'node_id'))) ?: [0])) . ')') as $n) {
+            foreach (Repo::all('SELECT id, code FROM sys_org_nodes WHERE id IN (' . implode(',', array_unique(array_map('intval', array_filter(array_column($docs, 'node_id'))) ?: [0])) . ')') as $n) {
                 $nodes[$n['id']] = $n['code'];
             }
             $len = max(80, min(600, (int) self::setting('snippet_len', '220')));

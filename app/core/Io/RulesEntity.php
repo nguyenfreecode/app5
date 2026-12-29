@@ -6,12 +6,12 @@ namespace App\Core\Io;
 use App\Core\Numbering;
 use App\Core\Repo;
 
-/** sys009 - Quy tac danh so chung tu. Khong the sua loai chung tu khi da cap so (giong man hinh nhap tay). */
+/** sys_sequence - Quy tac danh so chung tu. Khong the sua loai chung tu khi da cap so (giong man hinh nhap tay). */
 final class RulesEntity extends IoEntity
 {
-    public function key(): string { return 'sys009.rules'; }
+    public function key(): string { return 'sys_sequence.rules'; }
     public function labelKey(): string { return 'menu.numbering_rules'; }
-    public function permBase(): string { return 'sys009.rules'; }
+    public function permBase(): string { return 'sys_sequence.rules'; }
     public function naturalKey(): string { return 'code'; }
 
     public function columns(): array
@@ -35,14 +35,14 @@ final class RulesEntity extends IoEntity
 
     public function load(array $filters, int $limit): array
     {
-        [$sw, $sb] = di('acl')->scopeSql('sys009.rules.view', 't.node_id');
+        [$sw, $sb] = di('acl')->scopeSql('sys_sequence.rules.view', 't.node_id');
         return Repo::all('SELECT t.code, t.name, t.doc_type, n.code AS node_code, t.prefix, t.suffix, t.date_format, t.separator_char, t.seq_length, t.start_no, t.step_no, t.reset_period, t.status
-                            FROM sys009rules t LEFT JOIN sys002nodes n ON n.id = t.node_id WHERE t.deleted_at IS NULL AND ' . $sw . ' ORDER BY t.code LIMIT ' . (int) $limit, $sb);
+                            FROM sys_sequence_rules t LEFT JOIN sys_org_nodes n ON n.id = t.node_id WHERE t.deleted_at IS NULL AND ' . $sw . ' ORDER BY t.code LIMIT ' . (int) $limit, $sb);
     }
 
     public function find(string $key): ?array
     {
-        $r = Repo::one('SELECT * FROM sys009rules WHERE code = ?', [$key]);
+        $r = Repo::one('SELECT * FROM sys_sequence_rules WHERE code = ?', [$key]);
         if ($r) {
             $r['_deleted'] = $r['deleted_at'] !== null;
         }
@@ -51,12 +51,12 @@ final class RulesEntity extends IoEntity
 
     public function check(array $row, ?array $existing, string $action, array &$ctx): ?string
     {
-        $perm = $action === 'insert' ? 'sys009.rules.add' : 'sys009.rules.edit';
+        $perm = $action === 'insert' ? 'sys_sequence.rules.add' : 'sys_sequence.rules.edit';
         $acl = di('acl');
         $nodeCode = array_key_exists('node_code', $row) ? strtoupper((string) $row['node_code']) : null;
         $nid = null;
         if ($nodeCode !== null && $nodeCode !== '') {
-            $nid = (int) Repo::val('SELECT id FROM sys002nodes WHERE code = ? AND deleted_at IS NULL', [$nodeCode]);
+            $nid = (int) Repo::val('SELECT id FROM sys_org_nodes WHERE code = ? AND deleted_at IS NULL', [$nodeCode]);
             if (!$nid) {
                 return t('io.err.node_not_found', ['code' => $nodeCode]);
             }
@@ -68,10 +68,10 @@ final class RulesEntity extends IoEntity
         }
         if ($existing) {
             $curNode = $existing['node_id'] ? (int) $existing['node_id'] : null;
-            if ($curNode === null ? $acl->scope('sys009.rules.edit') !== null : !$acl->canNode('sys009.rules.edit', $curNode)) {
+            if ($curNode === null ? $acl->scope('sys_sequence.rules.edit') !== null : !$acl->canNode('sys_sequence.rules.edit', $curNode)) {
                 return t('msg.forbidden');
             }
-            if (Repo::val('SELECT COUNT(*) FROM sys009issued WHERE rule_id = ?', [$existing['id']])
+            if (Repo::val('SELECT COUNT(*) FROM sys_sequence_issued WHERE rule_id = ?', [$existing['id']])
                 && ((isset($row['reset_period']) && $row['reset_period'] !== '' && $row['reset_period'] !== $existing['reset_period'])
                     || (isset($row['start_no']) && $row['start_no'] !== '' && (int) $row['start_no'] !== (int) $existing['start_no'])
                     || (isset($row['step_no']) && $row['step_no'] !== '' && (int) $row['step_no'] !== (int) $existing['step_no']))) {
@@ -101,21 +101,21 @@ final class RulesEntity extends IoEntity
             }
         }
         if (array_key_exists('node_code', $row)) {
-            $d['node_id'] = $row['node_code'] !== '' ? (int) Repo::val('SELECT id FROM sys002nodes WHERE code = ? AND deleted_at IS NULL', [strtoupper((string) $row['node_code'])]) : null;
+            $d['node_id'] = $row['node_code'] !== '' ? (int) Repo::val('SELECT id FROM sys_org_nodes WHERE code = ? AND deleted_at IS NULL', [strtoupper((string) $row['node_code'])]) : null;
         }
         return $d;
     }
 
     public function insert(array $row): int
     {
-        return Repo::insert('sys009rules', ['code' => $row['code']] + $this->data($row));
+        return Repo::insert('sys_sequence_rules', ['code' => $row['code']] + $this->data($row));
     }
 
     public function update(array $existing, array $row): void
     {
         $d = $this->data($row);
         if ($d) {
-            Repo::update('sys009rules', (int) $existing['id'], $d);
+            Repo::update('sys_sequence_rules', (int) $existing['id'], $d);
         }
     }
 }

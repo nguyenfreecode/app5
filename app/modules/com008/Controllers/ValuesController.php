@@ -28,6 +28,31 @@ class ValuesController extends BaseController
         return '#' . $id;
     }
 
+    /** Quyen theo entity chua du: ban ghi cu the cung phai nam trong pham vi cua nguoi dung. */
+    private function canRecord(string $entity, string $perm, int $id): bool
+    {
+        $acl = di('acl');
+        if ($acl->isSuper()) {
+            return true;
+        }
+        $scope = $acl->scope($perm);
+        switch ($entity) {
+            case 'users':
+                $nodes = array_map(fn($r) => (int) $r['node_id'], Repo::all('SELECT node_id FROM sys_user_nodes WHERE user_id = ?', [$id]));
+                return ($scope === null || array_intersect($nodes, $scope)) && $acl->canManageUser($id);
+            case 'nodes':
+                return $acl->canNode($perm, $id);
+            case 'documents':
+                $d = Repo::find('com004documents', $id);
+                return $d && \App\Core\Documents::perms($d, (int) di('auth')->id())['edit'];
+            case 'requests':
+                $r = Repo::one('SELECT requester_id, node_id FROM sys_approval_requests WHERE id = ?', [$id]);
+                return $r && ((int) $r['requester_id'] === (int) di('auth')->id() || ($r['node_id'] && $acl->canNode($perm, (int) $r['node_id'])));
+            default: // du lieu dung chung: chi quyen khong gioi han don vi
+                return $scope === null;
+        }
+    }
+
     public function indexAction()
     {
         $ents = CustomFields::entities();
@@ -42,7 +67,7 @@ class ValuesController extends BaseController
             }
         }
         if ($entity !== '' && $id) {
-            if (!isset($usable[$entity])) {
+            if (!isset($usable[$entity]) || !$this->canRecord($entity, $usable[$entity][2], $id)) {
                 $this->flash('danger', t('msg.forbidden'));
                 return $this->redirect('com008/values');
             }
@@ -61,7 +86,7 @@ class ValuesController extends BaseController
         $ents = CustomFields::entities();
         $entity = (string) $this->request->getPost('entity', 'string', '');
         $id = (int) $this->request->getPost('id', 'int', 0);
-        if (!$this->request->isPost() || !isset($ents[$entity]) || !can($ents[$entity][2]) || $this->recordLabel($ents[$entity][0], $id) === null) {
+        if (!$this->request->isPost() || !isset($ents[$entity]) || !can($ents[$entity][2]) || !$this->canRecord($entity, $ents[$entity][2], $id) || $this->recordLabel($ents[$entity][0], $id) === null) {
             return $this->redirect('com008/values');
         }
         [$err] = CustomFields::validate($entity, (array) $this->request->getPost('cf', null, []));

@@ -10,7 +10,7 @@ use App\Core\Repo;
 use App\Core\Workflow;
 use App\Modules\Bsn001\Svc;
 
-/** San pham: nhap, gui duyet (tuy cau hinh don vi: khong duyet / phe duyet sys007 / quy trinh sys006), theo doi, gui lai, thu hoi. */
+/** San pham: nhap, gui duyet (tuy cau hinh don vi: khong duyet / phe duyet sys_approval / quy trinh sys_workflow), theo doi, gui lai, thu hoi. */
 class ProductsController extends BaseController
 {
     protected string $permFunc = 'products';
@@ -31,7 +31,7 @@ class ProductsController extends BaseController
             $where[] = '(t.code LIKE ? OR t.name LIKE ? OR t.category LIKE ?)';
             array_push($bind, ...array_fill(0, 3, '%' . Repo::likeEscape($q) . '%'));
         }
-        $pg = Repo::page('t.*, n.code AS node_code, n.name AS node_name', 'bsn001products t JOIN sys002nodes n ON n.id = t.node_id', $where, $bind, 't.id DESC', $this->page());
+        $pg = Repo::page('t.*, n.code AS node_code, n.name AS node_name', 'bsn001products t JOIN sys_org_nodes n ON n.id = t.node_id', $where, $bind, 't.id DESC', $this->page());
         $this->render('bsn001/products/index', ['title' => t('menu.bsn_products'), 'pg' => $pg, 'q' => $q, 'st' => $st, 'trash' => $trash]);
     }
 
@@ -45,7 +45,7 @@ class ProductsController extends BaseController
     {
         [$sw, $sb] = di('acl')->scopeSql('bsn001.products.' . $perm, 'n.id');
         $nodes = [];
-        foreach (Repo::all("SELECT n.id, n.code, n.name, n.level FROM sys002nodes n WHERE n.deleted_at IS NULL AND n.status = 'active' AND $sw ORDER BY n.path", $sb) as $n) {
+        foreach (Repo::all("SELECT n.id, n.code, n.name, n.level FROM sys_org_nodes n WHERE n.deleted_at IS NULL AND n.status = 'active' AND $sw ORDER BY n.path", $sb) as $n) {
             $nodes[$n['id']] = str_repeat('— ', max(0, (int) $n['level'] - 1)) . $n['code'] . ' · ' . $n['name'];
         }
         return $nodes;
@@ -58,9 +58,9 @@ class ProductsController extends BaseController
             $this->flash('danger', t('msg.not_found'));
             return $this->redirect('bsn001/products');
         }
-        $node = Repo::one('SELECT code, name FROM sys002nodes WHERE id = ?', [$p['node_id']]);
+        $node = Repo::one('SELECT code, name FROM sys_org_nodes WHERE id = ?', [$p['node_id']]);
         [$need, $src] = Svc::requireApproval((int) $p['node_id']);
-        $srcNode = $src ? Repo::one('SELECT code, name FROM sys002nodes WHERE id = ?', [$src]) : null;
+        $srcNode = $src ? Repo::one('SELECT code, name FROM sys_org_nodes WHERE id = ?', [$src]) : null;
         $uid = (int) di('auth')->id();
         $req = Svc::request((int) $p['id']);
         $this->render('bsn001/products/view', [
@@ -168,7 +168,7 @@ class ProductsController extends BaseController
             }
             Logger::operation('update', 'bsn001 resubmit ' . $p['code']);
             Repo::tx(function () use ($p, $req, $uid) {
-                Approval::resubmit((int) $req['id'], ['title' => $p['code'] . ' - ' . $p['name'], 'amount' => $p['price'], 'comment' => (string) $this->post('comment', '')], $uid, can('sys007.requests.edit'));
+                Approval::resubmit((int) $req['id'], ['title' => $p['code'] . ' - ' . $p['name'], 'amount' => $p['price'], 'comment' => (string) $this->post('comment', '')], $uid, can('sys_approval.requests.edit'));
                 Repo::update('bsn001products', (int) $p['id'], ['status' => 'pending', 'finished_at' => null]);
             });
             $this->flash('success', t('bp.resubmitted'));
@@ -187,7 +187,7 @@ class ProductsController extends BaseController
             if ($p['approval_mode'] === 'workflow' && $inst && in_array($inst['status'], ['running', 'revision'], true)) {
                 Workflow::cancel((int) $inst['id'], $uid, 'recall');
             } elseif ($req && in_array($req['status'], ['pending', 'revision'], true)) {
-                Approval::cancel((int) $req['id'], $uid, can('sys007.requests.delete'));
+                Approval::cancel((int) $req['id'], $uid, can('sys_approval.requests.delete'));
             }
             if (Repo::val('SELECT status FROM bsn001products WHERE id = ?', [$p['id']]) !== 'cancelled') {
                 Repo::update('bsn001products', (int) $p['id'], ['status' => 'cancelled', 'finished_at' => Repo::now()]);

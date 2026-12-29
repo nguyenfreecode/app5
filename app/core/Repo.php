@@ -7,7 +7,7 @@ use Phalcon\Db\Enum;
 use Phalcon\Di\Di;
 
 /**
- * Lop truy cap du lieu dung chung: audit, xoa mem, ghi Data Change Log (sys005) tu dong.
+ * Lop truy cap du lieu dung chung: audit, xoa mem, ghi Data Change Log (sys_log) tu dong.
  * Moi bang nghiep vu nen co cot: created_at/by, updated_at/by, deleted_at/by.
  */
 final class Repo
@@ -156,11 +156,11 @@ final class Repo
     /** Tat ca id con chau (kem chinh no) cua mot node to chuc. */
     public static function descendantIds(int $nodeId, bool $includeSelf = true): array
     {
-        $path = self::val('SELECT path FROM sys002nodes WHERE id = ?', [$nodeId]);
+        $path = self::val('SELECT path FROM sys_org_nodes WHERE id = ?', [$nodeId]);
         if (!$path) {
             return $includeSelf ? [$nodeId] : [];
         }
-        $rows = self::all('SELECT id FROM sys002nodes WHERE path LIKE ? AND deleted_at IS NULL', [self::likeEscape($path) . '%']);
+        $rows = self::all('SELECT id FROM sys_org_nodes WHERE path LIKE ? AND deleted_at IS NULL', [self::likeEscape($path) . '%']);
         $ids = array_map(fn($r) => (int) $r['id'], $rows);
         return $includeSelf ? $ids : array_values(array_diff($ids, [$nodeId]));
     }
@@ -176,7 +176,7 @@ final class Repo
      */
     public static function page(string $select, string $from, array $where, array $bind, string $order, int $page, ?int $per = null): array
     {
-        $per = $per ?: (int) di('config')['per_page'];
+        $per = $per ?: max(1, (int) Config::get('core.per_page', (string) di('config')['per_page']));
         $w = $where ? ' WHERE ' . implode(' AND ', $where) : '';
         $total = (int) self::val("SELECT COUNT(*) FROM $from$w", $bind);
         $pages = max(1, (int) ceil($total / $per));

@@ -22,7 +22,7 @@ class LogsController extends BaseController
             $where[] = 'l.keyword LIKE ?';
             $b[] = '%' . Repo::likeEscape($q) . '%';
         }
-        $pg = Repo::page('l.*, u.username', 'com002logs l LEFT JOIN sys003users u ON u.id = l.user_id', $where, $b, 'l.id DESC', $this->page());
+        $pg = Repo::page('l.*, u.username', 'com002logs l LEFT JOIN sys_user_users u ON u.id = l.user_id', $where, $b, 'l.id DESC', $this->page());
         $top = Repo::all('SELECT keyword, COUNT(*) c, ROUND(AVG(result_count)) avg_r FROM com002logs WHERE created_at >= ? GROUP BY keyword ORDER BY c DESC LIMIT 10', [$from]);
         $zero = Repo::all('SELECT keyword, COUNT(*) c FROM com002logs WHERE created_at >= ? AND result_count = 0 GROUP BY keyword ORDER BY c DESC LIMIT 10', [$from]);
         $st = Repo::one('SELECT COUNT(*) n, ROUND(AVG(duration_ms)) avg_ms, MAX(duration_ms) max_ms FROM com002logs WHERE created_at >= ?', [$from]);

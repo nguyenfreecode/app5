@@ -18,7 +18,7 @@ class NodecfgController extends BaseController
     {
         [$sw, $sb] = di('acl')->scopeSql('bsn001.nodecfg.view', 'n.id');
         $rows = [];
-        foreach (Repo::all("SELECT n.id, n.code, n.name, n.level, s.require_approval FROM sys002nodes n LEFT JOIN bsn001node_settings s ON s.node_id = n.id
+        foreach (Repo::all("SELECT n.id, n.code, n.name, n.level, s.require_approval FROM sys_org_nodes n LEFT JOIN bsn001node_settings s ON s.node_id = n.id
                              WHERE n.deleted_at IS NULL AND n.status = 'active' AND $sw ORDER BY n.path", $sb) as $n) {
             [$need, $src] = Svc::requireApproval((int) $n['id']);
             $n['effective'] = $need;

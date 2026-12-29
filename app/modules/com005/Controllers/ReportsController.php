@@ -48,7 +48,7 @@ class ReportsController extends BaseController
             $where[] = 't.dataset = ?';
             $b[] = $ds;
         }
-        $pg = Repo::page('t.*, u.username AS owner_name', 'com005templates t LEFT JOIN sys003users u ON u.id = t.owner_id', $where, $b, 't.category, t.name', $this->page());
+        $pg = Repo::page('t.*, u.username AS owner_name', 'com005templates t LEFT JOIN sys_user_users u ON u.id = t.owner_id', $where, $b, 't.category, t.name', $this->page());
         $allowed = Report::allowedDatasets();
         foreach ($pg['rows'] as &$r) {
             $r['can_run'] = $r['status'] === 'active' && isset($allowed[$r['dataset']]);
@@ -72,7 +72,7 @@ class ReportsController extends BaseController
             $this->flash('danger', t('rpt.err.no_dataset'));
             return $this->redirect('com005/reports');
         }
-        $roles = Repo::all("SELECT id, name FROM sys004roles WHERE deleted_at IS NULL AND status = 'active' ORDER BY name");
+        $roles = Repo::all("SELECT id, name FROM sys_acl_roles WHERE deleted_at IS NULL AND status = 'active' ORDER BY name");
         $sel = $tpl ? array_map('intval', array_column(Repo::all('SELECT role_id FROM com005access WHERE template_id = ?', [$tpl['id']]), 'role_id')) : [];
         $this->render('com005/reports/form', ['title' => $tpl ? (string) $tpl['name'] : t('rpt.new'), 't' => $tpl, 'ds' => $ds, 'allowed' => $allowed, 'fields' => Report::datasets()[$ds]['fields'],
             'def' => $tpl ? Report::def($tpl) : Report::emptyDef(), 'roles' => $roles, 'selRoles' => $sel, 'ops' => Report::OPS, 'aggs' => Report::AGG]);
@@ -142,7 +142,7 @@ class ReportsController extends BaseController
             Repo::exec('DELETE FROM com005access WHERE template_id = ?', [$id]);
             if ($vis === 'roles') {
                 foreach (array_unique(array_map('intval', (array) $this->request->getPost('roles', null, []))) as $rid) {
-                    if ($rid > 0 && Repo::val('SELECT COUNT(*) FROM sys004roles WHERE id = ? AND deleted_at IS NULL', [$rid])) {
+                    if ($rid > 0 && Repo::val('SELECT COUNT(*) FROM sys_acl_roles WHERE id = ? AND deleted_at IS NULL', [$rid])) {
                         Repo::exec('INSERT INTO com005access (template_id, role_id) VALUES (?, ?)', [$id, $rid]);
                     }
                 }

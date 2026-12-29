@@ -2,7 +2,7 @@
 $lang = di('lang');
 $flash = (array) di('session')->get('flash', []);
 di('session')->remove('flash');
-$appName = di('config')['app_name'];
+$appName = \App\Core\Config::get('core.app_name', (string) di('config')['app_name']);
 ?><!doctype html>
 <html lang="<?= e($lang->code()) ?>">
 <head>

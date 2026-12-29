@@ -1,0 +1,23 @@
+<div class="card">
+  <div class="card-header"><form class="row g-2" method="get">
+    <div class="col-auto"><select class="form-select form-select-sm" name="table"><option value="">—</option><?php foreach ($tables as $tb): ?><option value="<?= e($tb) ?>" <?= $table === $tb ? 'selected' : '' ?>><?= e(t('mdm.tbl.' . $tb)) ?></option><?php endforeach; ?></select></div>
+    <div class="col-auto"><input class="form-control form-control-sm" type="number" name="record" value="<?= $record ?: '' ?>" placeholder="ID"></div>
+    <div class="col-auto"><input class="form-control form-control-sm" name="user" value="<?= e($user) ?>" placeholder="<?= e(t('mdm.user')) ?>"></div>
+    <div class="col-auto"><button class="btn btn-sm btn-outline-primary"><i class="bi bi-search"></i> <?= e(t('common.search')) ?></button></div>
+  </form></div>
+  <div class="card-body p-0 table-responsive"><table class="table table-striped table-sm mb-0">
+    <thead><tr><th><?= e(t('mdm.time')) ?></th><th><?= e(t('mdm.user')) ?></th><th><?= e(t('mdm.object')) ?></th><th><?= e(t('mdm.action')) ?></th><th><?= e(t('mdm.changes')) ?></th></tr></thead>
+    <tbody>
+    <?php foreach ($pg['rows'] as $r): $old = (array) json_decode((string) $r['old_data'], true); $new = (array) json_decode((string) $r['new_data'], true);
+        $keys = $r['action'] === 'insert' ? array_intersect(['code', 'name', 'label', 'from_item_id', 'to_item_id', 'role_id'], array_keys($new)) : array_filter(explode(',', (string) $r['changed_fields'])); ?>
+      <tr><td class="text-nowrap"><?= e(fmt_datetime($r['created_at'])) ?></td><td><?= e($r['username']) ?></td>
+        <td><?= e(t('mdm.tbl.' . $r['table_name'])) ?> #<?= e($r['record_id']) ?><?php if ($n = $new['code'] ?? $old['code'] ?? null): ?> <span class="text-muted"><?= e($n) ?></span><?php endif; ?></td>
+        <td><?= e(t('mdm.act.' . $r['action'])) ?></td>
+        <td class="small"><?php foreach ($keys as $k): if (in_array($k, ['deleted_by', 'name_norm'], true)) { continue; } ?>
+          <div><strong><?= e($k) ?></strong>: <?php if ($r['action'] !== 'insert'): ?><del class="text-muted"><?= e((string) ($old[$k] ?? '∅')) ?></del> → <?php endif; ?><?= e((string) ($new[$k] ?? '∅')) ?></div>
+        <?php endforeach; ?></td></tr>
+    <?php endforeach; ?>
+    <?php if (!$pg['rows']): ?><tr><td colspan="5" class="text-center text-muted py-4"><?= e(t('common.no_data')) ?></td></tr><?php endif; ?>
+    </tbody></table></div>
+  <div class="card-footer"><?php $this->partial('partials/pager', ['pg' => $pg]); ?></div>
+</div>

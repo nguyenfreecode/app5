@@ -28,7 +28,7 @@ $user = di('auth')->user();
 $lang = di('lang');
 $flash = (array) di('session')->get('flash', []);
 di('session')->remove('flash');
-$appName = di('config')['app_name'];
+$appName = \App\Core\Config::get('core.app_name', (string) di('config')['app_name']);
 ?><!doctype html>
 <html lang="<?= e($lang->code()) ?>">
 <head>
@@ -66,7 +66,7 @@ $appName = di('config')['app_name'];
           <a class="nav-link" data-bs-toggle="dropdown" href="#"><i class="bi bi-translate"></i> <?= e(strtoupper($lang->code())) ?></a>
           <div class="dropdown-menu dropdown-menu-end">
             <?php foreach ($lang->languages() as $l): ?>
-              <a class="dropdown-item <?= $l['code'] === $lang->code() ? 'active' : '' ?>" href="<?= url('sys003/profile/lang/' . $l['code']) ?>"><?= e($l['native_name']) ?></a>
+              <a class="dropdown-item <?= $l['code'] === $lang->code() ? 'active' : '' ?>" href="<?= url('sys_user/profile/lang/' . $l['code']) ?>"><?= e($l['native_name']) ?></a>
             <?php endforeach; ?>
           </div>
         </li>
@@ -87,10 +87,11 @@ $appName = di('config')['app_name'];
         <li class="nav-item dropdown">
           <a class="nav-link" data-bs-toggle="dropdown" href="#"><i class="bi bi-person-circle"></i> <span class="d-none d-md-inline"><?= e($user['full_name'] ?? '') ?></span></a>
           <div class="dropdown-menu dropdown-menu-end">
-            <a class="dropdown-item" href="<?= url('sys003/profile') ?>"><i class="bi bi-person"></i> <?= e(t('menu.profile')) ?></a>
-            <a class="dropdown-item" href="<?= url('sys003/profile/password') ?>"><i class="bi bi-key"></i> <?= e(t('menu.change_password')) ?></a>
+            <a class="dropdown-item" href="<?= url('sys_user/profile') ?>"><i class="bi bi-person"></i> <?= e(t('menu.profile')) ?></a>
+            <a class="dropdown-item" href="<?= url('sys_user/profile/password') ?>"><i class="bi bi-key"></i> <?= e(t('menu.change_password')) ?></a>
+            <a class="dropdown-item" href="<?= url('sys_config/my') ?>"><i class="bi bi-sliders2"></i> <?= e(t('menu.sys_config_my')) ?></a>
             <hr class="dropdown-divider">
-            <form method="post" action="<?= url('sys003/auth/logout') ?>" class="m-0"><?= csrf_field() ?>
+            <form method="post" action="<?= url('sys_user/auth/logout') ?>" class="m-0"><?= csrf_field() ?>
               <button class="dropdown-item"><i class="bi bi-box-arrow-right"></i> <?= e(t('menu.logout')) ?></button>
             </form>
           </div>

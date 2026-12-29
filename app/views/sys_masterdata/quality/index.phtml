@@ -1,0 +1,24 @@
+<div class="card">
+  <div class="card-header"><h3 class="card-title"><?= e(t('mdm.q.duplicates')) ?> (<?= count($groups) ?>)</h3></div>
+  <div class="card-body">
+    <?php foreach ($groups as $n => $g): ?>
+      <form method="post" action="<?= url('sys_masterdata/quality/merge') ?>" class="border rounded p-2 mb-2" data-confirm="<?= e(t('mdm.confirm_merge')) ?>"><?= csrf_field() ?>
+        <div class="fw-bold mb-1"><?= e($g['catalog_name']) ?></div>
+        <?php foreach ($g['items'] as $k => $i): ?>
+          <div class="form-check"><input class="form-check-input" type="radio" name="into" value="<?= (int) $i['id'] ?>" id="g<?= $n ?>_<?= $k ?>" <?= $k === 0 ? 'checked' : '' ?>>
+            <label class="form-check-label" for="g<?= $n ?>_<?= $k ?>"><?= e($i['code'] . ' · ' . $i['name']) ?> <span class="text-muted">(<?= e(t('status.' . $i['status'])) ?>)</span></label>
+            <input type="hidden" name="ids[]" value="<?= (int) $i['id'] ?>">
+            <a class="ms-2 small" href="<?= url('sys_masterdata/items/edit/' . (int) $i['id']) ?>"><?= e(t('common.edit')) ?></a></div>
+        <?php endforeach; ?>
+        <?php if (can('sys_masterdata.quality.edit')): ?><button class="btn btn-sm btn-outline-warning mt-2"><i class="bi bi-intersect"></i> <?= e(t('mdm.merge_into_picked')) ?></button><?php endif; ?>
+      </form>
+    <?php endforeach; ?>
+    <?php if (!$groups): ?><div class="text-muted"><?= e(t('mdm.q.clean')) ?></div><?php endif; ?>
+  </div>
+</div>
+<?php foreach ($issues as $type => $rows): ?>
+<div class="card"><div class="card-header"><h3 class="card-title"><?= e(t($type)) ?> (<?= count($rows) ?>)</h3></div>
+  <div class="card-body p-0 table-responsive"><table class="table table-sm table-striped mb-0"><tbody>
+    <?php foreach ($rows as $r): ?><tr><td style="width:12rem"><?= e($r['catalog']) ?></td><td><?= $r['url'] && can('sys_masterdata.items.view') ? '<a href="' . url($r['url']) . '">' . e($r['text']) . '</a>' : e($r['text']) ?></td></tr><?php endforeach; ?>
+  </tbody></table></div></div>
+<?php endforeach; ?>

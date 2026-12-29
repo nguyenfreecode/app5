@@ -14,16 +14,16 @@ use App\Core\Repo;
  * Module nghiep vu chi can them 1 muc o day roi nhung partial 'partials/attachments' vao view.
  */
 return [
-    'sys007requests' => [
+    'sys_approval_requests' => [
         'view' => static function (int $id, int $uid): bool {
-            $r = Repo::one('SELECT requester_id, node_id FROM sys007requests WHERE id = ?', [$id]);
+            $r = Repo::one('SELECT requester_id, node_id FROM sys_approval_requests WHERE id = ?', [$id]);
             if (!$r) {
                 return false;
             }
             if ((int) $r['requester_id'] === $uid) {
                 return true;
             }
-            if ($r['node_id'] && di('acl')->canNode('sys007.requests.view', (int) $r['node_id'])) {
+            if ($r['node_id'] && di('acl')->canNode('sys_approval.requests.view', (int) $r['node_id'])) {
                 return true;
             }
             foreach (Approval::inbox($uid) as $row) {
@@ -31,19 +31,19 @@ return [
                     return true;
                 }
             }
-            return (bool) Repo::val('SELECT COUNT(*) FROM sys007history WHERE request_id = ? AND user_id = ?', [$id, $uid]);
+            return (bool) Repo::val('SELECT COUNT(*) FROM sys_approval_history WHERE request_id = ? AND user_id = ?', [$id, $uid]);
         },
         'edit' => static function (int $id, int $uid): bool {
-            $r = Repo::one('SELECT requester_id, node_id, status FROM sys007requests WHERE id = ?', [$id]);
+            $r = Repo::one('SELECT requester_id, node_id, status FROM sys_approval_requests WHERE id = ?', [$id]);
             if (!$r) {
                 return false;
             }
             if ((int) $r['requester_id'] === $uid && in_array($r['status'], ['pending', 'revision'], true)) {
                 return true;
             }
-            return $r['node_id'] && di('acl')->canNode('sys007.requests.edit', (int) $r['node_id']);
+            return $r['node_id'] && di('acl')->canNode('sys_approval.requests.edit', (int) $r['node_id']);
         },
-        'node' => static fn (int $id): int => (int) Repo::val('SELECT node_id FROM sys007requests WHERE id = ?', [$id]),
+        'node' => static fn (int $id): int => (int) Repo::val('SELECT node_id FROM sys_approval_requests WHERE id = ?', [$id]),
     ],
     // tep cua phien ban tai lieu (com004): thua huong quyen tu tai lieu
     'com004versions' => [

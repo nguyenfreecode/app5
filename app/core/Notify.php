@@ -28,7 +28,7 @@ final class Notify
             }
             // chi gui cho tai khoan con hoat dong
             [$ph, $bind] = Repo::in($userIds);
-            $userIds = array_map('intval', array_column(Repo::all("SELECT id FROM sys003users WHERE id IN ($ph) AND status = 'active' AND deleted_at IS NULL", $bind), 'id'));
+            $userIds = array_map('intval', array_column(Repo::all("SELECT id FROM sys_user_users WHERE id IN ($ph) AND status = 'active' AND deleted_at IS NULL", $bind), 'id'));
             if (!$userIds) {
                 return 0;
             }
@@ -61,7 +61,7 @@ final class Notify
                 }
                 return $id;
             });
-            try { // email kem theo (sys013): loi gui mail khong anh huong thong bao
+            try { // email kem theo (sys_email): loi gui mail khong anh huong thong bao
                 \App\Core\Mail\Mail::fromNotification($userIds, $n, $cat, $link, $nid);
             } catch (\Throwable $e) {
                 @file_put_contents(BASE_PATH . '/storage/logs/app.log', '[' . date('Y-m-d H:i:s') . '] NOTIFY-MAIL: ' . $e->getMessage() . "\n", FILE_APPEND);
@@ -78,10 +78,10 @@ final class Notify
     {
         switch ($type) {
             case 'all':
-                return array_map('intval', array_column(Repo::all("SELECT id FROM sys003users WHERE status = 'active' AND deleted_at IS NULL"), 'id'));
+                return array_map('intval', array_column(Repo::all("SELECT id FROM sys_user_users WHERE status = 'active' AND deleted_at IS NULL"), 'id'));
             case 'role':
                 return array_map('intval', array_column(Repo::all(
-                    "SELECT DISTINCT ur.user_id AS id FROM sys004user_roles ur JOIN sys003users u ON u.id = ur.user_id AND u.status = 'active' AND u.deleted_at IS NULL
+                    "SELECT DISTINCT ur.user_id AS id FROM sys_acl_user_roles ur JOIN sys_user_users u ON u.id = ur.user_id AND u.status = 'active' AND u.deleted_at IS NULL
                       WHERE ur.role_id = ? AND ur.deleted_at IS NULL", [$id]), 'id'));
             case 'node':
             case 'user':

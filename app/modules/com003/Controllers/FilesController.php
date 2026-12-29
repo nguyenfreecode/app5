@@ -46,7 +46,7 @@ class FilesController extends BaseController
             $where[] = 't.ref_type IS NULL';
         }
         $pg = Repo::page('t.*, ty.name AS type_name, u.username AS owner_name, n.code AS node_code',
-            'com003files t LEFT JOIN com003types ty ON ty.id = t.type_id LEFT JOIN sys003users u ON u.id = t.owner_id LEFT JOIN sys002nodes n ON n.id = t.node_id',
+            'com003files t LEFT JOIN com003types ty ON ty.id = t.type_id LEFT JOIN sys_user_users u ON u.id = t.owner_id LEFT JOIN sys_org_nodes n ON n.id = t.node_id',
             $where, $bind, 't.id DESC', $this->page());
         $this->render('com003/files/index', [
             'title' => t('menu.files'), 'pg' => $pg, 'q' => $q, 'tid' => $tid, 'scope' => $scope, 'trash' => $trash,
@@ -58,7 +58,7 @@ class FilesController extends BaseController
     {
         [$sw, $sb] = di('acl')->scopeSql($perm, 'n.id');
         $nodes = [];
-        foreach (Repo::all("SELECT n.id, n.code, n.name, n.level FROM sys002nodes n WHERE n.deleted_at IS NULL AND n.status = 'active' AND $sw ORDER BY n.path", $sb) as $n) {
+        foreach (Repo::all("SELECT n.id, n.code, n.name, n.level FROM sys_org_nodes n WHERE n.deleted_at IS NULL AND n.status = 'active' AND $sw ORDER BY n.path", $sb) as $n) {
             $nodes[$n['id']] = str_repeat('— ', max(0, (int) $n['level'] - 1)) . $n['code'] . ' · ' . $n['name'];
         }
         return $nodes;
@@ -140,9 +140,9 @@ class FilesController extends BaseController
         $acl = $logs = [];
         if ($lvl >= 3) {
             $acl = Repo::all('SELECT * FROM com003acl WHERE file_id = ? ORDER BY id', [$f['id']]);
-            $logs = Repo::all('SELECT l.*, u.username FROM com003access_logs l LEFT JOIN sys003users u ON u.id = l.user_id WHERE l.file_id = ? ORDER BY l.id DESC LIMIT 30', [$f['id']]);
+            $logs = Repo::all('SELECT l.*, u.username FROM com003access_logs l LEFT JOIN sys_user_users u ON u.id = l.user_id WHERE l.file_id = ? ORDER BY l.id DESC LIMIT 30', [$f['id']]);
         }
-        $meta = Repo::one('SELECT ty.name AS type_name, u.username AS owner_name, n.code AS node_code, n.name AS node_name FROM com003files t LEFT JOIN com003types ty ON ty.id = t.type_id LEFT JOIN sys003users u ON u.id = t.owner_id LEFT JOIN sys002nodes n ON n.id = t.node_id WHERE t.id = ?', [$f['id']]);
+        $meta = Repo::one('SELECT ty.name AS type_name, u.username AS owner_name, n.code AS node_code, n.name AS node_name FROM com003files t LEFT JOIN com003types ty ON ty.id = t.type_id LEFT JOIN sys_user_users u ON u.id = t.owner_id LEFT JOIN sys_org_nodes n ON n.id = t.node_id WHERE t.id = ?', [$f['id']]);
         $this->render('com003/files/view', ['title' => $f['title'] ?: $f['original_name'], 'f' => $f + $meta, 'lvl' => $lvl, 'acl' => $acl, 'logs' => $logs,
             'subjects' => Approvers::options(), 'canDelete' => can('com003.files.delete') && $lvl >= 3, 'canEdit' => can('com003.files.edit') && $lvl >= 3]);
     }

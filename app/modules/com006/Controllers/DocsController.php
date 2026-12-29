@@ -43,7 +43,7 @@ class DocsController extends BaseController
             $where[] = 'd.title LIKE ?';
             $b[] = '%' . Repo::likeEscape($q) . '%';
         }
-        $pg = Repo::page('d.id, d.title, d.schema_code, d.confidence, d.engine, d.status, d.created_at, u.username, s.name AS schema_name', 'com006docs d LEFT JOIN sys003users u ON u.id = d.user_id LEFT JOIN com006schemas s ON s.code = d.schema_code', $where, $b, 'd.id DESC', $this->page());
+        $pg = Repo::page('d.id, d.title, d.schema_code, d.confidence, d.engine, d.status, d.created_at, u.username, s.name AS schema_name', 'com006docs d LEFT JOIN sys_user_users u ON u.id = d.user_id LEFT JOIN com006schemas s ON s.code = d.schema_code', $where, $b, 'd.id DESC', $this->page());
         $this->render('com006/docs/index', ['title' => t('menu.ai_docs'), 'pg' => $pg, 'q' => $q, 'trash' => $trash, 'all' => di('acl')->isSuper(), 'canAdd' => can('com006.docs.add'), 'canDel' => can('com006.docs.delete')]);
     }
 

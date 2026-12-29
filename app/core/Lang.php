@@ -6,7 +6,7 @@ namespace App\Core;
 use Phalcon\Di\Di;
 
 /**
- * Dich thuat: tu khoa o sys001keys, noi dung o sys001translations.
+ * Dich thuat: tu khoa o sys_lang_keys, noi dung o sys_lang_translations.
  * Thu tu chon ngon ngu: ngon ngu rieng cua user > ngon ngu da chon trong phien > mac dinh he thong.
  * Co cache file (storage/cache) - tu xoa khi sua tu dien.
  */
@@ -22,7 +22,7 @@ final class Lang
         if ($this->languages === null) {
             $this->languages = [];
             try {
-                foreach (Repo::all("SELECT * FROM sys001languages WHERE deleted_at IS NULL AND status = 'active' ORDER BY sort_order, id") as $r) {
+                foreach (Repo::all("SELECT * FROM sys_lang_languages WHERE deleted_at IS NULL AND status = 'active' ORDER BY sort_order, id") as $r) {
                     $this->languages[(int) $r['id']] = $r;
                 }
             } catch (\Throwable $e) {
@@ -105,8 +105,8 @@ final class Lang
             // dau van tay cua du lieu dich: doi (them/sua/xoa ke ca import SQL truc tiep) thi cache tu lam moi
             $fp = implode('|', (array) Repo::one(
                 'SELECT COUNT(*) AS n, COALESCE(MAX(t.id), 0) AS mt, COALESCE(MAX(COALESCE(t.updated_at, t.created_at)), 0) AS ut, COALESCE(MAX(COALESCE(k.updated_at, k.created_at)), 0) AS uk
-                   FROM sys001translations t JOIN sys001keys k ON k.id = t.key_id AND k.deleted_at IS NULL
-                   JOIN sys001languages l ON l.id = t.language_id WHERE l.code = ? AND t.deleted_at IS NULL', [$code]));
+                   FROM sys_lang_translations t JOIN sys_lang_keys k ON k.id = t.key_id AND k.deleted_at IS NULL
+                   JOIN sys_lang_languages l ON l.id = t.language_id WHERE l.code = ? AND t.deleted_at IS NULL', [$code]));
             if (is_file($file)) {
                 $c = @include $file;
                 if (is_array($c) && ($c['fp'] ?? null) === $fp) {
@@ -114,9 +114,9 @@ final class Lang
                 }
             }
             $rows = Repo::all(
-                'SELECT k.key_code, t.content FROM sys001translations t
-                   JOIN sys001keys k ON k.id = t.key_id AND k.deleted_at IS NULL
-                   JOIN sys001languages l ON l.id = t.language_id
+                'SELECT k.key_code, t.content FROM sys_lang_translations t
+                   JOIN sys_lang_keys k ON k.id = t.key_id AND k.deleted_at IS NULL
+                   JOIN sys_lang_languages l ON l.id = t.language_id
                   WHERE l.code = ? AND t.deleted_at IS NULL', [$code]);
             foreach ($rows as $r) {
                 $msgs[$r['key_code']] = $r['content'];
@@ -143,7 +143,7 @@ final class Lang
                 Di::getDefault()->getShared('session')->set('lang', $code);
                 $uid = Di::getDefault()->getShared('auth')->id();
                 if ($uid) {
-                    Repo::exec('UPDATE sys003users SET language_id = ? WHERE id = ?', [$l['id'], $uid]);
+                    Repo::exec('UPDATE sys_user_users SET language_id = ? WHERE id = ?', [$l['id'], $uid]);
                 }
                 return true;
             }

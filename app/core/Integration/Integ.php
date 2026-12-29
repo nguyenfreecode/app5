@@ -9,7 +9,7 @@ use App\Core\Report\Report;
 use App\Core\Repo;
 use App\Core\Secret;
 
-/** Tich hop he thong ngoai (sys020): ket noi REST, dong bo day (push) / keo (pull), lich su, tu dong thu lai theo backoff. */
+/** Tich hop he thong ngoai (sys_integration): ket noi REST, dong bo day (push) / keo (pull), lich su, tu dong thu lai theo backoff. */
 final class Integ
 {
     public const MAX_BODY = 4194304;
@@ -18,7 +18,7 @@ final class Integ
     public static function setting(string $k, string $d = ''): string
     {
         if (!self::$set) {
-            foreach (Repo::all('SELECT setting_key, setting_value FROM sys020settings') as $r) {
+            foreach (Repo::all('SELECT setting_key, setting_value FROM sys_integration_settings') as $r) {
                 self::$set[$r['setting_key']] = (string) $r['setting_value'];
             }
         }
@@ -27,7 +27,7 @@ final class Integ
 
     public static function saveSetting(string $k, string $v): void
     {
-        Repo::exec('INSERT INTO sys020settings (setting_key, setting_value) VALUES (?,?) ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)', [$k, $v]);
+        Repo::exec('INSERT INTO sys_integration_settings (setting_key, setting_value) VALUES (?,?) ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)', [$k, $v]);
         self::$set[$k] = $v;
     }
 
@@ -55,7 +55,7 @@ final class Integ
 
     public static function connection(int $id): ?array
     {
-        return Repo::one('SELECT * FROM sys020connections WHERE id = ? AND deleted_at IS NULL', [$id]);
+        return Repo::one('SELECT * FROM sys_integration_connections WHERE id = ? AND deleted_at IS NULL', [$id]);
     }
 
     /** @return array{code:int,body:string,json:mixed} */
@@ -128,7 +128,7 @@ final class Integ
             $msg = self::errText($e);
         }
         $msg = mb_substr($msg . ' (' . (int) round((microtime(true) - $t0) * 1000) . ' ms)', 0, 280);
-        Repo::exec('UPDATE sys020connections SET last_test_at = ?, last_test_ok = ?, last_test_msg = ? WHERE id = ?', [date('Y-m-d H:i:s'), $ok ? 1 : 0, $msg, $conn['id']]);
+        Repo::exec('UPDATE sys_integration_connections SET last_test_at = ?, last_test_ok = ?, last_test_msg = ? WHERE id = ?', [date('Y-m-d H:i:s'), $ok ? 1 : 0, $msg, $conn['id']]);
         return [$ok, $msg];
     }
 
@@ -153,7 +153,7 @@ final class Integ
     public static function run(array $job, string $trigger = 'manual', int $attempt = 1, ?int $parent = null, ?int $uid = null): int
     {
         $now = date('Y-m-d H:i:s');
-        $runId = Repo::insert('sys020runs', ['job_id' => $job['id'], 'parent_id' => $parent, 'trigger_type' => $trigger, 'attempt' => $attempt, 'user_id' => $uid, 'started_at' => $now, 'status' => 'running'], false);
+        $runId = Repo::insert('sys_integration_runs', ['job_id' => $job['id'], 'parent_id' => $parent, 'trigger_type' => $trigger, 'attempt' => $attempt, 'user_id' => $uid, 'started_at' => $now, 'status' => 'running'], false);
         $t0 = microtime(true);
         $records = 0;
         $code = null;
@@ -171,7 +171,7 @@ final class Integ
         } catch (\Throwable $e) {
             $err = self::errText($e);
             $code = $e instanceof IntegHttpError ? $e->http : null;
-            error_log('[sys020] job ' . $job['code'] . ': ' . $err);
+            error_log('[sys_integration] job ' . $job['code'] . ': ' . $err);
         }
         $ms = (int) round((microtime(true) - $t0) * 1000);
         $status = 'ok';
@@ -187,9 +187,9 @@ final class Integ
                 $status = 'failed';
             }
         }
-        Repo::exec('UPDATE sys020runs SET status = ?, records = ?, http_code = ?, duration_ms = ?, error = ?, next_retry_at = ?, finished_at = ? WHERE id = ?',
+        Repo::exec('UPDATE sys_integration_runs SET status = ?, records = ?, http_code = ?, duration_ms = ?, error = ?, next_retry_at = ?, finished_at = ? WHERE id = ?',
             [$status, $records, $code, $ms, $err !== null ? mb_substr($err, 0, 500) : null, $retryAt, date('Y-m-d H:i:s'), $runId]);
-        Repo::exec('UPDATE sys020jobs SET last_run_at = ?, last_status = ?, next_run_at = ? WHERE id = ?',
+        Repo::exec('UPDATE sys_integration_jobs SET last_run_at = ?, last_status = ?, next_run_at = ? WHERE id = ?',
             [$now, $status === 'ok' ? 'ok' : ($status === 'retry' ? 'retry' : 'failed'), $trigger === 'retry' ? $job['next_run_at'] : self::nextRun($job), $job['id']]);
         if ($status === 'failed') {
             self::alert($job, (string) $err);
@@ -200,7 +200,7 @@ final class Integ
     private static function alert(array $job, string $err): void
     {
         try {
-            $ids = array_map('intval', array_column(Repo::all("SELECT DISTINCT ur.user_id FROM sys004user_roles ur JOIN sys004roles r ON r.id = ur.role_id WHERE r.code = 'SUPER_ADMIN'"), 'user_id')) ?: [1];
+            $ids = array_map('intval', array_column(Repo::all("SELECT DISTINCT ur.user_id FROM sys_acl_user_roles ur JOIN sys_acl_roles r ON r.id = ur.role_id WHERE r.code = 'SUPER_ADMIN'"), 'user_id')) ?: [1];
             Notify::event($ids, 'int.alert', ['job' => $job['name'], 'err' => mb_substr($err, 0, 120)]);
         } catch (\Throwable $e) {
         }
@@ -248,7 +248,7 @@ final class Integ
         return [count($items), $code];
     }
 
-    /** Keo du lieu (mang JSON) tu he thong ngoai vao bang trung gian sys020inbox (khong ghi truc tiep vao nghiep vu). */
+    /** Keo du lieu (mang JSON) tu he thong ngoai vao bang trung gian sys_integration_inbox (khong ghi truc tiep vao nghiep vu). */
     private static function pull(array $job, array $conn, int $runId): array
     {
         $r = self::request($conn, 'GET', (string) $job['path']);
@@ -267,11 +267,11 @@ final class Integ
             }
             $ext = (string) ($it[$idf] ?? md5(json_encode($it)));
             $p = json_encode($it, JSON_UNESCAPED_UNICODE);
-            $exists = Repo::val('SELECT id FROM sys020inbox WHERE job_id = ? AND ext_id = ?', [$job['id'], mb_substr($ext, 0, 100)]);
+            $exists = Repo::val('SELECT id FROM sys_integration_inbox WHERE job_id = ? AND ext_id = ?', [$job['id'], mb_substr($ext, 0, 100)]);
             if ($exists) {
-                Repo::exec("UPDATE sys020inbox SET payload = ?, run_id = ?, updated_at = ?, status = IF(payload = ?, status, 'new') WHERE id = ?", [$p, $runId, date('Y-m-d H:i:s'), $p, $exists]);
+                Repo::exec("UPDATE sys_integration_inbox SET payload = ?, run_id = ?, updated_at = ?, status = IF(payload = ?, status, 'new') WHERE id = ?", [$p, $runId, date('Y-m-d H:i:s'), $p, $exists]);
             } else {
-                Repo::exec('INSERT INTO sys020inbox (job_id, run_id, ext_id, payload, created_at) VALUES (?,?,?,?,?)', [$job['id'], $runId, mb_substr($ext, 0, 100), $p, date('Y-m-d H:i:s')]);
+                Repo::exec('INSERT INTO sys_integration_inbox (job_id, run_id, ext_id, payload, created_at) VALUES (?,?,?,?,?)', [$job['id'], $runId, mb_substr($ext, 0, 100), $p, date('Y-m-d H:i:s')]);
             }
             $n++;
         }
@@ -286,19 +286,19 @@ final class Integ
         }
         $now = date('Y-m-d H:i:s');
         $n = 0;
-        foreach (Repo::all("SELECT r.* FROM sys020runs r WHERE r.status = 'retry' AND r.next_retry_at <= ? ORDER BY r.id LIMIT 20", [$now]) as $r) {
+        foreach (Repo::all("SELECT r.* FROM sys_integration_runs r WHERE r.status = 'retry' AND r.next_retry_at <= ? ORDER BY r.id LIMIT 20", [$now]) as $r) {
             // danh dau da xu ly lan thu lai nay de khong chay trung
-            if (Repo::affected("UPDATE sys020runs SET status = 'error' WHERE id = ? AND status = 'retry'", [$r['id']]) < 1) {
+            if (Repo::affected("UPDATE sys_integration_runs SET status = 'error' WHERE id = ? AND status = 'retry'", [$r['id']]) < 1) {
                 continue;
             }
-            $job = Repo::one('SELECT * FROM sys020jobs WHERE id = ? AND deleted_at IS NULL AND enabled = 1', [$r['job_id']]);
+            $job = Repo::one('SELECT * FROM sys_integration_jobs WHERE id = ? AND deleted_at IS NULL AND enabled = 1', [$r['job_id']]);
             if ($job) {
                 self::run($job, 'retry', (int) $r['attempt'] + 1, (int) ($r['parent_id'] ?: $r['id']));
                 $n++;
             }
         }
-        foreach (Repo::all('SELECT * FROM sys020jobs WHERE deleted_at IS NULL AND enabled = 1 AND interval_minutes > 0 AND (next_run_at IS NULL OR next_run_at <= ?) ORDER BY id LIMIT 20', [$now]) as $job) {
-            if (Repo::affected('UPDATE sys020jobs SET next_run_at = ? WHERE id = ? AND (next_run_at IS NULL OR next_run_at <= ?)', [self::nextRun($job), $job['id'], $now]) < 1) {
+        foreach (Repo::all('SELECT * FROM sys_integration_jobs WHERE deleted_at IS NULL AND enabled = 1 AND interval_minutes > 0 AND (next_run_at IS NULL OR next_run_at <= ?) ORDER BY id LIMIT 20', [$now]) as $job) {
+            if (Repo::affected('UPDATE sys_integration_jobs SET next_run_at = ? WHERE id = ? AND (next_run_at IS NULL OR next_run_at <= ?)', [self::nextRun($job), $job['id'], $now]) < 1) {
                 continue;
             }
             self::run($job, 'schedule');
@@ -310,7 +310,7 @@ final class Integ
     public static function purge(): void
     {
         $d = max(1, (int) self::setting('history_days', '90'));
-        Repo::exec('DELETE FROM sys020runs WHERE started_at < ?', [date('Y-m-d H:i:s', time() - $d * 86400)]);
-        Repo::exec("DELETE FROM sys020inbox WHERE status <> 'new' AND created_at < ?", [date('Y-m-d H:i:s', time() - $d * 86400)]);
+        Repo::exec('DELETE FROM sys_integration_runs WHERE started_at < ?', [date('Y-m-d H:i:s', time() - $d * 86400)]);
+        Repo::exec("DELETE FROM sys_integration_inbox WHERE status <> 'new' AND created_at < ?", [date('Y-m-d H:i:s', time() - $d * 86400)]);
     }
 }

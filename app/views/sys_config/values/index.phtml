@@ -1,0 +1,85 @@
+<?php
+use App\Modules\Sys_config\Svc;
+
+$any = false;
+foreach ($rows[$tab] ?? [] as $r) {
+    $any = $any || $r['editable'];
+}
+?>
+<div class="card mb-3"><div class="card-body">
+  <form method="get" action="<?= url('sys_config/values') ?>" class="row g-2 align-items-end">
+    <div class="col-auto"><label class="form-label mb-1"><?= e(t('sys_config.scope')) ?></label>
+      <select class="form-select form-select-sm" name="scope" onchange="if(this.form.id)this.form.id.value='';this.form.submit()">
+        <?php foreach (Svc::SCOPES as $s): ?><option value="<?= $s ?>" <?= $s === $type ? 'selected' : '' ?>><?= e(t('sys_config.scope.' . $s)) ?></option><?php endforeach; ?>
+      </select></div>
+    <?php if ($type !== 'system'): ?>
+    <div class="col-auto"><label class="form-label mb-1"><?= e(t('sys_config.target')) ?></label>
+      <select class="form-select form-select-sm" name="id" style="min-width:260px" onchange="this.form.submit()">
+        <?php foreach ($targets as $o): ?><option value="<?= (int) $o['id'] ?>" <?= (int) $o['id'] === $id ? 'selected' : '' ?>><?= e($o['code'] . ' · ' . $o['name']) ?></option><?php endforeach; ?>
+      </select></div>
+    <?php endif; ?>
+    <div class="col text-muted small"><?= e(t('sys_config.hint_order')) ?></div>
+  </form>
+</div></div>
+
+<?php if (!$rows): ?>
+  <div class="alert alert-info"><?= e(t('common.no_data')) ?></div>
+<?php else: ?>
+<ul class="nav nav-tabs">
+  <?php foreach ($rows as $m => $_): ?>
+    <li class="nav-item"><a class="nav-link <?= $m === $tab ? 'active' : '' ?>" href="<?= url('sys_config/values') . '?' . e(http_build_query(['scope' => $type, 'id' => $id, 'tab' => $m])) ?>"><?= e(Svc::moduleLabel((string) $m)) ?></a></li>
+  <?php endforeach; ?>
+</ul>
+<form method="post" action="<?= url('sys_config/values/save') ?>"><?= csrf_field() ?>
+  <input type="hidden" name="scope" value="<?= e($type) ?>"><input type="hidden" name="id" value="<?= (int) $id ?>"><input type="hidden" name="tab" value="<?= e($tab) ?>">
+  <div class="card rounded-top-0">
+    <div class="card-body p-0 table-responsive">
+      <table class="table table-striped mb-0 align-middle">
+        <thead><tr>
+          <th><?= e(t('sys_config.param')) ?></th><th style="width:110px"><?= e(t('sys_config.override')) ?></th><th style="min-width:220px"><?= e(t('sys_config.value')) ?></th>
+          <?php if ($type !== 'user'): ?><th style="width:90px"><?= e(t('sys_config.lock')) ?></th><?php endif; ?>
+          <th><?= e(t('sys_config.effective')) ?></th>
+        </tr></thead>
+        <tbody>
+        <?php foreach ($rows[$tab] as $r):
+            $p = $r['p']; $pid = (int) $p['id']; $bridge = (bool) (int) $p['is_bridge'];
+            $dis = $r['editable'] ? '' : 'disabled';
+            $val = $r['own'] ?? $r['eff'];
+            $show = fn(string $x) => $p['data_type'] === 'bool' ? t($x === '1' ? 'sys_config.on' : 'sys_config.off') : ($r['options'][$x] ?? $x);
+        ?>
+          <tr data-row>
+            <td><?= e($r['label']) ?><br><small class="text-muted"><code><?= e($p['param_key']) ?></code></small>
+              <?php if ($r['editable']): ?><input type="hidden" name="p[<?= $pid ?>]" value="1"><?php endif; ?></td>
+            <td><?php if (!$bridge): ?><div class="form-check form-switch"><input class="form-check-input" type="checkbox" data-override name="o[<?= $pid ?>]" value="1" <?= $r['own'] !== null ? 'checked' : '' ?> <?= $dis ?>></div><?php else: ?><span class="text-muted">—</span><?php endif; ?></td>
+            <td>
+              <?php if ($p['data_type'] === 'bool'): ?>
+                <select class="form-select form-select-sm" data-value name="v[<?= $pid ?>]" <?= $dis ?>><option value="1" <?= $val === '1' ? 'selected' : '' ?>><?= e(t('sys_config.on')) ?></option><option value="0" <?= $val === '1' ? '' : 'selected' ?>><?= e(t('sys_config.off')) ?></option></select>
+              <?php elseif ($p['data_type'] === 'select'): ?>
+                <select class="form-select form-select-sm" data-value name="v[<?= $pid ?>]" <?= $dis ?>><?php foreach ($r['options'] as $ov => $ol): ?><option value="<?= e((string) $ov) ?>" <?= (string) $ov === $val ? 'selected' : '' ?>><?= e($ol) ?></option><?php endforeach; ?></select>
+              <?php elseif ($p['data_type'] === 'int'): ?>
+                <input type="number" class="form-control form-control-sm" data-value name="v[<?= $pid ?>]" value="<?= e($val) ?>" <?= $p['min_value'] !== null ? 'min="' . (int) $p['min_value'] . '"' : '' ?> <?= $p['max_value'] !== null ? 'max="' . (int) $p['max_value'] . '"' : '' ?> <?= $dis ?>>
+              <?php else: ?>
+                <input class="form-control form-control-sm" data-value name="v[<?= $pid ?>]" maxlength="1000" value="<?= e($val) ?>" <?= $dis ?>>
+              <?php endif; ?>
+            </td>
+            <?php if ($type !== 'user'): ?><td><?php if (!$bridge): ?><input class="form-check-input" type="checkbox" name="l[<?= $pid ?>]" value="1" <?= $r['locked'] ? 'checked' : '' ?> <?= $dis ?>><?php endif; ?></td><?php endif; ?>
+            <td><?= $r['eff'] === '' ? '<span class="text-muted">' . e(t('sys_config.builtin')) . '</span>' : e($show($r['eff'])) ?>
+              <br><small class="text-muted"><?= $bridge ? e(t('sys_config.from_module')) : e($r['src'] === null ? t('sys_config.scope.default') : ($sources[$r['src']] ?? $r['src'])) ?></small>
+              <?php if ($r['lockedAbove']): ?> <span class="badge text-bg-warning"><i class="bi bi-lock"></i> <?= e(t('sys_config.locked_above')) ?></span><?php endif; ?></td>
+          </tr>
+        <?php endforeach; ?>
+        </tbody>
+      </table>
+    </div>
+    <?php if ($any): ?><div class="card-footer d-flex gap-2 flex-wrap">
+      <input class="form-control" style="max-width:420px" name="reason" maxlength="300" placeholder="<?= e(t('sys_config.reason')) ?>">
+      <button class="btn btn-primary"><i class="bi bi-check-lg"></i> <?= e(t('common.save')) ?></button>
+    </div><?php endif; ?>
+  </div>
+</form>
+<script>
+document.querySelectorAll('[data-row] [data-value]').forEach(function (el) {
+  el.addEventListener('input', function () { var o = el.closest('[data-row]').querySelector('[data-override]'); if (o) { o.checked = true; } });
+});
+</script>
+<?php endif; ?>

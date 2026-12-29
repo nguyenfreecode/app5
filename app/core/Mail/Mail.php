@@ -7,7 +7,7 @@ use App\Core\Repo;
 use App\Core\Secret;
 
 /**
- * Dich vu email (sys013). Moi email deu di qua hang doi sys013messages (co lich su, thu lai, gioi han ngay).
+ * Dich vu email (sys_email). Moi email deu di qua hang doi sys_email_messages (co lich su, thu lai, gioi han ngay).
  *   Mail::fromTemplate('approval_request', [['email'=>..,'name'=>..,'user_id'=>..,'lang'=>'vi']], ['title'=>..], ['source'=>'approval']);
  *   Mail::enqueue(['to_email'=>.., 'subject'=>.., 'body_html'=>.., 'body_text'=>..]);
  * Gui that su: Mail::process() (cron bin/cron.php, nut "Xu ly hang doi" hoac ngay sau khi tra phan hoi neu bat "gui ngay").
@@ -22,7 +22,7 @@ final class Mail
         if ($cache === null) {
             $cache = [];
             try {
-                foreach (Repo::all('SELECT setting_key, setting_value FROM sys013settings') as $r) {
+                foreach (Repo::all('SELECT setting_key, setting_value FROM sys_email_settings') as $r) {
                     $cache[$r['setting_key']] = $r['setting_value'];
                 }
             } catch (\Throwable $e) {
@@ -33,7 +33,7 @@ final class Mail
 
     public static function saveSetting(string $key, string $value): void
     {
-        Repo::exec('INSERT INTO sys013settings (setting_key, setting_value) VALUES (?, ?) ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)', [$key, $value]);
+        Repo::exec('INSERT INTO sys_email_settings (setting_key, setting_value) VALUES (?, ?) ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)', [$key, $value]);
     }
 
     /** Dia chi goc cua ung dung (dung tao lien ket tuyet doi trong email). */
@@ -76,9 +76,9 @@ final class Mail
     public static function account(?int $id = null): ?array
     {
         $a = $id
-            ? Repo::one("SELECT * FROM sys013accounts WHERE id = ? AND status = 'active' AND deleted_at IS NULL", [$id])
-            : (Repo::one("SELECT * FROM sys013accounts WHERE is_default = 1 AND status = 'active' AND deleted_at IS NULL ORDER BY id LIMIT 1")
-                ?? Repo::one("SELECT * FROM sys013accounts WHERE status = 'active' AND deleted_at IS NULL ORDER BY id LIMIT 1"));
+            ? Repo::one("SELECT * FROM sys_email_accounts WHERE id = ? AND status = 'active' AND deleted_at IS NULL", [$id])
+            : (Repo::one("SELECT * FROM sys_email_accounts WHERE is_default = 1 AND status = 'active' AND deleted_at IS NULL ORDER BY id LIMIT 1")
+                ?? Repo::one("SELECT * FROM sys_email_accounts WHERE status = 'active' AND deleted_at IS NULL ORDER BY id LIMIT 1"));
         if ($a) {
             $a['password'] = Secret::decrypt($a['password_enc']);
         }
@@ -89,13 +89,13 @@ final class Mail
     /** Mau theo ma hoac theo su kien (event). */
     public static function template(string $codeOrEvent, bool $byEvent = false): ?array
     {
-        return Repo::one("SELECT * FROM sys013templates WHERE " . ($byEvent ? 'event' : 'code') . " = ? AND status = 'active' AND deleted_at IS NULL ORDER BY id LIMIT 1", [$codeOrEvent]);
+        return Repo::one("SELECT * FROM sys_email_templates WHERE " . ($byEvent ? 'event' : 'code') . " = ? AND status = 'active' AND deleted_at IS NULL ORDER BY id LIMIT 1", [$codeOrEvent]);
     }
 
     /** Noi dung mau theo ngon ngu (uu tien ngon ngu yeu cau, roi vi, roi bat ky). */
     public static function templateLang(int $tplId, ?string $lang): ?array
     {
-        $rows = Repo::all('SELECT * FROM sys013template_langs WHERE template_id = ?', [$tplId]);
+        $rows = Repo::all('SELECT * FROM sys_email_template_langs WHERE template_id = ?', [$tplId]);
         $by = array_column($rows, null, 'lang_code');
         return $by[$lang ?? ''] ?? $by['vi'] ?? ($rows[0] ?? null);
     }
@@ -137,7 +137,7 @@ final class Mail
         if (!self::validEmail($to)) {
             return 0;
         }
-        $id = Repo::insert('sys013messages', [
+        $id = Repo::insert('sys_email_messages', [
             'batch_id' => $m['batch_id'] ?? null, 'template_id' => $m['template_id'] ?? null, 'account_id' => $m['account_id'] ?? null, 'user_id' => $m['user_id'] ?? null,
             'to_email' => $to, 'to_name' => isset($m['to_name']) ? mb_substr(self::clean((string) $m['to_name']), 0, 150) : null,
             'cc' => implode(', ', self::emails($m['cc'] ?? '')) ?: null, 'bcc' => implode(', ', self::emails($m['bcc'] ?? '')) ?: null,
@@ -200,7 +200,7 @@ final class Mail
             return;
         }
         [$ph, $bind] = Repo::in($userIds);
-        $users = Repo::all("SELECT u.id, u.email, u.full_name, u.username, l.code AS lang FROM sys003users u LEFT JOIN sys001languages l ON l.id = u.language_id
+        $users = Repo::all("SELECT u.id, u.email, u.full_name, u.username, l.code AS lang FROM sys_user_users u LEFT JOIN sys_lang_languages l ON l.id = u.language_id
                              WHERE u.id IN ($ph) AND u.status = 'active' AND u.deleted_at IS NULL AND u.email IS NOT NULL AND u.email <> ''", $bind);
         $lang = di('lang');
         $abs = $link ? self::appUrl() . '/' . ltrim($link, '/') : '';
@@ -314,7 +314,7 @@ final class Mail
     public static function process(int $limit = 20, ?int $batchId = null, ?int $onlyId = null): array
     {
         $res = ['sent' => 0, 'failed' => 0, 'retry' => 0];
-        Repo::exec("UPDATE sys013messages SET status = 'queued' WHERE status = 'sending' AND updated_at < ?", [date('Y-m-d H:i:s', time() - 600)]); // ket sau 10 phut
+        Repo::exec("UPDATE sys_email_messages SET status = 'queued' WHERE status = 'sending' AND updated_at < ?", [date('Y-m-d H:i:s', time() - 600)]); // ket sau 10 phut
         $where = "status = 'queued' AND deleted_at IS NULL AND (next_attempt_at IS NULL OR next_attempt_at <= ?)";
         $bind = [Repo::now()];
         if ($batchId) {
@@ -325,7 +325,7 @@ final class Mail
             $where .= ' AND id = ?';
             $bind[] = $onlyId;
         }
-        $rows = Repo::all("SELECT * FROM sys013messages WHERE $where ORDER BY id LIMIT " . (int) $limit, $bind);
+        $rows = Repo::all("SELECT * FROM sys_email_messages WHERE $where ORDER BY id LIMIT " . (int) $limit, $bind);
         $accs = [];
         $sentToday = [];
         foreach ($rows as $m) {
@@ -334,36 +334,36 @@ final class Mail
             $acc = $accs[$aid];
             // nhan quyen gui (tranh 2 tien trinh cung gui)
             $db = Repo::db();
-            $db->execute("UPDATE sys013messages SET status = 'sending', attempts = attempts + 1, updated_at = ? WHERE id = ? AND status = 'queued'", [Repo::now(), $m['id']]);
+            $db->execute("UPDATE sys_email_messages SET status = 'sending', attempts = attempts + 1, updated_at = ? WHERE id = ? AND status = 'queued'", [Repo::now(), $m['id']]);
             if ((int) $db->affectedRows() !== 1) {
                 continue;
             }
             $no = (int) $m['attempts'] + 1;
             if ($acc && (int) $acc['daily_limit'] > 0) {
-                $sentToday[$acc['id']] ??= (int) Repo::val("SELECT COUNT(*) FROM sys013messages WHERE account_id = ? AND status = 'sent' AND sent_at >= ?", [$acc['id'], date('Y-m-d 00:00:00')]);
+                $sentToday[$acc['id']] ??= (int) Repo::val("SELECT COUNT(*) FROM sys_email_messages WHERE account_id = ? AND status = 'sent' AND sent_at >= ?", [$acc['id'], date('Y-m-d 00:00:00')]);
                 if ($sentToday[$acc['id']] >= (int) $acc['daily_limit']) { // het han muc ngay: de sang mai, khong tinh la lan thu
-                    Repo::exec("UPDATE sys013messages SET status = 'queued', attempts = attempts - 1, next_attempt_at = ?, last_error = ? WHERE id = ?", [date('Y-m-d 00:05:00', strtotime('+1 day')), 'Daily limit reached', $m['id']]);
+                    Repo::exec("UPDATE sys_email_messages SET status = 'queued', attempts = attempts - 1, next_attempt_at = ?, last_error = ? WHERE id = ?", [date('Y-m-d 00:05:00', strtotime('+1 day')), 'Daily limit reached', $m['id']]);
                     continue;
                 }
             }
             [$ok, $resp] = self::deliver($m, $acc);
-            Repo::exec('INSERT INTO sys013attempts (message_id, attempt_no, account_id, ok, response, created_at) VALUES (?,?,?,?,?,?)', [$m['id'], $no, $acc['id'] ?? null, $ok ? 1 : 0, $resp, Repo::now()]);
+            Repo::exec('INSERT INTO sys_email_attempts (message_id, attempt_no, account_id, ok, response, created_at) VALUES (?,?,?,?,?,?)', [$m['id'], $no, $acc['id'] ?? null, $ok ? 1 : 0, $resp, Repo::now()]);
             if ($ok) {
-                Repo::exec("UPDATE sys013messages SET status = 'sent', sent_at = ?, account_id = ?, last_error = NULL, updated_at = ? WHERE id = ?", [Repo::now(), $acc['id'] ?? null, Repo::now(), $m['id']]);
+                Repo::exec("UPDATE sys_email_messages SET status = 'sent', sent_at = ?, account_id = ?, last_error = NULL, updated_at = ? WHERE id = ?", [Repo::now(), $acc['id'] ?? null, Repo::now(), $m['id']]);
                 $res['sent']++;
                 if ($acc) {
                     $sentToday[$acc['id']] = ($sentToday[$acc['id']] ?? 0) + 1;
                 }
             } elseif ($no >= (int) $m['max_attempts']) {
-                Repo::exec("UPDATE sys013messages SET status = 'failed', last_error = ?, updated_at = ? WHERE id = ?", [$resp, Repo::now(), $m['id']]);
+                Repo::exec("UPDATE sys_email_messages SET status = 'failed', last_error = ?, updated_at = ? WHERE id = ?", [$resp, Repo::now(), $m['id']]);
                 $res['failed']++;
             } else {
-                Repo::exec("UPDATE sys013messages SET status = 'queued', last_error = ?, next_attempt_at = ?, updated_at = ? WHERE id = ?", [$resp, date('Y-m-d H:i:s', time() + 300 * (2 ** ($no - 1))), Repo::now(), $m['id']]);
+                Repo::exec("UPDATE sys_email_messages SET status = 'queued', last_error = ?, next_attempt_at = ?, updated_at = ? WHERE id = ?", [$resp, date('Y-m-d H:i:s', time() + 300 * (2 ** ($no - 1))), Repo::now(), $m['id']]);
                 $res['retry']++;
             }
         }
         // cap nhat trang thai dot gui
-        Repo::exec("UPDATE sys013batches b SET status = 'completed' WHERE b.status = 'queued' AND NOT EXISTS (SELECT 1 FROM sys013messages m WHERE m.batch_id = b.id AND m.status IN ('queued','sending'))");
+        Repo::exec("UPDATE sys_email_batches b SET status = 'completed' WHERE b.status = 'queued' AND NOT EXISTS (SELECT 1 FROM sys_email_messages m WHERE m.batch_id = b.id AND m.status IN ('queued','sending'))");
         return $res;
     }
 }

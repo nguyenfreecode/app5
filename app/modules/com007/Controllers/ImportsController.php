@@ -32,7 +32,7 @@ class ImportsController extends BaseController
             $where[] = 't.status = ?';
             $bind[] = $st;
         }
-        $pg = Repo::page('t.*, u.username, f.original_name AS src_name', 'com007jobs t LEFT JOIN sys003users u ON u.id = t.created_by LEFT JOIN com003files f ON f.id = t.source_file_id',
+        $pg = Repo::page('t.*, u.username, f.original_name AS src_name', 'com007jobs t LEFT JOIN sys_user_users u ON u.id = t.created_by LEFT JOIN com003files f ON f.id = t.source_file_id',
             $where, $bind, 't.id DESC', $this->page());
         $this->render('com007/imports/index', ['title' => t('menu.imports'), 'pg' => $pg, 'kind' => 'import', 'status' => $st]);
     }

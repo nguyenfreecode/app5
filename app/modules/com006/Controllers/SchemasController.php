@@ -12,6 +12,7 @@ use App\Core\Repo;
 class SchemasController extends BaseController
 {
     protected string $permFunc = 'schemas';
+    protected bool $globalWrite = true;
     protected array $actionPerm = ['save' => 'view'];
 
     public function indexAction()

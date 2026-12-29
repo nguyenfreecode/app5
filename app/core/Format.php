@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace App\Core;
 
-/** Dinh dang ngay thang, so, tien te theo ngon ngu hien tai (sys001languages). */
+/** Dinh dang ngay thang, so, tien te theo ngon ngu hien tai (sys_lang_languages). */
 final class Format
 {
     private static function lang(): array
@@ -29,13 +29,17 @@ final class Format
     public static function date($v): string
     {
         $t = self::ts($v);
-        return $t === null ? '' : date((string) self::lang()['date_format'], $t);
+        return $t === null ? '' : date(Config::get('core.date_format', (string) self::lang()['date_format']), $t);
     }
 
     public static function datetime($v): string
     {
         $t = self::ts($v);
-        return $t === null ? '' : date((string) self::lang()['datetime_format'], $t);
+        if ($t === null) {
+            return '';
+        }
+        $own = Config::get('core.date_format');   // rong = theo ngon ngu
+        return date($own !== '' ? $own . ' H:i' : (string) self::lang()['datetime_format'], $t);
     }
 
     public static function number($v, ?int $decimals = null): string

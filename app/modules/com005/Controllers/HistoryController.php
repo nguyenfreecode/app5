@@ -48,7 +48,7 @@ class HistoryController extends BaseController
             $where[] = 'r.created_at <= ?';
             $b[] = $to . ' 23:59:59';
         }
-        $pg = Repo::page('r.*, u.username, t.id AS tid, t.deleted_at AS tdel', 'com005runs r LEFT JOIN sys003users u ON u.id = r.user_id LEFT JOIN com005templates t ON t.id = r.template_id', $where, $b, 'r.id DESC', $this->page());
+        $pg = Repo::page('r.*, u.username, t.id AS tid, t.deleted_at AS tdel', 'com005runs r LEFT JOIN sys_user_users u ON u.id = r.user_id LEFT JOIN com005templates t ON t.id = r.template_id', $where, $b, 'r.id DESC', $this->page());
         $this->render('com005/history/index', ['title' => t('menu.rpt_history'), 'pg' => $pg, 'fmt' => $fmt, 'st' => $st, 'from' => $from, 'to' => $to, 'trash' => $trash, 'all' => $all, 'canDel' => can('com005.history.delete')]);
     }
 

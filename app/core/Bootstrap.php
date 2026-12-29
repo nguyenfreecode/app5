@@ -15,7 +15,7 @@ use Phalcon\Session\Adapter\Stream as SessionStream;
 use Phalcon\Session\Manager as SessionManager;
 
 /**
- * Khoi dong ung dung Modular Monolith: 5 module he thong sys001..sys005.
+ * Khoi dong ung dung Modular Monolith: 5 module he thong sys_lang..sys_log.
  * Them module moi: tao app/modules/<ten>/Module.php + Controllers, dang ky trong $modules ben duoi
  * va trong app/config/modules.php.
  */
@@ -23,31 +23,34 @@ final class Bootstrap
 {
     /** @var array<string,string> ten module => namespace goc */
     private array $modules = [
-        'sys001' => 'App\\Modules\\Sys001',
-        'sys002' => 'App\\Modules\\Sys002',
-        'sys003' => 'App\\Modules\\Sys003',
-        'sys004' => 'App\\Modules\\Sys004',
-        'sys005' => 'App\\Modules\\Sys005',
-        'sys006' => 'App\\Modules\\Sys006',
-        'sys007' => 'App\\Modules\\Sys007',
+        'sys_lang' => 'App\\Modules\\Sys_lang',
+        'sys_org' => 'App\\Modules\\Sys_org',
+        'sys_user' => 'App\\Modules\\Sys_user',
+        'sys_acl' => 'App\\Modules\\Sys_acl',
+        'sys_log' => 'App\\Modules\\Sys_log',
+        'sys_workflow' => 'App\\Modules\\Sys_workflow',
+        'sys_approval' => 'App\\Modules\\Sys_approval',
         'com001' => 'App\\Modules\\Com001',
-        'sys009' => 'App\\Modules\\Sys009',
+        'sys_sequence' => 'App\\Modules\\Sys_sequence',
         'com003' => 'App\\Modules\\Com003',
         'com004' => 'App\\Modules\\Com004',
+        'com009' => 'App\\Modules\\Com009',
         'com007' => 'App\\Modules\\Com007',
-        'sys013' => 'App\\Modules\\Sys013',
-        'sys014' => 'App\\Modules\\Sys014',
-        'sys015' => 'App\\Modules\\Sys015',
+        'sys_email' => 'App\\Modules\\Sys_email',
+        'sys_backup' => 'App\\Modules\\Sys_backup',
+        'sys_monitor' => 'App\\Modules\\Sys_monitor',
         'com002' => 'App\\Modules\\Com002',
-        'sys017' => 'App\\Modules\\Sys017',
+        'sys_cache' => 'App\\Modules\\Sys_cache',
         'com005' => 'App\\Modules\\Com005',
         'com006' => 'App\\Modules\\Com006',
-        'sys020' => 'App\\Modules\\Sys020',
-        'sys021' => 'App\\Modules\\Sys021',
-        'sys022' => 'App\\Modules\\Sys022',
+        'sys_integration' => 'App\\Modules\\Sys_integration',
+        'sys_api' => 'App\\Modules\\Sys_api',
+        'sys_scheduler' => 'App\\Modules\\Sys_scheduler',
         'com008' => 'App\\Modules\\Com008',
-        'sys024' => 'App\\Modules\\Sys024',
-        'sys025' => 'App\\Modules\\Sys025',
+        'sys_security' => 'App\\Modules\\Sys_security',
+        'sys_maintenance' => 'App\\Modules\\Sys_maintenance',
+        'sys_config' => 'App\\Modules\\Sys_config',
+        'sys_masterdata' => 'App\\Modules\\Sys_masterdata',
         'bsn001' => 'App\\Modules\\Bsn001',
     ];
 
@@ -118,11 +121,11 @@ final class Bootstrap
         }
     }
 
-    /** Ghi thoi gian phan hoi/bo nho cua yeu cau (sys015); loi o day khong bao gio anh huong nguoi dung. */
+    /** Ghi thoi gian phan hoi/bo nho cua yeu cau (sys_monitor); loi o day khong bao gio anh huong nguoi dung. */
     private function recordPerf(Application $app, string $uri, $response): void
     {
         try {
-            $module = preg_match('#^(sys\d{3}|com\d{3}|bsn\d{3})(/|$)#', trim($uri, '/'), $mm) ? $mm[1] : 'other';
+            $module = preg_match('#^(sys\d{3}|sys_[a-z]+|com\d{3}|bsn\d{3})(/|$)#', trim($uri, '/'), $mm) ? $mm[1] : 'other';
             $code = (int) ($response->getStatusCode() ?: 200);
             \App\Core\Monitor\Monitor::record($module, trim($uri, '/'), (string) ($_SERVER['REQUEST_METHOD'] ?? 'GET'),
                 $code, (microtime(true) - (float) ($_SERVER['REQUEST_TIME_FLOAT'] ?? microtime(true))) * 1000, memory_get_peak_usage(true));
@@ -200,7 +203,7 @@ final class Bootstrap
         $di->setShared('router', function () {
             $r = new Router(false);
             $r->removeExtraSlashes(true);
-            $r->add('/', ['module' => 'sys003', 'controller' => 'home', 'action' => 'index']);
+            $r->add('/', ['module' => 'sys_user', 'controller' => 'home', 'action' => 'index']);
             $r->add('/:module/:controller/:action/:params', ['module' => 1, 'controller' => 2, 'action' => 3, 'params' => 4]);
             $r->add('/:module/:controller/:action', ['module' => 1, 'controller' => 2, 'action' => 3]);
             $r->add('/:module/:controller', ['module' => 1, 'controller' => 2, 'action' => 'index']);

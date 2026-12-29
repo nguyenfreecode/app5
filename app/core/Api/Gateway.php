@@ -8,7 +8,7 @@ use App\Core\Net;
 use App\Core\Report\Report;
 use App\Core\Repo;
 
-/** Cong API (sys021): xac thuc key/token, phan quyen theo nguoi dung gan voi key, gioi han tan suat, ghi nhat ky. */
+/** Cong API (sys_api): xac thuc key/token, phan quyen theo nguoi dung gan voi key, gioi han tan suat, ghi nhat ky. */
 final class Gateway
 {
     private static array $set = [];
@@ -16,7 +16,7 @@ final class Gateway
     public static function setting(string $k, string $d = ''): string
     {
         if (!self::$set) {
-            foreach (Repo::all('SELECT setting_key, setting_value FROM sys021settings') as $r) {
+            foreach (Repo::all('SELECT setting_key, setting_value FROM sys_api_settings') as $r) {
                 self::$set[$r['setting_key']] = (string) $r['setting_value'];
             }
         }
@@ -25,7 +25,7 @@ final class Gateway
 
     public static function saveSetting(string $k, string $v): void
     {
-        Repo::exec('INSERT INTO sys021settings (setting_key, setting_value) VALUES (?,?) ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)', [$k, $v]);
+        Repo::exec('INSERT INTO sys_api_settings (setting_key, setting_value) VALUES (?,?) ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)', [$k, $v]);
         self::$set[$k] = $v;
     }
 
@@ -55,10 +55,10 @@ final class Gateway
         $hash = hash('sha256', $raw);
         $now = date('Y-m-d H:i:s');
         $via = 'key';
-        $key = Repo::one('SELECT * FROM sys021keys WHERE key_hash = ? AND deleted_at IS NULL', [$hash]);
+        $key = Repo::one('SELECT * FROM sys_api_keys WHERE key_hash = ? AND deleted_at IS NULL', [$hash]);
         if (!$key) {
-            $tk = Repo::one('SELECT * FROM sys021tokens WHERE token_hash = ? AND revoked_at IS NULL AND expires_at > ?', [$hash, $now]);
-            $key = $tk ? Repo::one('SELECT * FROM sys021keys WHERE id = ? AND deleted_at IS NULL', [$tk['key_id']]) : null;
+            $tk = Repo::one('SELECT * FROM sys_api_tokens WHERE token_hash = ? AND revoked_at IS NULL AND expires_at > ?', [$hash, $now]);
+            $key = $tk ? Repo::one('SELECT * FROM sys_api_keys WHERE id = ? AND deleted_at IS NULL', [$tk['key_id']]) : null;
             $via = 'token';
         }
         if (!$key) {
@@ -76,11 +76,11 @@ final class Gateway
         }
         // gioi han tan suat & han muc ngay (dem tu nhat ky)
         $rate = (int) $key['rate_per_min'];
-        if ($rate > 0 && (int) Repo::val('SELECT COUNT(*) FROM sys021logs WHERE key_id = ? AND created_at > ?', [$key['id'], date('Y-m-d H:i:s', time() - 60)]) >= $rate) {
+        if ($rate > 0 && (int) Repo::val('SELECT COUNT(*) FROM sys_api_logs WHERE key_id = ? AND created_at > ?', [$key['id'], date('Y-m-d H:i:s', time() - 60)]) >= $rate) {
             throw new ApiError(429, 'rate_limited', (int) $key['id'], 60);
         }
         $q = (int) $key['quota_per_day'];
-        if ($q > 0 && (int) Repo::val('SELECT COUNT(*) FROM sys021logs WHERE key_id = ? AND created_at >= ?', [$key['id'], date('Y-m-d 00:00:00')]) >= $q) {
+        if ($q > 0 && (int) Repo::val('SELECT COUNT(*) FROM sys_api_logs WHERE key_id = ? AND created_at >= ?', [$key['id'], date('Y-m-d 00:00:00')]) >= $q) {
             throw new ApiError(429, 'quota_exceeded', (int) $key['id'], 3600);
         }
         return [$key, $via];
@@ -91,7 +91,7 @@ final class Gateway
         $ttl = max(60, (int) self::setting('token_ttl', '3600'));
         $tok = 'at_' . bin2hex(random_bytes(24));
         $exp = date('Y-m-d H:i:s', time() + $ttl);
-        Repo::exec('INSERT INTO sys021tokens (key_id, token_hash, expires_at, created_at) VALUES (?,?,?,?)', [$key['id'], hash('sha256', $tok), $exp, date('Y-m-d H:i:s')]);
+        Repo::exec('INSERT INTO sys_api_tokens (key_id, token_hash, expires_at, created_at) VALUES (?,?,?,?)', [$key['id'], hash('sha256', $tok), $exp, date('Y-m-d H:i:s')]);
         return ['access_token' => $tok, 'token_type' => 'Bearer', 'expires_in' => $ttl];
     }
 
@@ -103,7 +103,7 @@ final class Gateway
 
     public static function api(string $version, string $code): ?array
     {
-        return Repo::one('SELECT * FROM sys021apis WHERE version = ? AND code = ? AND deleted_at IS NULL', [$version, $code]);
+        return Repo::one('SELECT * FROM sys_api_apis WHERE version = ? AND code = ? AND deleted_at IS NULL', [$version, $code]);
     }
 
     /** Truy van du lieu cua mot API theo quyen nguoi dung cua key. @return array{data:array,meta:array} */
@@ -155,10 +155,10 @@ final class Gateway
     public static function log(?array $key, ?int $apiId, string $path, int $status, int $ms, int $bytes, ?string $err = null, ?int $keyId = null): void
     {
         try {
-            Repo::exec('INSERT INTO sys021logs (key_id, api_id, method, path, status, ms, bytes, ip, error, created_at) VALUES (?,?,?,?,?,?,?,?,?,?)',
+            Repo::exec('INSERT INTO sys_api_logs (key_id, api_id, method, path, status, ms, bytes, ip, error, created_at) VALUES (?,?,?,?,?,?,?,?,?,?)',
                 [$key['id'] ?? $keyId, $apiId, mb_substr((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET'), 0, 8), mb_substr($path, 0, 200), $status, $ms, $bytes, Auth::clientIp(), $err ? mb_substr($err, 0, 200) : null, date('Y-m-d H:i:s')]);
             if ($key) {
-                Repo::exec('UPDATE sys021keys SET last_used_at = ? WHERE id = ?', [date('Y-m-d H:i:s'), $key['id']]);
+                Repo::exec('UPDATE sys_api_keys SET last_used_at = ? WHERE id = ?', [date('Y-m-d H:i:s'), $key['id']]);
             }
         } catch (\Throwable $e) {
         }
@@ -167,7 +167,7 @@ final class Gateway
     public static function purge(array $p = []): void
     {
         $d = max(1, (int) self::setting('log_days', '90'));
-        Repo::exec('DELETE FROM sys021logs WHERE created_at < ?', [date('Y-m-d H:i:s', time() - $d * 86400)]);
-        Repo::exec('DELETE FROM sys021tokens WHERE expires_at < ?', [date('Y-m-d H:i:s', time() - 86400)]);
+        Repo::exec('DELETE FROM sys_api_logs WHERE created_at < ?', [date('Y-m-d H:i:s', time() - $d * 86400)]);
+        Repo::exec('DELETE FROM sys_api_tokens WHERE expires_at < ?', [date('Y-m-d H:i:s', time() - 86400)]);
     }
 }

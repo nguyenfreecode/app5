@@ -7,9 +7,9 @@ use App\Core\Notify;
 use App\Core\Repo;
 
 /**
- * Sao luu & phuc hoi (sys014). Ban sao luu = 1 tep ZIP trong storage/backups gom:
+ * Sao luu & phuc hoi (sys_backup). Ban sao luu = 1 tep ZIP trong storage/backups gom:
  *   database.sql (dump thuan PHP, moi lenh 1 dong, ket thuc bang "-- END OF DUMP"), files/ (storage/files), manifest.json (sha256 tung phan).
- * Bang sys014* khong nam trong dump de lich su sao luu con nguyen sau khi phuc hoi.
+ * Bang sys_backup* khong nam trong dump de lich su sao luu con nguyen sau khi phuc hoi.
  */
 final class Backup
 {
@@ -90,7 +90,7 @@ final class Backup
     {
         $out = [];
         foreach ($pdo->query("SHOW FULL TABLES WHERE Table_type = 'BASE TABLE'")->fetchAll(\PDO::FETCH_NUM) as $r) {
-            if (!preg_match('/^sys014/', $r[0])) {
+            if (!preg_match('/^sys_backup/', $r[0])) {
                 $out[] = $r[0];
             }
         }
@@ -177,7 +177,7 @@ final class Backup
             if (self::freeSpace() > 0 && self::freeSpace() < $need) {
                 return [false, t('bk.err.disk'), 0];
             }
-            $id = Repo::insert('sys014backups', ['backup_type' => $type, 'trigger_type' => $trigger, 'schedule_id' => $scheduleId, 'status' => 'running', 'note' => $note ? mb_substr($note, 0, 300) : null,
+            $id = Repo::insert('sys_backup_backups', ['backup_type' => $type, 'trigger_type' => $trigger, 'schedule_id' => $scheduleId, 'status' => 'running', 'note' => $note ? mb_substr($note, 0, 300) : null,
                 'started_at' => Repo::now()], true, false);
             $name = sprintf('backup_%s_%s_%s.zip', $type, date('Ymd_His'), bin2hex(random_bytes(3)));
             $zipPath = self::path($name);
@@ -203,15 +203,22 @@ final class Backup
                 $nfiles = count($manifest['files']);
             }
             $zip->addFromString('manifest.json', json_encode($manifest, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT));
+            if (($pw = Keys::current()) !== '') {
+                for ($i = 0; $i < $zip->numFiles; $i++) {
+                    if (!$zip->setEncryptionIndex($i, \ZipArchive::EM_AES_256, $pw)) {
+                        throw new \RuntimeException('Cannot encrypt backup');
+                    }
+                }
+            }
             if (!$zip->close()) {
                 throw new \RuntimeException('Cannot finalize zip (disk full?)');
             }
-            Repo::exec("UPDATE sys014backups SET status = 'completed', file_name = ?, size_bytes = ?, sha256 = ?, table_count = ?, row_count = ?, file_count = ?, finished_at = ?, message = NULL WHERE id = ?",
+            Repo::exec("UPDATE sys_backup_backups SET status = 'completed', file_name = ?, size_bytes = ?, sha256 = ?, table_count = ?, row_count = ?, file_count = ?, finished_at = ?, message = NULL WHERE id = ?",
                 [$name, filesize($zipPath), hash_file('sha256', $zipPath), $tables, $rows, $nfiles, Repo::now(), $id]);
             return [true, $name, $id];
         } catch (\Throwable $e) {
             if ($id) {
-                Repo::exec("UPDATE sys014backups SET status = 'failed', message = ?, finished_at = ? WHERE id = ?", [mb_substr($e->getMessage(), 0, 480), Repo::now(), $id]);
+                Repo::exec("UPDATE sys_backup_backups SET status = 'failed', message = ?, finished_at = ? WHERE id = ?", [mb_substr($e->getMessage(), 0, 480), Repo::now(), $id]);
             }
             if (isset($zipPath) && is_file($zipPath)) {
                 @unlink($zipPath);
@@ -226,6 +233,25 @@ final class Backup
     }
 
     // ------------------------------------------------------------------ kiem tra toan ven
+    /** Ban sao luu co ma hoa: thu lan luot cac mat khau da luu. @return bool mo duoc noi dung */
+    private static function unlockZip(\ZipArchive $zip, string $extra = ''): bool
+    {
+        $st = $zip->numFiles ? $zip->statIndex(0) : false;
+        if (!$st || empty($st['encryption_method'])) {
+            return true;
+        }
+        foreach (array_filter(array_merge([$extra], Keys::load()['ring']), 'strlen') as $pw) {
+            $zip->setPassword($pw);
+            if ($zip->getFromName('manifest.json') !== false) {
+                if ($pw === $extra) {
+                    Keys::add($pw);
+                }
+                return true;
+            }
+        }
+        return false;
+    }
+
     public static function readManifest(\ZipArchive $zip): ?array
     {
         $j = $zip->getFromName('manifest.json');
@@ -272,6 +298,9 @@ final class Backup
             return [false, t('bk.err.bad_zip')];
         }
         try {
+            if (!self::unlockZip($zip)) {
+                return [false, t('bk.err.password')];
+            }
             $m = self::readManifest($zip);
             if (!$m) {
                 return [false, t('bk.err.no_manifest')];
@@ -361,13 +390,13 @@ final class Backup
     /** @return array{0:bool,1:string} */
     public static function verify(int $id, bool $deep = false): array
     {
-        $b = Repo::find('sys014backups', $id);
+        $b = Repo::find('sys_backup_backups', $id);
         if (!$b || $b['status'] !== 'completed' || !$b['file_name']) {
             return [false, t('bk.err.missing_file')];
         }
         @set_time_limit(0);
         [$ok, $msg] = self::checkArchive(self::path($b['file_name']), $b['sha256'], $deep);
-        Repo::exec('UPDATE sys014backups SET verify_status = ?, verify_message = ?, verified_at = ?, verify_deep = ? WHERE id = ?', [$ok ? 'ok' : 'failed', mb_substr($msg, 0, 480), Repo::now(), $deep ? 1 : 0, $id]);
+        Repo::exec('UPDATE sys_backup_backups SET verify_status = ?, verify_message = ?, verified_at = ?, verify_deep = ? WHERE id = ?', [$ok ? 'ok' : 'failed', mb_substr($msg, 0, 480), Repo::now(), $deep ? 1 : 0, $id]);
         return [$ok, $msg];
     }
 
@@ -377,6 +406,9 @@ final class Backup
         $zip = new \ZipArchive();
         if ($zip->open($path, \ZipArchive::RDONLY) !== true) {
             throw new \RuntimeException(t('bk.err.bad_zip'));
+        }
+        if (!self::unlockZip($zip)) {
+            throw new \RuntimeException(t('bk.err.password'));
         }
         $out = self::tmp() . '/restore_' . bin2hex(random_bytes(4)) . '.sql';
         $s = $zip->getStream('database.sql');
@@ -433,6 +465,9 @@ final class Backup
         $zip = new \ZipArchive();
         if ($zip->open($path, \ZipArchive::RDONLY) !== true) {
             throw new \RuntimeException(t('bk.err.bad_zip'));
+        }
+        if (!self::unlockZip($zip)) {
+            throw new \RuntimeException(t('bk.err.password'));
         }
         $m = self::readManifest($zip);
         if (!$m) {
@@ -500,7 +535,7 @@ final class Backup
      */
     public static function restore(int $backupId, string $scope): array
     {
-        $b = Repo::find('sys014backups', $backupId);
+        $b = Repo::find('sys_backup_backups', $backupId);
         if (!$b || $b['status'] !== 'completed' || !$b['file_name'] || !is_file(self::path($b['file_name']))) {
             return [false, t('bk.err.missing_file')];
         }
@@ -522,7 +557,7 @@ final class Backup
         }
         $flag = self::tmp() . '/maintenance';
         file_put_contents($flag, (string) time());
-        $rid = Repo::insert('sys014restores', ['backup_id' => $backupId, 'scope' => $scope, 'status' => 'running', 'safety_backup_id' => $sid, 'started_at' => Repo::now()], true, false);
+        $rid = Repo::insert('sys_backup_restores', ['backup_id' => $backupId, 'scope' => $scope, 'status' => 'running', 'safety_backup_id' => $sid, 'started_at' => Repo::now()], true, false);
         $status = 'failed';
         $message = '';
         try {
@@ -532,7 +567,7 @@ final class Backup
         } catch (\Throwable $e) {
             $message = mb_substr($e->getMessage(), 0, 300);
             try {
-                $sb = Repo::find('sys014backups', $sid);
+                $sb = Repo::find('sys_backup_backups', $sid);
                 self::apply(self::path($sb['file_name']), $scope);
                 $status = 'rolled_back';
                 $message .= ' | ' . t('bk.rolled_back');
@@ -543,7 +578,7 @@ final class Backup
             @unlink($flag);
             self::unlock();
         }
-        Repo::exec('UPDATE sys014restores SET status = ?, message = ?, finished_at = ? WHERE id = ?', [$status, mb_substr($message, 0, 480), Repo::now(), $rid]);
+        Repo::exec('UPDATE sys_backup_restores SET status = ?, message = ?, finished_at = ? WHERE id = ?', [$status, mb_substr($message, 0, 480), Repo::now(), $rid]);
         return [$status === 'completed', $message];
     }
 
@@ -552,7 +587,7 @@ final class Backup
     {
         if (!empty($b['file_name'])) {
             @unlink(self::path($b['file_name']));
-            Repo::exec('UPDATE sys014backups SET file_name = NULL, message = ? WHERE id = ?', ['File purged', $b['id']]);
+            Repo::exec('UPDATE sys_backup_backups SET file_name = NULL, message = ? WHERE id = ?', ['File purged', $b['id']]);
         }
     }
 
@@ -562,10 +597,10 @@ final class Backup
         if ($keep <= 0) {
             return 0;
         }
-        $rows = Repo::all("SELECT * FROM sys014backups WHERE schedule_id = ? AND trigger_type = 'schedule' AND status = 'completed' AND is_locked = 0 AND deleted_at IS NULL ORDER BY id DESC", [$scheduleId]);
+        $rows = Repo::all("SELECT * FROM sys_backup_backups WHERE schedule_id = ? AND trigger_type = 'schedule' AND status = 'completed' AND is_locked = 0 AND deleted_at IS NULL ORDER BY id DESC", [$scheduleId]);
         $n = 0;
         foreach (array_slice($rows, $keep) as $b) {
-            Repo::softDelete('sys014backups', (int) $b['id']);
+            Repo::softDelete('sys_backup_backups', (int) $b['id']);
             self::purgeFile($b);
             $n++;
         }
@@ -610,14 +645,14 @@ final class Backup
 
     public static function superAdmins(): array
     {
-        return array_map('intval', array_column(Repo::all("SELECT DISTINCT ur.user_id AS id FROM sys004user_roles ur JOIN sys004roles r ON r.id = ur.role_id AND r.code = 'SUPER_ADMIN' AND r.deleted_at IS NULL
-            JOIN sys003users u ON u.id = ur.user_id AND u.status = 'active' AND u.deleted_at IS NULL WHERE ur.deleted_at IS NULL"), 'id'));
+        return array_map('intval', array_column(Repo::all("SELECT DISTINCT ur.user_id AS id FROM sys_acl_user_roles ur JOIN sys_acl_roles r ON r.id = ur.role_id AND r.code = 'SUPER_ADMIN' AND r.deleted_at IS NULL
+            JOIN sys_user_users u ON u.id = ur.user_id AND u.status = 'active' AND u.deleted_at IS NULL WHERE ur.deleted_at IS NULL"), 'id'));
     }
 
     public static function notifyFailure(string $what, string $msg): void
     {
         try {
-            Notify::event(self::superAdmins(), 'bk.n_failed', ['what' => $what, 'error' => mb_substr($msg, 0, 200)], ['category' => 'system', 'level' => 'danger', 'link' => 'sys014/backups']);
+            Notify::event(self::superAdmins(), 'bk.n_failed', ['what' => $what, 'error' => mb_substr($msg, 0, 200)], ['category' => 'system', 'level' => 'danger', 'link' => 'sys_backup/backups']);
         } catch (\Throwable $e) {
         }
     }
@@ -626,10 +661,10 @@ final class Backup
     public static function runDue(): array
     {
         $log = [];
-        $due = Repo::all("SELECT * FROM sys014schedules WHERE enabled = 1 AND deleted_at IS NULL AND next_run_at IS NOT NULL AND next_run_at <= ? ORDER BY next_run_at", [Repo::now()]);
+        $due = Repo::all("SELECT * FROM sys_backup_schedules WHERE enabled = 1 AND deleted_at IS NULL AND next_run_at IS NOT NULL AND next_run_at <= ? ORDER BY next_run_at", [Repo::now()]);
         foreach ($due as $s) {
             $db = Repo::db();
-            $db->execute('UPDATE sys014schedules SET next_run_at = ? WHERE id = ? AND next_run_at = ?', [self::nextRun($s), $s['id'], $s['next_run_at']]);
+            $db->execute('UPDATE sys_backup_schedules SET next_run_at = ? WHERE id = ? AND next_run_at = ?', [self::nextRun($s), $s['id'], $s['next_run_at']]);
             if ((int) $db->affectedRows() !== 1) {
                 continue; // tien trinh khac da nhan
             }
@@ -645,7 +680,7 @@ final class Backup
             } else {
                 self::notifyFailure($s['name'], $msg);
             }
-            Repo::exec('UPDATE sys014schedules SET last_run_at = ?, last_status = ?, last_message = ? WHERE id = ?', [Repo::now(), $ok ? 'completed' : 'failed', mb_substr($ok ? (string) $msg : $msg, 0, 290), $s['id']]);
+            Repo::exec('UPDATE sys_backup_schedules SET last_run_at = ?, last_status = ?, last_message = ? WHERE id = ?', [Repo::now(), $ok ? 'completed' : 'failed', mb_substr($ok ? (string) $msg : $msg, 0, 290), $s['id']]);
             $log[] = "#{$s['id']} {$s['name']}: " . ($ok ? 'OK' : 'FAILED ' . $msg);
         }
         return $log;
@@ -653,11 +688,15 @@ final class Backup
 
     // ------------------------------------------------------------------ tai len ban sao luu ben ngoai
     /** @return array{0:bool,1:string,2:int} */
-    public static function register(string $tmpFile, ?string $note): array
+    public static function register(string $tmpFile, ?string $note, string $password = ''): array
     {
         $zip = new \ZipArchive();
         if ($zip->open($tmpFile, \ZipArchive::RDONLY) !== true) {
             return [false, t('bk.err.bad_zip'), 0];
+        }
+        if (!self::unlockZip($zip, $password)) {
+            $zip->close();
+            return [false, t('bk.err.password'), 0];
         }
         $m = self::readManifest($zip);
         $zip->close();
@@ -672,7 +711,7 @@ final class Backup
         if (!@copy($tmpFile, self::path($name))) {
             return [false, t('bk.err.disk'), 0];
         }
-        $id = Repo::insert('sys014backups', ['backup_type' => $m['type'], 'trigger_type' => 'uploaded', 'status' => 'completed', 'file_name' => $name, 'size_bytes' => filesize(self::path($name)),
+        $id = Repo::insert('sys_backup_backups', ['backup_type' => $m['type'], 'trigger_type' => 'uploaded', 'status' => 'completed', 'file_name' => $name, 'size_bytes' => filesize(self::path($name)),
             'sha256' => hash_file('sha256', self::path($name)), 'table_count' => $m['db'] ? count($m['db']['tables']) : null, 'row_count' => $m['db']['rows'] ?? null,
             'file_count' => $m['type'] === 'db' ? null : count($m['files']), 'note' => $note ? mb_substr($note, 0, 300) : null, 'verify_status' => 'ok', 'verify_message' => mb_substr($msg, 0, 480),
             'verified_at' => Repo::now(), 'started_at' => Repo::now(), 'finished_at' => Repo::now()], true, false);

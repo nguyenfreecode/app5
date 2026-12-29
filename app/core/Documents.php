@@ -183,7 +183,7 @@ final class Documents
     {
         $node = (int) $doc['node_id'];
         $ids = [];
-        foreach (Repo::all("SELECT id FROM sys004roles WHERE status = 'active' AND deleted_at IS NULL") as $r) {
+        foreach (Repo::all("SELECT id FROM sys_acl_roles WHERE status = 'active' AND deleted_at IS NULL") as $r) {
             [$codes] = di('acl')->roleCodes((int) $r['id']);
             if (in_array('com004.documents.approve', $codes, true)) {
                 $ids = array_merge($ids, Approvers::candidates('role', (int) $r['id'], $node));

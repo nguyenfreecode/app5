@@ -17,13 +17,13 @@ class QuotasController extends BaseController
     public function indexAction()
     {
         $trash = (bool) $this->request->getQuery('trash', 'int', 0);
-        $rows = Repo::all('SELECT q.*, r.name AS role_name FROM com006quotas q LEFT JOIN sys004roles r ON r.id = q.role_id WHERE q.deleted_at IS ' . ($trash ? 'NOT NULL' : 'NULL') . ' ORDER BY q.role_id IS NOT NULL, r.name');
+        $rows = Repo::all('SELECT q.*, r.name AS role_name FROM com006quotas q LEFT JOIN sys_acl_roles r ON r.id = q.role_id WHERE q.deleted_at IS ' . ($trash ? 'NOT NULL' : 'NULL') . ' ORDER BY q.role_id IS NOT NULL, r.name');
         $this->render('com006/quotas/index', ['title' => t('menu.ai_quotas'), 'rows' => $rows, 'trash' => $trash, 'canAdd' => can('com006.quotas.add'), 'canEdit' => can('com006.quotas.edit'), 'canDel' => can('com006.quotas.delete')]);
     }
 
     private function form(array $r)
     {
-        $this->render('com006/quotas/form', ['title' => t('menu.ai_quotas'), 'r' => $r, 'roles' => Repo::all("SELECT id, name FROM sys004roles WHERE deleted_at IS NULL AND status = 'active' ORDER BY name")]);
+        $this->render('com006/quotas/form', ['title' => t('menu.ai_quotas'), 'r' => $r, 'roles' => Repo::all("SELECT id, name FROM sys_acl_roles WHERE deleted_at IS NULL AND status = 'active' ORDER BY name")]);
     }
 
     public function createAction()
@@ -48,7 +48,7 @@ class QuotasController extends BaseController
             return $this->redirect('com006/quotas');
         }
         $role = (int) $this->request->getPost('role_id', 'int', 0);
-        if ($role > 0 && !Repo::val('SELECT COUNT(*) FROM sys004roles WHERE id = ? AND deleted_at IS NULL', [$role])) {
+        if ($role > 0 && !Repo::val('SELECT COUNT(*) FROM sys_acl_roles WHERE id = ? AND deleted_at IS NULL', [$role])) {
             $role = 0;
         }
         if (Repo::val('SELECT COUNT(*) FROM com006quotas WHERE deleted_at IS NULL AND ' . ($role ? 'role_id = ?' : 'role_id IS NULL') . ' AND id <> ?', $role ? [$role, $id] : [$id])) {

@@ -1,0 +1,47 @@
+<?php $code = (string) ($catalog['code'] ?? ''); ?>
+<div class="card">
+  <div class="card-header">
+    <form class="row g-2 align-items-center" method="get">
+      <?php if ($trash): ?><input type="hidden" name="trash" value="1"><?php endif; ?>
+      <div class="col-auto"><select class="form-select form-select-sm" name="catalog" onchange="this.form.submit()"><?php foreach ($catalogs as $c): ?><option value="<?= e($c['code']) ?>" <?= $c['code'] === $code ? 'selected' : '' ?>><?= e($c['code'] . ' · ' . $c['name']) ?></option><?php endforeach; ?></select></div>
+      <div class="col-auto"><input type="search" name="q" value="<?= e($q) ?>" class="form-control form-control-sm" placeholder="<?= e(t('common.search')) ?>"></div>
+      <div class="col-auto"><select class="form-select form-select-sm" name="status"><option value=""><?= e(t('field.status')) ?></option><?php foreach (['active', 'inactive'] as $s): ?><option value="<?= $s ?>" <?= $st === $s ? 'selected' : '' ?>><?= e(t('status.' . $s)) ?></option><?php endforeach; ?></select></div>
+      <div class="col-auto"><button class="btn btn-sm btn-outline-primary"><i class="bi bi-search"></i> <?= e(t('common.search')) ?></button></div>
+      <div class="col ms-auto text-end">
+        <?php if ($trash): ?>
+          <a href="<?= url('sys_masterdata/items') ?>?catalog=<?= e(rawurlencode($code)) ?>" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i> <?= e(t('common.back')) ?></a>
+        <?php elseif ($catalog): ?>
+          <?php if (can('sys_masterdata.items.delete')): ?><a href="<?= url('sys_masterdata/items') ?>?catalog=<?= e(rawurlencode($code)) ?>&amp;trash=1" class="btn btn-sm btn-outline-secondary"><i class="bi bi-trash"></i> <?= e(t('common.trash')) ?></a><?php endif; ?>
+          <?php if (can('sys_masterdata.items.add') && $canEdit): ?><a href="<?= url('sys_masterdata/items/create') ?>?catalog=<?= e(rawurlencode($code)) ?>" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg"></i> <?= e(t('common.add')) ?></a><?php endif; ?>
+        <?php endif; ?>
+      </div>
+    </form>
+  </div>
+  <div class="card-body p-0 table-responsive">
+    <table class="table table-hover table-striped mb-0">
+      <thead><tr><th><?= e(t('field.code')) ?></th><th><?= e(t('field.name')) ?></th><th><?= e(t('mdm.short_name')) ?></th><th><?= e(t('field.parent')) ?></th><th><?= e(t('field.status')) ?></th><th class="text-end" style="width:1%"><?= e(t('common.actions')) ?></th></tr></thead>
+      <tbody>
+      <?php foreach ($pg['rows'] as $r): ?>
+        <tr>
+          <td><?= e($r['code']) ?></td>
+          <td style="padding-left:<?= 0.5 + 1.5 * (int) ($r['depth'] ?? 0) ?>rem"><?= e($r['name']) ?><?= $r['is_system'] ? ' <i class="bi bi-lock text-muted" title="' . e(t('mdm.system')) . '"></i>' : '' ?></td>
+          <td><?= e($r['short_name']) ?></td><td><?= e($r['parent_name']) ?></td>
+          <td><span class="badge text-bg-<?= $r['status'] === 'active' ? 'success' : 'secondary' ?>"><?= e(t('status.' . $r['status'])) ?></span></td>
+          <td class="text-nowrap text-end">
+            <?php if ($trash): ?>
+              <?php if (can('sys_masterdata.items.delete') && $canEdit && !$r['merged_into_id']): ?><form method="post" action="<?= url('sys_masterdata/items/restore') ?>" class="d-inline"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $r['id'] ?>"><button class="btn btn-sm btn-outline-success"><i class="bi bi-arrow-counterclockwise"></i> <?= e(t('common.restore')) ?></button></form>
+              <?php elseif ($r['merged_into_id']): ?><a href="<?= url('sys_masterdata/items/edit/' . (int) $r['merged_into_id']) ?>" class="small"><?= e(t('mdm.merged_into')) ?></a><?php endif; ?>
+            <?php else: ?>
+              <?php if (can('sys_masterdata.items.edit')): ?><a href="<?= url('sys_masterdata/items/edit/' . (int) $r['id']) ?>" class="btn btn-sm btn-outline-primary" title="<?= e(t('common.edit')) ?>"><i class="bi bi-pencil"></i></a><?php endif; ?>
+              <?php if (can('sys_masterdata.history.view')): ?><a href="<?= url('sys_masterdata/history') ?>?table=sys_masterdata_items&amp;record=<?= (int) $r['id'] ?>" class="btn btn-sm btn-outline-secondary" title="<?= e(t('menu.sys_masterdata_history')) ?>"><i class="bi bi-clock-history"></i></a><?php endif; ?>
+              <?php if (can('sys_masterdata.items.delete') && $canEdit && !$r['is_system']): ?><form method="post" action="<?= url('sys_masterdata/items/delete') ?>" class="d-inline" data-confirm="<?= e(t('msg.confirm_delete')) ?>"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $r['id'] ?>"><button class="btn btn-sm btn-outline-danger" title="<?= e(t('common.delete')) ?>"><i class="bi bi-trash"></i></button></form><?php endif; ?>
+            <?php endif; ?>
+          </td>
+        </tr>
+      <?php endforeach; ?>
+      <?php if (!$pg['rows']): ?><tr><td colspan="6" class="text-center text-muted py-4"><?= e(t('common.no_data')) ?></td></tr><?php endif; ?>
+      </tbody>
+    </table>
+  </div>
+  <div class="card-footer"><?php $this->partial('partials/pager', ['pg' => $pg]); ?></div>
+</div>

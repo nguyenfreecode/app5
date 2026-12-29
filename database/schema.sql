@@ -1,5 +1,5 @@
 -- =====================================================================
--- app5 ERP - sys001..sys007 schema (MariaDB 10.11)
+-- app5 ERP - sys_lang..sys_approval schema (MariaDB 10.11)
 -- Chay:  mysql -u root < database/schema.sql   (se tao CSDL app5)
 -- Quy uoc: moi bang nghiep vu co cot audit + xoa mem (deleted_at)
 -- =====================================================================
@@ -9,11 +9,11 @@ SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
 
 -- ---------------------------------------------------------------------
--- sys001 - Language Management
+-- sys_lang - Language Management
 -- ---------------------------------------------------------------------
-DROP TABLE IF EXISTS sys001translations, sys001keys, sys001languages;
+DROP TABLE IF EXISTS sys_lang_translations, sys_lang_keys, sys_lang_languages;
 
-CREATE TABLE sys001languages (
+CREATE TABLE sys_lang_languages (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT,
   code VARCHAR(10) NOT NULL,                 -- vi, en, zh-TW
   name VARCHAR(100) NOT NULL,
@@ -36,7 +36,7 @@ CREATE TABLE sys001languages (
   PRIMARY KEY (id), UNIQUE KEY uq_lang_code (code)
 ) ENGINE=InnoDB;
 
-CREATE TABLE sys001keys (
+CREATE TABLE sys_lang_keys (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT,
   key_code VARCHAR(150) NOT NULL,
   module VARCHAR(30) NOT NULL DEFAULT 'common',
@@ -47,7 +47,7 @@ CREATE TABLE sys001keys (
   PRIMARY KEY (id), UNIQUE KEY uq_key_code (key_code), KEY ix_key_module (module)
 ) ENGINE=InnoDB;
 
-CREATE TABLE sys001translations (
+CREATE TABLE sys_lang_translations (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT,
   key_id INT UNSIGNED NOT NULL,
   language_id INT UNSIGNED NOT NULL,
@@ -56,15 +56,15 @@ CREATE TABLE sys001translations (
   updated_at DATETIME NULL, updated_by INT UNSIGNED NULL,
   deleted_at DATETIME NULL, deleted_by INT UNSIGNED NULL,
   PRIMARY KEY (id), UNIQUE KEY uq_trans (key_id, language_id),
-  CONSTRAINT fk_trans_key FOREIGN KEY (key_id) REFERENCES sys001keys(id),
-  CONSTRAINT fk_trans_lang FOREIGN KEY (language_id) REFERENCES sys001languages(id)
+  CONSTRAINT fk_trans_key FOREIGN KEY (key_id) REFERENCES sys_lang_keys(id),
+  CONSTRAINT fk_trans_lang FOREIGN KEY (language_id) REFERENCES sys_lang_languages(id)
 ) ENGINE=InnoDB;
 
 -- ---------------------------------------------------------------------
--- sys002 - Organization Structure (1 bang: company > branch > department > group)
+-- sys_org - Organization Structure (1 bang: company > branch > department > group)
 -- ---------------------------------------------------------------------
-DROP TABLE IF EXISTS sys002nodes;
-CREATE TABLE sys002nodes (
+DROP TABLE IF EXISTS sys_org_nodes;
+CREATE TABLE sys_org_nodes (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT,
   parent_id INT UNSIGNED NULL,
   node_type ENUM('company','branch','department','group') NOT NULL,
@@ -80,15 +80,15 @@ CREATE TABLE sys002nodes (
   deleted_at DATETIME NULL, deleted_by INT UNSIGNED NULL,
   PRIMARY KEY (id), UNIQUE KEY uq_node_code (code),
   KEY ix_node_parent (parent_id), KEY ix_node_path (path(191)),
-  CONSTRAINT fk_node_parent FOREIGN KEY (parent_id) REFERENCES sys002nodes(id)
+  CONSTRAINT fk_node_parent FOREIGN KEY (parent_id) REFERENCES sys_org_nodes(id)
 ) ENGINE=InnoDB;
 
 -- ---------------------------------------------------------------------
--- sys003 - User Management
+-- sys_user - User Management
 -- ---------------------------------------------------------------------
-DROP TABLE IF EXISTS sys003recovery_codes, sys003settings, sys003password_resets, sys003login_history, sys003sessions, sys003user_nodes, sys003users;
+DROP TABLE IF EXISTS sys_user_recovery_codes, sys_user_settings, sys_user_password_resets, sys_user_login_history, sys_user_sessions, sys_user_nodes, sys_user_users;
 
-CREATE TABLE sys003users (
+CREATE TABLE sys_user_users (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT,
   username VARCHAR(60) NOT NULL,
   employee_code VARCHAR(50) NULL,
@@ -112,19 +112,19 @@ CREATE TABLE sys003users (
   deleted_at DATETIME NULL, deleted_by INT UNSIGNED NULL,
   PRIMARY KEY (id), UNIQUE KEY uq_user_username (username),
   UNIQUE KEY uq_user_empcode (employee_code), UNIQUE KEY uq_user_email (email),
-  CONSTRAINT fk_user_lang FOREIGN KEY (language_id) REFERENCES sys001languages(id)
+  CONSTRAINT fk_user_lang FOREIGN KEY (language_id) REFERENCES sys_lang_languages(id)
 ) ENGINE=InnoDB;
 
-CREATE TABLE sys003user_nodes (
+CREATE TABLE sys_user_nodes (
   user_id INT UNSIGNED NOT NULL,
   node_id INT UNSIGNED NOT NULL,
   is_primary TINYINT(1) NOT NULL DEFAULT 0,
   PRIMARY KEY (user_id, node_id),
-  CONSTRAINT fk_un_user FOREIGN KEY (user_id) REFERENCES sys003users(id),
-  CONSTRAINT fk_un_node FOREIGN KEY (node_id) REFERENCES sys002nodes(id)
+  CONSTRAINT fk_un_user FOREIGN KEY (user_id) REFERENCES sys_user_users(id),
+  CONSTRAINT fk_un_node FOREIGN KEY (node_id) REFERENCES sys_org_nodes(id)
 ) ENGINE=InnoDB;
 
-CREATE TABLE sys003sessions (
+CREATE TABLE sys_user_sessions (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   user_id INT UNSIGNED NOT NULL,
   session_token CHAR(64) NOT NULL,
@@ -132,10 +132,10 @@ CREATE TABLE sys003sessions (
   created_at DATETIME NOT NULL, last_activity DATETIME NOT NULL,
   expires_at DATETIME NOT NULL, revoked_at DATETIME NULL, revoked_by INT UNSIGNED NULL,
   PRIMARY KEY (id), UNIQUE KEY uq_sess_token (session_token), KEY ix_sess_user (user_id),
-  CONSTRAINT fk_sess_user FOREIGN KEY (user_id) REFERENCES sys003users(id)
+  CONSTRAINT fk_sess_user FOREIGN KEY (user_id) REFERENCES sys_user_users(id)
 ) ENGINE=InnoDB;
 
-CREATE TABLE sys003login_history (
+CREATE TABLE sys_user_login_history (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   user_id INT UNSIGNED NULL,
   username VARCHAR(190) NOT NULL,
@@ -145,17 +145,17 @@ CREATE TABLE sys003login_history (
   PRIMARY KEY (id), KEY ix_lh_user (user_id), KEY ix_lh_time (created_at)
 ) ENGINE=InnoDB;
 
-CREATE TABLE sys003recovery_codes (
+CREATE TABLE sys_user_recovery_codes (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT,
   user_id INT UNSIGNED NOT NULL,
   code_hash CHAR(64) NOT NULL,
   used_at DATETIME NULL,
   created_at DATETIME NOT NULL,
   PRIMARY KEY (id), KEY ix_rc_user (user_id, code_hash),
-  CONSTRAINT fk_recovery_user FOREIGN KEY (user_id) REFERENCES sys003users(id) ON DELETE CASCADE
+  CONSTRAINT fk_recovery_user FOREIGN KEY (user_id) REFERENCES sys_user_users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
-CREATE TABLE sys003password_resets (
+CREATE TABLE sys_user_password_resets (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT,
   user_id INT UNSIGNED NOT NULL,
   token_hash CHAR(64) NOT NULL,
@@ -164,7 +164,7 @@ CREATE TABLE sys003password_resets (
   PRIMARY KEY (id), UNIQUE KEY uq_reset_token (token_hash)
 ) ENGINE=InnoDB;
 
-CREATE TABLE sys003settings (
+CREATE TABLE sys_user_settings (
   setting_key VARCHAR(80) NOT NULL,
   setting_value VARCHAR(500) NOT NULL DEFAULT '',
   description VARCHAR(255) NULL,
@@ -172,11 +172,11 @@ CREATE TABLE sys003settings (
 ) ENGINE=InnoDB;
 
 -- ---------------------------------------------------------------------
--- sys004 - Access Control / RBAC
+-- sys_acl - Access Control / RBAC
 -- ---------------------------------------------------------------------
-DROP TABLE IF EXISTS sys004user_roles, sys004role_permissions, sys004permissions, sys004roles;
+DROP TABLE IF EXISTS sys_acl_user_roles, sys_acl_role_permissions, sys_acl_permissions, sys_acl_roles;
 
-CREATE TABLE sys004roles (
+CREATE TABLE sys_acl_roles (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT,
   code VARCHAR(50) NOT NULL,
   name VARCHAR(150) NOT NULL,
@@ -189,10 +189,10 @@ CREATE TABLE sys004roles (
   updated_at DATETIME NULL, updated_by INT UNSIGNED NULL,
   deleted_at DATETIME NULL, deleted_by INT UNSIGNED NULL,
   PRIMARY KEY (id), UNIQUE KEY uq_role_code (code),
-  CONSTRAINT fk_role_parent FOREIGN KEY (parent_id) REFERENCES sys004roles(id)
+  CONSTRAINT fk_role_parent FOREIGN KEY (parent_id) REFERENCES sys_acl_roles(id)
 ) ENGINE=InnoDB;
 
-CREATE TABLE sys004permissions (
+CREATE TABLE sys_acl_permissions (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT,
   module VARCHAR(30) NOT NULL,
   function_code VARCHAR(60) NOT NULL,
@@ -205,15 +205,15 @@ CREATE TABLE sys004permissions (
   PRIMARY KEY (id), UNIQUE KEY uq_perm_code (code), KEY ix_perm_mod (module, function_code)
 ) ENGINE=InnoDB;
 
-CREATE TABLE sys004role_permissions (
+CREATE TABLE sys_acl_role_permissions (
   role_id INT UNSIGNED NOT NULL,
   permission_id INT UNSIGNED NOT NULL,
   PRIMARY KEY (role_id, permission_id),
-  CONSTRAINT fk_rp_role FOREIGN KEY (role_id) REFERENCES sys004roles(id),
-  CONSTRAINT fk_rp_perm FOREIGN KEY (permission_id) REFERENCES sys004permissions(id)
+  CONSTRAINT fk_rp_role FOREIGN KEY (role_id) REFERENCES sys_acl_roles(id),
+  CONSTRAINT fk_rp_perm FOREIGN KEY (permission_id) REFERENCES sys_acl_permissions(id)
 ) ENGINE=InnoDB;
 
-CREATE TABLE sys004user_roles (
+CREATE TABLE sys_acl_user_roles (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT,
   user_id INT UNSIGNED NOT NULL,
   role_id INT UNSIGNED NOT NULL,
@@ -223,17 +223,17 @@ CREATE TABLE sys004user_roles (
   updated_at DATETIME NULL, updated_by INT UNSIGNED NULL,
   deleted_at DATETIME NULL, deleted_by INT UNSIGNED NULL,
   PRIMARY KEY (id), KEY ix_ur_user (user_id), KEY ix_ur_role (role_id),
-  CONSTRAINT fk_ur_user FOREIGN KEY (user_id) REFERENCES sys003users(id),
-  CONSTRAINT fk_ur_role FOREIGN KEY (role_id) REFERENCES sys004roles(id),
-  CONSTRAINT fk_ur_node FOREIGN KEY (node_id) REFERENCES sys002nodes(id)
+  CONSTRAINT fk_ur_user FOREIGN KEY (user_id) REFERENCES sys_user_users(id),
+  CONSTRAINT fk_ur_role FOREIGN KEY (role_id) REFERENCES sys_acl_roles(id),
+  CONSTRAINT fk_ur_node FOREIGN KEY (node_id) REFERENCES sys_org_nodes(id)
 ) ENGINE=InnoDB;
 
 -- ---------------------------------------------------------------------
--- sys005 - Log Management (chi INSERT; trigger chan UPDATE/DELETE)
+-- sys_log - Log Management (chi INSERT; trigger chan UPDATE/DELETE)
 -- ---------------------------------------------------------------------
-DROP TABLE IF EXISTS sys005data_logs, sys005operation_logs;
+DROP TABLE IF EXISTS sys_log_data_logs, sys_log_operation_logs;
 
-CREATE TABLE sys005operation_logs (
+CREATE TABLE sys_log_operation_logs (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   user_id INT UNSIGNED NULL,
   username VARCHAR(190) NULL,
@@ -249,7 +249,7 @@ CREATE TABLE sys005operation_logs (
   PRIMARY KEY (id), KEY ix_ol_user (user_id), KEY ix_ol_time (created_at), KEY ix_ol_type (operation_type), KEY ix_ol_mod (module)
 ) ENGINE=InnoDB;
 
-CREATE TABLE sys005data_logs (
+CREATE TABLE sys_log_data_logs (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   operation_log_id BIGINT UNSIGNED NULL,
   table_name VARCHAR(80) NOT NULL,
@@ -265,27 +265,27 @@ CREATE TABLE sys005data_logs (
   PRIMARY KEY (id), KEY ix_dl_table (table_name, record_id), KEY ix_dl_user (user_id), KEY ix_dl_time (created_at)
 ) ENGINE=InnoDB;
 
-DROP TRIGGER IF EXISTS trg_sys005ol_no_update;
-CREATE TRIGGER trg_sys005ol_no_update BEFORE UPDATE ON sys005operation_logs FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'sys005: log la bat bien, khong duoc sua';
-DROP TRIGGER IF EXISTS trg_sys005ol_no_delete;
-CREATE TRIGGER trg_sys005ol_no_delete BEFORE DELETE ON sys005operation_logs FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'sys005: log la bat bien, khong duoc xoa';
-DROP TRIGGER IF EXISTS trg_sys005dl_no_update;
-CREATE TRIGGER trg_sys005dl_no_update BEFORE UPDATE ON sys005data_logs FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'sys005: log la bat bien, khong duoc sua';
-DROP TRIGGER IF EXISTS trg_sys005dl_no_delete;
-CREATE TRIGGER trg_sys005dl_no_delete BEFORE DELETE ON sys005data_logs FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'sys005: log la bat bien, khong duoc xoa';
+DROP TRIGGER IF EXISTS trg_sys_log_operation_no_update;
+CREATE TRIGGER trg_sys_log_operation_no_update BEFORE UPDATE ON sys_log_operation_logs FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'sys_log: log la bat bien, khong duoc sua';
+DROP TRIGGER IF EXISTS trg_sys_log_operation_no_delete;
+CREATE TRIGGER trg_sys_log_operation_no_delete BEFORE DELETE ON sys_log_operation_logs FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'sys_log: log la bat bien, khong duoc xoa';
+DROP TRIGGER IF EXISTS trg_sys_log_data_no_update;
+CREATE TRIGGER trg_sys_log_data_no_update BEFORE UPDATE ON sys_log_data_logs FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'sys_log: log la bat bien, khong duoc sua';
+DROP TRIGGER IF EXISTS trg_sys_log_data_no_delete;
+CREATE TRIGGER trg_sys_log_data_no_delete BEFORE DELETE ON sys_log_data_logs FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'sys_log: log la bat bien, khong duoc xoa';
 
-DROP TABLE IF EXISTS sys007history, sys007request_levels, sys007requests, sys007policy_levels, sys007policies,
-  sys006history, sys006arrivals, sys006tasks, sys006instances, sys006transitions, sys006steps, sys006workflows;
+DROP TABLE IF EXISTS sys_approval_history, sys_approval_request_levels, sys_approval_requests, sys_approval_policy_levels, sys_approval_policies,
+  sys_workflow_history, sys_workflow_arrivals, sys_workflow_tasks, sys_workflow_instances, sys_workflow_transitions, sys_workflow_steps, sys_workflow_workflows;
 
 -- =====================================================================
--- sys006 Workflow Management + sys007 Approval Management (MariaDB 10.11)
+-- sys_workflow Workflow Management + sys_approval Approval Management (MariaDB 10.11)
 -- Dung chung cho: schema.sql (cai moi) va upgrade_sys006_sys007.sql (nang cap CSDL dang chay)
 -- =====================================================================
 
 -- ---------------------------------------------------------------------
--- sys006 - Workflow Management
+-- sys_workflow - Workflow Management
 -- ---------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS sys006workflows (
+CREATE TABLE IF NOT EXISTS sys_workflow_workflows (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT,
   code VARCHAR(50) NOT NULL,
   name VARCHAR(200) NOT NULL,
@@ -298,10 +298,10 @@ CREATE TABLE IF NOT EXISTS sys006workflows (
   updated_at DATETIME NULL, updated_by INT UNSIGNED NULL,
   deleted_at DATETIME NULL, deleted_by INT UNSIGNED NULL,
   PRIMARY KEY (id), UNIQUE KEY uq_wf_code (code), KEY ix_wf_doc (doc_type, status),
-  CONSTRAINT fk_wf_node FOREIGN KEY (node_id) REFERENCES sys002nodes(id)
+  CONSTRAINT fk_wf_node FOREIGN KEY (node_id) REFERENCES sys_org_nodes(id)
 ) ENGINE=InnoDB;
 
-CREATE TABLE IF NOT EXISTS sys006steps (
+CREATE TABLE IF NOT EXISTS sys_workflow_steps (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT,
   workflow_id INT UNSIGNED NOT NULL,
   code VARCHAR(50) NOT NULL,
@@ -310,16 +310,16 @@ CREATE TABLE IF NOT EXISTS sys006steps (
   sort_order INT NOT NULL DEFAULT 0,
   assignee_type ENUM('none','requester','user','role','node') NOT NULL DEFAULT 'none',
   assignee_id INT UNSIGNED NULL,
-  policy_id INT UNSIGNED NULL,                -- buoc approval: chinh sach sys007 (NULL = tim theo doc_type)
+  policy_id INT UNSIGNED NULL,                -- buoc approval: chinh sach sys_approval (NULL = tim theo doc_type)
   description VARCHAR(500) NULL,
   created_at DATETIME NOT NULL, created_by INT UNSIGNED NULL,
   updated_at DATETIME NULL, updated_by INT UNSIGNED NULL,
   deleted_at DATETIME NULL, deleted_by INT UNSIGNED NULL,
   PRIMARY KEY (id), KEY ix_step_wf (workflow_id),
-  CONSTRAINT fk_step_wf FOREIGN KEY (workflow_id) REFERENCES sys006workflows(id)
+  CONSTRAINT fk_step_wf FOREIGN KEY (workflow_id) REFERENCES sys_workflow_workflows(id)
 ) ENGINE=InnoDB;
 
-CREATE TABLE IF NOT EXISTS sys006transitions (
+CREATE TABLE IF NOT EXISTS sys_workflow_transitions (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT,
   workflow_id INT UNSIGNED NOT NULL,
   from_step_id INT UNSIGNED NOT NULL,
@@ -335,12 +335,12 @@ CREATE TABLE IF NOT EXISTS sys006transitions (
   updated_at DATETIME NULL, updated_by INT UNSIGNED NULL,
   deleted_at DATETIME NULL, deleted_by INT UNSIGNED NULL,
   PRIMARY KEY (id), KEY ix_tr_from (from_step_id), KEY ix_tr_wf (workflow_id),
-  CONSTRAINT fk_tr_wf FOREIGN KEY (workflow_id) REFERENCES sys006workflows(id),
-  CONSTRAINT fk_tr_from FOREIGN KEY (from_step_id) REFERENCES sys006steps(id),
-  CONSTRAINT fk_tr_to FOREIGN KEY (to_step_id) REFERENCES sys006steps(id)
+  CONSTRAINT fk_tr_wf FOREIGN KEY (workflow_id) REFERENCES sys_workflow_workflows(id),
+  CONSTRAINT fk_tr_from FOREIGN KEY (from_step_id) REFERENCES sys_workflow_steps(id),
+  CONSTRAINT fk_tr_to FOREIGN KEY (to_step_id) REFERENCES sys_workflow_steps(id)
 ) ENGINE=InnoDB;
 
-CREATE TABLE IF NOT EXISTS sys006instances (
+CREATE TABLE IF NOT EXISTS sys_workflow_instances (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   workflow_id INT UNSIGNED NOT NULL,
   doc_type VARCHAR(60) NOT NULL,
@@ -355,10 +355,10 @@ CREATE TABLE IF NOT EXISTS sys006instances (
   created_at DATETIME NOT NULL, created_by INT UNSIGNED NULL,
   updated_at DATETIME NULL, updated_by INT UNSIGNED NULL,
   PRIMARY KEY (id), KEY ix_inst_doc (doc_type, doc_id), KEY ix_inst_status (status), KEY ix_inst_node (node_id),
-  CONSTRAINT fk_inst_wf FOREIGN KEY (workflow_id) REFERENCES sys006workflows(id)
+  CONSTRAINT fk_inst_wf FOREIGN KEY (workflow_id) REFERENCES sys_workflow_workflows(id)
 ) ENGINE=InnoDB;
 
-CREATE TABLE IF NOT EXISTS sys006tasks (
+CREATE TABLE IF NOT EXISTS sys_workflow_tasks (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   instance_id BIGINT UNSIGNED NOT NULL,
   step_id INT UNSIGNED NOT NULL,
@@ -372,18 +372,18 @@ CREATE TABLE IF NOT EXISTS sys006tasks (
   acted_by INT UNSIGNED NULL, acted_at DATETIME NULL,
   created_at DATETIME NOT NULL,
   PRIMARY KEY (id), KEY ix_task_inst (instance_id, status), KEY ix_task_status (status),
-  CONSTRAINT fk_task_inst FOREIGN KEY (instance_id) REFERENCES sys006instances(id),
-  CONSTRAINT fk_task_step FOREIGN KEY (step_id) REFERENCES sys006steps(id)
+  CONSTRAINT fk_task_inst FOREIGN KEY (instance_id) REFERENCES sys_workflow_instances(id),
+  CONSTRAINT fk_task_step FOREIGN KEY (step_id) REFERENCES sys_workflow_steps(id)
 ) ENGINE=InnoDB;
 
-CREATE TABLE IF NOT EXISTS sys006arrivals (
+CREATE TABLE IF NOT EXISTS sys_workflow_arrivals (
   instance_id BIGINT UNSIGNED NOT NULL,
   step_id INT UNSIGNED NOT NULL,              -- buoc parallel_join dang cho
   from_step_id INT UNSIGNED NOT NULL,
   PRIMARY KEY (instance_id, step_id, from_step_id)
 ) ENGINE=InnoDB;
 
-CREATE TABLE IF NOT EXISTS sys006history (
+CREATE TABLE IF NOT EXISTS sys_workflow_history (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   instance_id BIGINT UNSIGNED NOT NULL,
   step_id INT UNSIGNED NULL,
@@ -392,13 +392,13 @@ CREATE TABLE IF NOT EXISTS sys006history (
   user_id INT UNSIGNED NULL,
   created_at DATETIME NOT NULL,
   PRIMARY KEY (id), KEY ix_wh_inst (instance_id),
-  CONSTRAINT fk_wh_inst FOREIGN KEY (instance_id) REFERENCES sys006instances(id)
+  CONSTRAINT fk_wh_inst FOREIGN KEY (instance_id) REFERENCES sys_workflow_instances(id)
 ) ENGINE=InnoDB;
 
 -- ---------------------------------------------------------------------
--- sys007 - Approval Management
+-- sys_approval - Approval Management
 -- ---------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS sys007policies (
+CREATE TABLE IF NOT EXISTS sys_approval_policies (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT,
   code VARCHAR(50) NOT NULL,
   name VARCHAR(200) NOT NULL,
@@ -411,10 +411,10 @@ CREATE TABLE IF NOT EXISTS sys007policies (
   updated_at DATETIME NULL, updated_by INT UNSIGNED NULL,
   deleted_at DATETIME NULL, deleted_by INT UNSIGNED NULL,
   PRIMARY KEY (id), UNIQUE KEY uq_pol_code (code), KEY ix_pol_doc (doc_type, status),
-  CONSTRAINT fk_pol_node FOREIGN KEY (node_id) REFERENCES sys002nodes(id)
+  CONSTRAINT fk_pol_node FOREIGN KEY (node_id) REFERENCES sys_org_nodes(id)
 ) ENGINE=InnoDB;
 
-CREATE TABLE IF NOT EXISTS sys007policy_levels (
+CREATE TABLE IF NOT EXISTS sys_approval_policy_levels (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT,
   policy_id INT UNSIGNED NOT NULL,
   level_no INT UNSIGNED NOT NULL,
@@ -427,10 +427,10 @@ CREATE TABLE IF NOT EXISTS sys007policy_levels (
   updated_at DATETIME NULL, updated_by INT UNSIGNED NULL,
   deleted_at DATETIME NULL, deleted_by INT UNSIGNED NULL,
   PRIMARY KEY (id), KEY ix_pl_pol (policy_id),
-  CONSTRAINT fk_pl_pol FOREIGN KEY (policy_id) REFERENCES sys007policies(id)
+  CONSTRAINT fk_pl_pol FOREIGN KEY (policy_id) REFERENCES sys_approval_policies(id)
 ) ENGINE=InnoDB;
 
-CREATE TABLE IF NOT EXISTS sys007requests (
+CREATE TABLE IF NOT EXISTS sys_approval_requests (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   doc_type VARCHAR(60) NOT NULL,
   doc_id BIGINT UNSIGNED NOT NULL DEFAULT 0,
@@ -449,10 +449,10 @@ CREATE TABLE IF NOT EXISTS sys007requests (
   created_at DATETIME NOT NULL, created_by INT UNSIGNED NULL,
   updated_at DATETIME NULL, updated_by INT UNSIGNED NULL,
   PRIMARY KEY (id), KEY ix_rq_doc (doc_type, doc_id), KEY ix_rq_status (status), KEY ix_rq_node (node_id), KEY ix_rq_req (requester_id),
-  CONSTRAINT fk_rq_user FOREIGN KEY (requester_id) REFERENCES sys003users(id)
+  CONSTRAINT fk_rq_user FOREIGN KEY (requester_id) REFERENCES sys_user_users(id)
 ) ENGINE=InnoDB;
 
-CREATE TABLE IF NOT EXISTS sys007request_levels (
+CREATE TABLE IF NOT EXISTS sys_approval_request_levels (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   request_id BIGINT UNSIGNED NOT NULL,
   round INT UNSIGNED NOT NULL,
@@ -465,10 +465,10 @@ CREATE TABLE IF NOT EXISTS sys007request_levels (
   status ENUM('waiting','pending','approved','rejected','revision','cancelled') NOT NULL DEFAULT 'waiting',
   completed_at DATETIME NULL,
   PRIMARY KEY (id), KEY ix_rl_req (request_id, round, level_no), KEY ix_rl_status (status),
-  CONSTRAINT fk_rl_req FOREIGN KEY (request_id) REFERENCES sys007requests(id)
+  CONSTRAINT fk_rl_req FOREIGN KEY (request_id) REFERENCES sys_approval_requests(id)
 ) ENGINE=InnoDB;
 
-CREATE TABLE IF NOT EXISTS sys007history (
+CREATE TABLE IF NOT EXISTS sys_approval_history (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   request_id BIGINT UNSIGNED NOT NULL,
   round INT UNSIGNED NOT NULL DEFAULT 1,
@@ -479,13 +479,13 @@ CREATE TABLE IF NOT EXISTS sys007history (
   comment VARCHAR(500) NULL,
   created_at DATETIME NOT NULL,
   PRIMARY KEY (id), KEY ix_ah_req (request_id, round),
-  CONSTRAINT fk_ah_req FOREIGN KEY (request_id) REFERENCES sys007requests(id)
+  CONSTRAINT fk_ah_req FOREIGN KEY (request_id) REFERENCES sys_approval_requests(id)
 ) ENGINE=InnoDB;
 
-DROP TABLE IF EXISTS sys009issued, sys009counters, sys009rules, com001recipients, com001notifications;
+DROP TABLE IF EXISTS sys_sequence_issued, sys_sequence_counters, sys_sequence_rules, com001recipients, com001notifications;
 
 -- =====================================================================
--- com001 Notification + sys009 Numbering (MariaDB 10.11)
+-- com001 Notification + sys_sequence Numbering (MariaDB 10.11)
 -- Dung chung cho: schema.sql (cai moi) va upgrade_sys008_sys009.sql (nang cap CSDL dang chay)
 -- =====================================================================
 
@@ -500,8 +500,8 @@ CREATE TABLE IF NOT EXISTS com001notifications (
   body TEXT NULL,
   msg_key VARCHAR(80) NULL,                    -- thong bao he thong: khoa dich (<key>.title / <key>.body) + tham so, hien theo ngon ngu nguoi doc
   msg_params TEXT NULL,
-  link VARCHAR(300) NULL,                      -- duong dan noi bo (vd sys007/requests/view/5)
-  source VARCHAR(60) NULL,                     -- module/nguon phat sinh (sys006, sys007, bsn001...)
+  link VARCHAR(300) NULL,                      -- duong dan noi bo (vd sys_approval/requests/view/5)
+  source VARCHAR(60) NULL,                     -- module/nguon phat sinh (sys_workflow, sys_approval, bsn001...)
   ref_type VARCHAR(60) NULL,
   ref_id BIGINT UNSIGNED NULL,
   audience_type ENUM('system','user','role','node','all') NOT NULL DEFAULT 'system',  -- doi tuong nhan khi gui thu cong
@@ -522,13 +522,13 @@ CREATE TABLE IF NOT EXISTS com001recipients (
   created_at DATETIME NOT NULL,
   PRIMARY KEY (id), UNIQUE KEY uq_rc (notification_id, user_id), KEY ix_rc_user (user_id, read_at, hidden_at),
   CONSTRAINT fk_rc_nt FOREIGN KEY (notification_id) REFERENCES com001notifications(id),
-  CONSTRAINT fk_rc_user FOREIGN KEY (user_id) REFERENCES sys003users(id)
+  CONSTRAINT fk_rc_user FOREIGN KEY (user_id) REFERENCES sys_user_users(id)
 ) ENGINE=InnoDB;
 
 -- ---------------------------------------------------------------------
--- sys009 - Numbering
+-- sys_sequence - Numbering
 -- ---------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS sys009rules (
+CREATE TABLE IF NOT EXISTS sys_sequence_rules (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT,
   code VARCHAR(50) NOT NULL,
   name VARCHAR(200) NOT NULL,
@@ -548,20 +548,20 @@ CREATE TABLE IF NOT EXISTS sys009rules (
   updated_at DATETIME NULL, updated_by INT UNSIGNED NULL,
   deleted_at DATETIME NULL, deleted_by INT UNSIGNED NULL,
   PRIMARY KEY (id), UNIQUE KEY uq_nr_code (code), KEY ix_nr_doc (doc_type, status),
-  CONSTRAINT fk_nr_node FOREIGN KEY (node_id) REFERENCES sys002nodes(id)
+  CONSTRAINT fk_nr_node FOREIGN KEY (node_id) REFERENCES sys_org_nodes(id)
 ) ENGINE=InnoDB;
 
-CREATE TABLE IF NOT EXISTS sys009counters (
+CREATE TABLE IF NOT EXISTS sys_sequence_counters (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   rule_id INT UNSIGNED NOT NULL,
   period_key VARCHAR(10) NOT NULL DEFAULT '',  -- '' | 2026 | 202612 | 20261216 tuy theo reset_period
   last_no BIGINT UNSIGNED NOT NULL DEFAULT 0,
   updated_at DATETIME NULL,
   PRIMARY KEY (id), UNIQUE KEY uq_cn (rule_id, period_key),
-  CONSTRAINT fk_cn_rule FOREIGN KEY (rule_id) REFERENCES sys009rules(id)
+  CONSTRAINT fk_cn_rule FOREIGN KEY (rule_id) REFERENCES sys_sequence_rules(id)
 ) ENGINE=InnoDB;
 
-CREATE TABLE IF NOT EXISTS sys009issued (
+CREATE TABLE IF NOT EXISTS sys_sequence_issued (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   rule_id INT UNSIGNED NOT NULL,
   code VARCHAR(120) NOT NULL,
@@ -574,15 +574,15 @@ CREATE TABLE IF NOT EXISTS sys009issued (
   issued_by INT UNSIGNED NULL,
   issued_at DATETIME NOT NULL,
   PRIMARY KEY (id), UNIQUE KEY uq_is_code (rule_id, code), KEY ix_is_doc (doc_type, doc_id), KEY ix_is_time (issued_at),
-  CONSTRAINT fk_is_rule FOREIGN KEY (rule_id) REFERENCES sys009rules(id)
+  CONSTRAINT fk_is_rule FOREIGN KEY (rule_id) REFERENCES sys_sequence_rules(id)
 ) ENGINE=InnoDB;
 
 DROP TABLE IF EXISTS bsn001products, bsn001node_settings, bsn001settings;
-DROP TABLE IF EXISTS sys025logs, sys025windows, sys025settings, sys024pwhistory, sys024events, sys024iprules, sys024settings, com008values, com008fields, sys022runs, sys022tasks, sys022settings, sys021logs, sys021tokens, sys021keys, sys021apis, sys021settings, sys020inbox, sys020runs, sys020jobs, sys020connections, sys020settings;
+DROP TABLE IF EXISTS sys_maintenance_logs, sys_maintenance_windows, sys_maintenance_settings, sys_security_password_history, sys_security_events, sys_security_ip_rules, sys_security_settings, com008values, com008fields, sys_scheduler_runs, sys_scheduler_tasks, sys_scheduler_settings, sys_api_logs, sys_api_tokens, sys_api_keys, sys_api_apis, sys_api_settings, sys_integration_inbox, sys_integration_runs, sys_integration_jobs, sys_integration_connections, sys_integration_settings;
 DROP TABLE IF EXISTS com006docs, com006schemas, com006messages, com006conversations, com006usage, com006quotas, com006model_roles, com006models, com006settings;
-DROP TABLE IF EXISTS com005runs, com005access, com005templates, com005settings, sys017logs, sys017rules, sys017stats, sys017namespaces, sys017settings;
-DROP TABLE IF EXISTS com002logs, com002saved, com002index, com002sources, com002settings, sys015incidents, sys015checks, sys015slow, sys015perf, sys015metrics, sys015settings;
-DROP TABLE IF EXISTS sys014restores, sys014backups, sys014schedules, sys013settings, sys013attempts, sys013messages, sys013batches, sys013template_langs, sys013templates, sys013accounts;
+DROP TABLE IF EXISTS com005runs, com005access, com005templates, com005settings, sys_cache_logs, sys_cache_rules, sys_cache_stats, sys_cache_namespaces, sys_cache_settings;
+DROP TABLE IF EXISTS com002logs, com002saved, com002index, com002sources, com002settings, sys_monitor_incidents, sys_monitor_checks, sys_monitor_slow, sys_monitor_perf, sys_monitor_metrics, sys_monitor_settings;
+DROP TABLE IF EXISTS sys_backup_restores, sys_backup_backups, sys_backup_schedules, sys_email_settings, sys_email_attempts, sys_email_messages, sys_email_batches, sys_email_template_langs, sys_email_templates, sys_email_accounts;
 DROP TABLE IF EXISTS com007job_rows, com007jobs, com004history, com004acl, com004versions, com004documents, com004categories, com003access_logs, com003acl, com003files, com003types;
 
 -- =====================================================================
@@ -629,7 +629,7 @@ CREATE TABLE IF NOT EXISTS com003files (
   deleted_at DATETIME NULL, deleted_by INT UNSIGNED NULL,
   PRIMARY KEY (id), KEY ix_f_ref (ref_type, ref_id), KEY ix_f_owner (owner_id), KEY ix_f_node (node_id), KEY ix_f_hash (sha256),
   CONSTRAINT fk_f_type FOREIGN KEY (type_id) REFERENCES com003types(id),
-  CONSTRAINT fk_f_node FOREIGN KEY (node_id) REFERENCES sys002nodes(id)
+  CONSTRAINT fk_f_node FOREIGN KEY (node_id) REFERENCES sys_org_nodes(id)
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS com003acl (            -- chia se tap tin cho nguoi dung / vai tro / don vi
@@ -674,7 +674,7 @@ CREATE TABLE IF NOT EXISTS com004categories (
 
 CREATE TABLE IF NOT EXISTS com004documents (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-  doc_no VARCHAR(80) NULL,                        -- ma tai lieu (cap tu dong boi sys009 neu co quy tac com004.documents)
+  doc_no VARCHAR(80) NULL,                        -- ma tai lieu (cap tu dong boi sys_sequence neu co quy tac com004.documents)
   title VARCHAR(250) NOT NULL,
   category_id INT UNSIGNED NULL,
   node_id INT UNSIGNED NOT NULL,                  -- cong ty/don vi so huu
@@ -693,7 +693,7 @@ CREATE TABLE IF NOT EXISTS com004documents (
   PRIMARY KEY (id), UNIQUE KEY uq_doc_no (doc_no), KEY ix_doc_cat (category_id), KEY ix_doc_node (node_id), KEY ix_doc_status (status),
   FULLTEXT KEY ft_doc (title, description, tags),
   CONSTRAINT fk_doc_cat FOREIGN KEY (category_id) REFERENCES com004categories(id),
-  CONSTRAINT fk_doc_node FOREIGN KEY (node_id) REFERENCES sys002nodes(id)
+  CONSTRAINT fk_doc_node FOREIGN KEY (node_id) REFERENCES sys_org_nodes(id)
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS com004versions (
@@ -779,14 +779,14 @@ CREATE TABLE IF NOT EXISTS com007job_rows (       -- ket qua tung dong (loi + ma
 ) ENGINE=InnoDB;
 
 -- =====================================================================
--- sys013 Email + sys014 Backup & Recovery (MariaDB 10.11)
+-- sys_email Email + sys_backup Backup & Recovery (MariaDB 10.11)
 -- Dung chung cho schema.sql (cai moi) va upgrade_sys013_sys014.sql (nang cap)
 -- =====================================================================
 
 -- ---------------------------------------------------------------------
--- sys013 - Email Management
+-- sys_email - Email Management
 -- ---------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS sys013accounts (       -- tai khoan gui mail (SMTP hoac chi ghi nhat ky)
+CREATE TABLE IF NOT EXISTS sys_email_accounts (       -- tai khoan gui mail (SMTP hoac chi ghi nhat ky)
   id INT UNSIGNED NOT NULL AUTO_INCREMENT,
   code VARCHAR(30) NOT NULL,
   name VARCHAR(100) NOT NULL,
@@ -810,7 +810,7 @@ CREATE TABLE IF NOT EXISTS sys013accounts (       -- tai khoan gui mail (SMTP ho
   PRIMARY KEY (id), UNIQUE KEY uq_mac_code (code)
 ) ENGINE=InnoDB;
 
-CREATE TABLE IF NOT EXISTS sys013templates (      -- mau email theo nghiep vu
+CREATE TABLE IF NOT EXISTS sys_email_templates (      -- mau email theo nghiep vu
   id INT UNSIGNED NOT NULL AUTO_INCREMENT,
   code VARCHAR(60) NOT NULL,
   name VARCHAR(150) NOT NULL,
@@ -823,7 +823,7 @@ CREATE TABLE IF NOT EXISTS sys013templates (      -- mau email theo nghiep vu
   PRIMARY KEY (id), UNIQUE KEY uq_mtp_code (code), KEY ix_mtp_event (event, status)
 ) ENGINE=InnoDB;
 
-CREATE TABLE IF NOT EXISTS sys013template_langs ( -- noi dung mau theo ngon ngu (vi/en/zh-TW)
+CREATE TABLE IF NOT EXISTS sys_email_template_langs ( -- noi dung mau theo ngon ngu (vi/en/zh-TW)
   id INT UNSIGNED NOT NULL AUTO_INCREMENT,
   template_id INT UNSIGNED NOT NULL,
   lang_code VARCHAR(10) NOT NULL,
@@ -831,10 +831,10 @@ CREATE TABLE IF NOT EXISTS sys013template_langs ( -- noi dung mau theo ngon ngu 
   body_html MEDIUMTEXT NOT NULL,
   body_text MEDIUMTEXT NULL,
   PRIMARY KEY (id), UNIQUE KEY uq_mtl (template_id, lang_code),
-  CONSTRAINT fk_mtl_tpl FOREIGN KEY (template_id) REFERENCES sys013templates(id)
+  CONSTRAINT fk_mtl_tpl FOREIGN KEY (template_id) REFERENCES sys_email_templates(id)
 ) ENGINE=InnoDB;
 
-CREATE TABLE IF NOT EXISTS sys013batches (        -- dot gui hang loat
+CREATE TABLE IF NOT EXISTS sys_email_batches (        -- dot gui hang loat
   id INT UNSIGNED NOT NULL AUTO_INCREMENT,
   name VARCHAR(200) NOT NULL,
   template_id INT UNSIGNED NOT NULL,
@@ -848,10 +848,10 @@ CREATE TABLE IF NOT EXISTS sys013batches (        -- dot gui hang loat
   updated_at DATETIME NULL, updated_by INT UNSIGNED NULL,
   deleted_at DATETIME NULL, deleted_by INT UNSIGNED NULL,
   PRIMARY KEY (id),
-  CONSTRAINT fk_mb_tpl FOREIGN KEY (template_id) REFERENCES sys013templates(id)
+  CONSTRAINT fk_mb_tpl FOREIGN KEY (template_id) REFERENCES sys_email_templates(id)
 ) ENGINE=InnoDB;
 
-CREATE TABLE IF NOT EXISTS sys013messages (       -- hang doi + lich su gui
+CREATE TABLE IF NOT EXISTS sys_email_messages (       -- hang doi + lich su gui
   id INT UNSIGNED NOT NULL AUTO_INCREMENT,
   batch_id INT UNSIGNED NULL,
   template_id INT UNSIGNED NULL,
@@ -876,10 +876,10 @@ CREATE TABLE IF NOT EXISTS sys013messages (       -- hang doi + lich su gui
   updated_at DATETIME NULL, updated_by INT UNSIGNED NULL,
   deleted_at DATETIME NULL, deleted_by INT UNSIGNED NULL,
   PRIMARY KEY (id), KEY ix_msg_queue (status, next_attempt_at), KEY ix_msg_batch (batch_id), KEY ix_msg_user (user_id), KEY ix_msg_created (created_at),
-  CONSTRAINT fk_msg_batch FOREIGN KEY (batch_id) REFERENCES sys013batches(id)
+  CONSTRAINT fk_msg_batch FOREIGN KEY (batch_id) REFERENCES sys_email_batches(id)
 ) ENGINE=InnoDB;
 
-CREATE TABLE IF NOT EXISTS sys013attempts (       -- tung lan thu gui
+CREATE TABLE IF NOT EXISTS sys_email_attempts (       -- tung lan thu gui
   id INT UNSIGNED NOT NULL AUTO_INCREMENT,
   message_id INT UNSIGNED NOT NULL,
   attempt_no TINYINT UNSIGNED NOT NULL,
@@ -888,19 +888,19 @@ CREATE TABLE IF NOT EXISTS sys013attempts (       -- tung lan thu gui
   response VARCHAR(500) NULL,
   created_at DATETIME NOT NULL,
   PRIMARY KEY (id), KEY ix_att_msg (message_id),
-  CONSTRAINT fk_att_msg FOREIGN KEY (message_id) REFERENCES sys013messages(id)
+  CONSTRAINT fk_att_msg FOREIGN KEY (message_id) REFERENCES sys_email_messages(id)
 ) ENGINE=InnoDB;
 
-CREATE TABLE IF NOT EXISTS sys013settings (       -- cau hinh chung cua email
+CREATE TABLE IF NOT EXISTS sys_email_settings (       -- cau hinh chung cua email
   setting_key VARCHAR(60) NOT NULL,
   setting_value VARCHAR(500) NOT NULL,
   PRIMARY KEY (setting_key)
 ) ENGINE=InnoDB;
 
 -- ---------------------------------------------------------------------
--- sys014 - Backup & Recovery
+-- sys_backup - Backup & Recovery
 -- ---------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS sys014schedules (      -- lich sao luu tu dong
+CREATE TABLE IF NOT EXISTS sys_backup_schedules (      -- lich sao luu tu dong
   id INT UNSIGNED NOT NULL AUTO_INCREMENT,
   name VARCHAR(150) NOT NULL,
   backup_type ENUM('db','files','full') NOT NULL DEFAULT 'full',
@@ -920,7 +920,7 @@ CREATE TABLE IF NOT EXISTS sys014schedules (      -- lich sao luu tu dong
   PRIMARY KEY (id), KEY ix_bks_next (enabled, next_run_at)
 ) ENGINE=InnoDB;
 
-CREATE TABLE IF NOT EXISTS sys014backups (        -- ban sao luu
+CREATE TABLE IF NOT EXISTS sys_backup_backups (        -- ban sao luu
   id INT UNSIGNED NOT NULL AUTO_INCREMENT,
   backup_type ENUM('db','files','full') NOT NULL,
   trigger_type ENUM('manual','schedule','pre_restore','uploaded') NOT NULL DEFAULT 'manual',
@@ -942,7 +942,7 @@ CREATE TABLE IF NOT EXISTS sys014backups (        -- ban sao luu
   PRIMARY KEY (id), KEY ix_bk_sched (schedule_id), KEY ix_bk_created (created_at)
 ) ENGINE=InnoDB;
 
-CREATE TABLE IF NOT EXISTS sys014restores (       -- lich su phuc hoi
+CREATE TABLE IF NOT EXISTS sys_backup_restores (       -- lich su phuc hoi
   id INT UNSIGNED NOT NULL AUTO_INCREMENT,
   backup_id INT UNSIGNED NOT NULL,
   scope ENUM('db','files','both') NOT NULL,
@@ -956,15 +956,15 @@ CREATE TABLE IF NOT EXISTS sys014restores (       -- lich su phuc hoi
 
 SET FOREIGN_KEY_CHECKS = 1;
 
--- sys015 Giam sat he thong + com002 Tim kiem (MariaDB 10.11)
+-- sys_monitor Giam sat he thong + com002 Tim kiem (MariaDB 10.11)
 -- Dung chung cho schema.sql (cai moi) va upgrade_sys015_sys016.sql (nang cap)
 
-CREATE TABLE IF NOT EXISTS sys015settings (
+CREATE TABLE IF NOT EXISTS sys_monitor_settings (
   setting_key   VARCHAR(60) NOT NULL PRIMARY KEY,
   setting_value VARCHAR(500) NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS sys015metrics (
+CREATE TABLE IF NOT EXISTS sys_monitor_metrics (
   id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   sampled_at  DATETIME NOT NULL,
   cpu_pct     DECIMAL(5,1) NULL,
@@ -984,7 +984,7 @@ CREATE TABLE IF NOT EXISTS sys015metrics (
   KEY idx_sampled (sampled_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS sys015perf (
+CREATE TABLE IF NOT EXISTS sys_monitor_perf (
   bucket     DATETIME NOT NULL,
   module     VARCHAR(20) NOT NULL,
   requests   INT NOT NULL DEFAULT 0,
@@ -995,7 +995,7 @@ CREATE TABLE IF NOT EXISTS sys015perf (
   PRIMARY KEY (bucket, module)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS sys015slow (
+CREATE TABLE IF NOT EXISTS sys_monitor_slow (
   id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   occurred_at DATETIME NOT NULL,
   module      VARCHAR(20) NULL,
@@ -1008,7 +1008,7 @@ CREATE TABLE IF NOT EXISTS sys015slow (
   KEY idx_at (occurred_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS sys015checks (
+CREATE TABLE IF NOT EXISTS sys_monitor_checks (
   id              INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   code            VARCHAR(40) NOT NULL,
   category        VARCHAR(20) NOT NULL,
@@ -1026,7 +1026,7 @@ CREATE TABLE IF NOT EXISTS sys015checks (
   UNIQUE KEY uq_code (code)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS sys015incidents (
+CREATE TABLE IF NOT EXISTS sys_monitor_incidents (
   id           BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   check_code   VARCHAR(40) NOT NULL,
   severity     ENUM('warning','critical') NOT NULL,
@@ -1105,13 +1105,13 @@ CREATE TABLE IF NOT EXISTS com002logs (
   KEY idx_kw (keyword)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- sys017 Cache / com005 Report
-CREATE TABLE IF NOT EXISTS sys017settings (
+-- sys_cache Cache / com005 Report
+CREATE TABLE IF NOT EXISTS sys_cache_settings (
   setting_key VARCHAR(50) NOT NULL PRIMARY KEY,
   setting_value VARCHAR(255) NOT NULL DEFAULT ''
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS sys017namespaces (
+CREATE TABLE IF NOT EXISTS sys_cache_namespaces (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   code VARCHAR(40) NOT NULL,
   name VARCHAR(100) NULL,
@@ -1126,7 +1126,7 @@ CREATE TABLE IF NOT EXISTS sys017namespaces (
   UNIQUE KEY uq_code (code)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS sys017stats (
+CREATE TABLE IF NOT EXISTS sys_cache_stats (
   bucket DATETIME NOT NULL,
   ns VARCHAR(40) NOT NULL,
   hits BIGINT UNSIGNED NOT NULL DEFAULT 0,
@@ -1137,7 +1137,7 @@ CREATE TABLE IF NOT EXISTS sys017stats (
   PRIMARY KEY (bucket, ns)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS sys017rules (
+CREATE TABLE IF NOT EXISTS sys_cache_rules (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   name VARCHAR(100) NOT NULL,
   namespace_code VARCHAR(40) NOT NULL DEFAULT '*',
@@ -1151,7 +1151,7 @@ CREATE TABLE IF NOT EXISTS sys017rules (
   KEY idx_due (enabled, last_run_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS sys017logs (
+CREATE TABLE IF NOT EXISTS sys_cache_logs (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   action VARCHAR(20) NOT NULL,
   ns VARCHAR(40) NULL,
@@ -1325,10 +1325,10 @@ CREATE TABLE IF NOT EXISTS com006docs (
   KEY idx_user (user_id, created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- sys020 - sys025
--- sys020 Integration
-CREATE TABLE IF NOT EXISTS sys020settings (setting_key VARCHAR(60) NOT NULL PRIMARY KEY, setting_value VARCHAR(255) NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-CREATE TABLE IF NOT EXISTS sys020connections (
+-- sys_integration - sys_maintenance
+-- sys_integration Integration
+CREATE TABLE IF NOT EXISTS sys_integration_settings (setting_key VARCHAR(60) NOT NULL PRIMARY KEY, setting_value VARCHAR(255) NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS sys_integration_connections (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   code VARCHAR(40) NOT NULL, name VARCHAR(100) NOT NULL,
   base_url VARCHAR(300) NOT NULL,
@@ -1344,7 +1344,7 @@ CREATE TABLE IF NOT EXISTS sys020connections (
   deleted_at DATETIME NULL, deleted_by BIGINT UNSIGNED NULL,
   UNIQUE KEY uq_code (code)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-CREATE TABLE IF NOT EXISTS sys020jobs (
+CREATE TABLE IF NOT EXISTS sys_integration_jobs (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   code VARCHAR(40) NOT NULL, name VARCHAR(100) NOT NULL,
   connection_id INT UNSIGNED NOT NULL,
@@ -1365,7 +1365,7 @@ CREATE TABLE IF NOT EXISTS sys020jobs (
   deleted_at DATETIME NULL, deleted_by BIGINT UNSIGNED NULL,
   UNIQUE KEY uq_code (code), KEY idx_conn (connection_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-CREATE TABLE IF NOT EXISTS sys020runs (
+CREATE TABLE IF NOT EXISTS sys_integration_runs (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   job_id INT UNSIGNED NOT NULL, parent_id BIGINT UNSIGNED NULL,
   status ENUM('running','ok','error','retry','failed') NOT NULL DEFAULT 'running',
@@ -1376,7 +1376,7 @@ CREATE TABLE IF NOT EXISTS sys020runs (
   started_at DATETIME NOT NULL, finished_at DATETIME NULL,
   KEY idx_job (job_id, id), KEY idx_status (status, next_retry_at), KEY idx_started (started_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-CREATE TABLE IF NOT EXISTS sys020inbox (
+CREATE TABLE IF NOT EXISTS sys_integration_inbox (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   job_id INT UNSIGNED NOT NULL, run_id BIGINT UNSIGNED NULL,
   ext_id VARCHAR(100) NOT NULL, payload MEDIUMTEXT NOT NULL,
@@ -1384,9 +1384,9 @@ CREATE TABLE IF NOT EXISTS sys020inbox (
   created_at DATETIME NOT NULL, updated_at DATETIME NULL,
   UNIQUE KEY uq_ext (job_id, ext_id), KEY idx_status (status, id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
--- sys021 API
-CREATE TABLE IF NOT EXISTS sys021settings (setting_key VARCHAR(60) NOT NULL PRIMARY KEY, setting_value VARCHAR(255) NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-CREATE TABLE IF NOT EXISTS sys021apis (
+-- sys_api API
+CREATE TABLE IF NOT EXISTS sys_api_settings (setting_key VARCHAR(60) NOT NULL PRIMARY KEY, setting_value VARCHAR(255) NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS sys_api_apis (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   code VARCHAR(40) NOT NULL, version VARCHAR(10) NOT NULL DEFAULT 'v1', name VARCHAR(100) NOT NULL,
   dataset VARCHAR(40) NOT NULL, allowed_fields VARCHAR(500) NULL,
@@ -1397,7 +1397,7 @@ CREATE TABLE IF NOT EXISTS sys021apis (
   deleted_at DATETIME NULL, deleted_by BIGINT UNSIGNED NULL,
   UNIQUE KEY uq_api (code, version)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-CREATE TABLE IF NOT EXISTS sys021keys (
+CREATE TABLE IF NOT EXISTS sys_api_keys (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   name VARCHAR(100) NOT NULL, key_prefix CHAR(8) NOT NULL, key_hash CHAR(64) NOT NULL,
   user_id INT UNSIGNED NOT NULL, api_ids VARCHAR(300) NULL,
@@ -1408,13 +1408,13 @@ CREATE TABLE IF NOT EXISTS sys021keys (
   deleted_at DATETIME NULL, deleted_by BIGINT UNSIGNED NULL,
   UNIQUE KEY uq_hash (key_hash)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-CREATE TABLE IF NOT EXISTS sys021tokens (
+CREATE TABLE IF NOT EXISTS sys_api_tokens (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   key_id INT UNSIGNED NOT NULL, token_hash CHAR(64) NOT NULL,
   expires_at DATETIME NOT NULL, created_at DATETIME NOT NULL, revoked_at DATETIME NULL,
   UNIQUE KEY uq_hash (token_hash), KEY idx_key (key_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-CREATE TABLE IF NOT EXISTS sys021logs (
+CREATE TABLE IF NOT EXISTS sys_api_logs (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   key_id INT UNSIGNED NULL, api_id INT UNSIGNED NULL,
   method VARCHAR(8) NOT NULL, path VARCHAR(200) NOT NULL, status SMALLINT UNSIGNED NOT NULL,
@@ -1422,9 +1422,9 @@ CREATE TABLE IF NOT EXISTS sys021logs (
   created_at DATETIME NOT NULL,
   KEY idx_key (key_id, created_at), KEY idx_api (api_id, created_at), KEY idx_created (created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
--- sys022 Scheduler
-CREATE TABLE IF NOT EXISTS sys022settings (setting_key VARCHAR(60) NOT NULL PRIMARY KEY, setting_value VARCHAR(255) NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-CREATE TABLE IF NOT EXISTS sys022tasks (
+-- sys_scheduler Scheduler
+CREATE TABLE IF NOT EXISTS sys_scheduler_settings (setting_key VARCHAR(60) NOT NULL PRIMARY KEY, setting_value VARCHAR(255) NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS sys_scheduler_tasks (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   code VARCHAR(40) NOT NULL, name VARCHAR(100) NOT NULL, handler VARCHAR(60) NOT NULL, params VARCHAR(500) NULL,
   schedule_type ENUM('manual','interval','daily','weekly','monthly','once') NOT NULL DEFAULT 'interval',
@@ -1437,7 +1437,7 @@ CREATE TABLE IF NOT EXISTS sys022tasks (
   deleted_at DATETIME NULL, deleted_by BIGINT UNSIGNED NULL,
   UNIQUE KEY uq_code (code), KEY idx_next (enabled, next_run_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-CREATE TABLE IF NOT EXISTS sys022runs (
+CREATE TABLE IF NOT EXISTS sys_scheduler_runs (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   task_id INT UNSIGNED NOT NULL, parent_id BIGINT UNSIGNED NULL,
   status ENUM('running','ok','error','retry','failed') NOT NULL DEFAULT 'running',
@@ -1466,16 +1466,16 @@ CREATE TABLE IF NOT EXISTS com008values (
   updated_at DATETIME NULL, updated_by BIGINT UNSIGNED NULL,
   UNIQUE KEY uq_val (field_id, record_id), KEY idx_rec (record_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
--- sys024 Security
-CREATE TABLE IF NOT EXISTS sys024settings (setting_key VARCHAR(60) NOT NULL PRIMARY KEY, setting_value VARCHAR(255) NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-CREATE TABLE IF NOT EXISTS sys024iprules (
+-- sys_security Security
+CREATE TABLE IF NOT EXISTS sys_security_settings (setting_key VARCHAR(60) NOT NULL PRIMARY KEY, setting_value VARCHAR(255) NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS sys_security_ip_rules (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   rule_type ENUM('allow','deny') NOT NULL DEFAULT 'deny', cidr VARCHAR(50) NOT NULL, note VARCHAR(200) NULL,
   enabled TINYINT(1) NOT NULL DEFAULT 1,
   created_at DATETIME NULL, created_by BIGINT UNSIGNED NULL, updated_at DATETIME NULL, updated_by BIGINT UNSIGNED NULL,
   deleted_at DATETIME NULL, deleted_by BIGINT UNSIGNED NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-CREATE TABLE IF NOT EXISTS sys024events (
+CREATE TABLE IF NOT EXISTS sys_security_events (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   kind VARCHAR(30) NOT NULL, severity ENUM('info','warning','critical') NOT NULL DEFAULT 'warning',
   user_id INT UNSIGNED NULL, username VARCHAR(190) NULL, ip VARCHAR(45) NULL, detail VARCHAR(500) NULL,
@@ -1484,13 +1484,13 @@ CREATE TABLE IF NOT EXISTS sys024events (
   handled_by INT UNSIGNED NULL, handled_at DATETIME NULL, created_at DATETIME NOT NULL,
   KEY idx_status (status, id), KEY idx_dedupe (dedupe_key, created_at), KEY idx_created (created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-CREATE TABLE IF NOT EXISTS sys024pwhistory (
+CREATE TABLE IF NOT EXISTS sys_security_password_history (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   user_id INT UNSIGNED NOT NULL, pw_hash VARCHAR(255) NOT NULL, created_at DATETIME NOT NULL, KEY idx_user (user_id, id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
--- sys025 Maintenance
-CREATE TABLE IF NOT EXISTS sys025settings (setting_key VARCHAR(60) NOT NULL PRIMARY KEY, setting_value VARCHAR(255) NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-CREATE TABLE IF NOT EXISTS sys025windows (
+-- sys_maintenance Maintenance
+CREATE TABLE IF NOT EXISTS sys_maintenance_settings (setting_key VARCHAR(60) NOT NULL PRIMARY KEY, setting_value VARCHAR(255) NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS sys_maintenance_windows (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   title VARCHAR(150) NOT NULL, message VARCHAR(500) NULL,
   kind ENUM('maintenance','upgrade','other') NOT NULL DEFAULT 'maintenance',
@@ -1502,7 +1502,7 @@ CREATE TABLE IF NOT EXISTS sys025windows (
   deleted_at DATETIME NULL, deleted_by BIGINT UNSIGNED NULL,
   KEY idx_status (status, starts_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-CREATE TABLE IF NOT EXISTS sys025logs (
+CREATE TABLE IF NOT EXISTS sys_maintenance_logs (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   window_id INT UNSIGNED NULL, log_type ENUM('maintenance','upgrade','cleanup','check') NOT NULL DEFAULT 'maintenance',
   title VARCHAR(150) NOT NULL, version VARCHAR(30) NULL,
@@ -1510,7 +1510,7 @@ CREATE TABLE IF NOT EXISTS sys025logs (
   user_id INT UNSIGNED NULL, created_at DATETIME NOT NULL, KEY idx_created (created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- bsn001: San pham (module nghiep vu mau de thu Workflow sys006 + Approval sys007)
+-- bsn001: San pham (module nghiep vu mau de thu Workflow sys_workflow + Approval sys_approval)
 CREATE TABLE IF NOT EXISTS bsn001settings (
   setting_key VARCHAR(60) NOT NULL,
   setting_value VARCHAR(500) NOT NULL DEFAULT '',
@@ -1524,7 +1524,7 @@ CREATE TABLE IF NOT EXISTS bsn001node_settings (
   require_approval TINYINT(1) NOT NULL DEFAULT 1,
   updated_at DATETIME NULL, updated_by INT UNSIGNED NULL,
   PRIMARY KEY (id), UNIQUE KEY uq_bnode (node_id),
-  CONSTRAINT fk_bnode_node FOREIGN KEY (node_id) REFERENCES sys002nodes(id)
+  CONSTRAINT fk_bnode_node FOREIGN KEY (node_id) REFERENCES sys_org_nodes(id)
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS bsn001products (
@@ -1543,5 +1543,274 @@ CREATE TABLE IF NOT EXISTS bsn001products (
   updated_at DATETIME NULL, updated_by INT UNSIGNED NULL,
   deleted_at DATETIME NULL, deleted_by INT UNSIGNED NULL,
   PRIMARY KEY (id), UNIQUE KEY uq_bprod_code (code), KEY ix_bprod_node (node_id), KEY ix_bprod_status (status),
-  CONSTRAINT fk_bprod_node FOREIGN KEY (node_id) REFERENCES sys002nodes(id)
+  CONSTRAINT fk_bprod_node FOREIGN KEY (node_id) REFERENCES sys_org_nodes(id)
 ) ENGINE=InnoDB;
+
+-- ---------------------------------------------------------------------
+-- sys_config - System Configuration
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS sys_config_params (       -- danh muc tham so
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  param_key VARCHAR(80) NOT NULL,
+  module VARCHAR(20) NOT NULL DEFAULT 'core',
+  name VARCHAR(150) NOT NULL,
+  label_key VARCHAR(120) NULL,               -- khoa dich; NULL = dung name
+  data_type ENUM('text','int','bool','select') NOT NULL DEFAULT 'text',
+  default_value VARCHAR(1000) NULL,          -- NULL = mac dinh cua ma nguon
+  options TEXT NULL,                         -- moi dong gia_tri=Nhan
+  min_value BIGINT NULL,
+  max_value BIGINT NULL,
+  allow_system TINYINT(1) NOT NULL DEFAULT 1,
+  allow_company TINYINT(1) NOT NULL DEFAULT 0,
+  allow_branch TINYINT(1) NOT NULL DEFAULT 0,
+  allow_user TINYINT(1) NOT NULL DEFAULT 0,
+  user_editable TINYINT(1) NOT NULL DEFAULT 0,
+  is_system TINYINT(1) NOT NULL DEFAULT 0,   -- do ma nguon khai bao: khong xoa duoc
+  is_bridge TINYINT(1) NOT NULL DEFAULT 0,   -- gia tri nam o bang <module>settings
+  sort_order INT NOT NULL DEFAULT 0,
+  created_at DATETIME NOT NULL, created_by INT UNSIGNED NULL,
+  updated_at DATETIME NULL, updated_by INT UNSIGNED NULL,
+  deleted_at DATETIME NULL, deleted_by INT UNSIGNED NULL,
+  PRIMARY KEY (id), UNIQUE KEY uq_cfg_key (param_key), KEY ix_cfg_module (module)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS sys_config_values (       -- gia tri dat rieng theo pham vi
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  param_id INT UNSIGNED NOT NULL,
+  scope_type ENUM('system','company','branch','user') NOT NULL,
+  node_id INT UNSIGNED NULL,
+  user_id INT UNSIGNED NULL,
+  scope_key VARCHAR(20) NOT NULL,            -- s | n<node_id> | u<user_id>
+  value VARCHAR(1000) NOT NULL DEFAULT '',
+  is_locked TINYINT(1) NOT NULL DEFAULT 0,   -- cap duoi khong duoc ghi de
+  created_at DATETIME NOT NULL, created_by INT UNSIGNED NULL,
+  updated_at DATETIME NULL, updated_by INT UNSIGNED NULL,
+  deleted_at DATETIME NULL, deleted_by INT UNSIGNED NULL,
+  PRIMARY KEY (id), UNIQUE KEY uq_cfg_scope (param_id, scope_key), KEY ix_cfg_user (user_id), KEY ix_cfg_node (node_id),
+  CONSTRAINT fk_cfgv_param FOREIGN KEY (param_id) REFERENCES sys_config_params(id),
+  CONSTRAINT fk_cfgv_node FOREIGN KEY (node_id) REFERENCES sys_org_nodes(id),
+  CONSTRAINT fk_cfgv_user FOREIGN KEY (user_id) REFERENCES sys_user_users(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS sys_config_history (      -- chi INSERT
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  batch_id CHAR(16) NOT NULL,                -- cac thay doi cua cung mot lan luu
+  param_id INT UNSIGNED NOT NULL,
+  param_key VARCHAR(80) NOT NULL,
+  scope_type ENUM('system','company','branch','user') NOT NULL,
+  node_id INT UNSIGNED NULL,
+  user_id INT UNSIGNED NULL,
+  old_value VARCHAR(1000) NULL,              -- NULL = dang ke thua
+  new_value VARCHAR(1000) NULL,
+  old_locked TINYINT(1) NOT NULL DEFAULT 0,
+  new_locked TINYINT(1) NOT NULL DEFAULT 0,
+  action ENUM('save','self','restore') NOT NULL DEFAULT 'save',
+  reason VARCHAR(300) NULL,
+  changed_by INT UNSIGNED NULL,
+  changed_at DATETIME NOT NULL,
+  ip VARCHAR(45) NULL,
+  PRIMARY KEY (id), KEY ix_cfgh_param (param_id, id), KEY ix_cfgh_batch (batch_id), KEY ix_cfgh_node (node_id), KEY ix_cfgh_user (user_id),
+  CONSTRAINT fk_cfgh_param FOREIGN KEY (param_id) REFERENCES sys_config_params(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------
+-- sys_masterdata - Master Data Management
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS sys_masterdata_catalogs (     -- loai danh muc
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  code VARCHAR(40) NOT NULL,
+  name VARCHAR(150) NOT NULL,
+  category ENUM('geo','measure','finance','organization','other') NOT NULL DEFAULT 'other',
+  is_tree TINYINT(1) NOT NULL DEFAULT 0,
+  code_pattern VARCHAR(150) NULL,              -- bieu thuc chinh quy cho ma muc
+  code_prefix VARCHAR(20) NULL,                -- tu sinh ma khi de trong
+  code_digits TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  name_check ENUM('off','warn','block') NOT NULL DEFAULT 'warn',
+  is_system TINYINT(1) NOT NULL DEFAULT 0,
+  status ENUM('active','inactive') NOT NULL DEFAULT 'active',
+  sort_order INT NOT NULL DEFAULT 0,
+  description VARCHAR(500) NULL,
+  created_at DATETIME NOT NULL, created_by INT UNSIGNED NULL,
+  updated_at DATETIME NULL, updated_by INT UNSIGNED NULL,
+  deleted_at DATETIME NULL, deleted_by INT UNSIGNED NULL,
+  PRIMARY KEY (id), UNIQUE KEY uq_mdcat_code (code)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS sys_masterdata_attrs (        -- thuoc tinh rieng cua loai danh muc
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  catalog_id INT UNSIGNED NOT NULL,
+  code VARCHAR(40) NOT NULL,
+  label VARCHAR(100) NOT NULL,
+  data_type ENUM('text','number','bool','date') NOT NULL DEFAULT 'text',
+  is_required TINYINT(1) NOT NULL DEFAULT 0,
+  is_unique TINYINT(1) NOT NULL DEFAULT 0,
+  sort_order INT NOT NULL DEFAULT 0,
+  created_at DATETIME NOT NULL, created_by INT UNSIGNED NULL,
+  updated_at DATETIME NULL, updated_by INT UNSIGNED NULL,
+  deleted_at DATETIME NULL, deleted_by INT UNSIGNED NULL,
+  PRIMARY KEY (id), UNIQUE KEY uq_mdattr (catalog_id, code),
+  CONSTRAINT fk_mdattr_cat FOREIGN KEY (catalog_id) REFERENCES sys_masterdata_catalogs(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS sys_masterdata_items (        -- muc danh muc
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  catalog_id INT UNSIGNED NOT NULL,
+  parent_id INT UNSIGNED NULL,
+  code VARCHAR(50) NOT NULL,
+  name VARCHAR(200) NOT NULL,
+  name_norm VARCHAR(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
+  short_name VARCHAR(50) NULL,
+  description VARCHAR(500) NULL,
+  attributes TEXT NULL,                        -- JSON {ma_thuoc_tinh: gia_tri}
+  sort_order INT NOT NULL DEFAULT 0,
+  status ENUM('active','inactive') NOT NULL DEFAULT 'active',
+  is_system TINYINT(1) NOT NULL DEFAULT 0,
+  merged_into_id INT UNSIGNED NULL,
+  created_at DATETIME NOT NULL, created_by INT UNSIGNED NULL,
+  updated_at DATETIME NULL, updated_by INT UNSIGNED NULL,
+  deleted_at DATETIME NULL, deleted_by INT UNSIGNED NULL,
+  PRIMARY KEY (id), UNIQUE KEY uq_mditem_code (catalog_id, code), KEY ix_mditem_norm (catalog_id, name_norm), KEY ix_mditem_parent (parent_id),
+  CONSTRAINT fk_mditem_cat FOREIGN KEY (catalog_id) REFERENCES sys_masterdata_catalogs(id),
+  CONSTRAINT fk_mditem_parent FOREIGN KEY (parent_id) REFERENCES sys_masterdata_items(id),
+  CONSTRAINT fk_mditem_merged FOREIGN KEY (merged_into_id) REFERENCES sys_masterdata_items(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS sys_masterdata_item_names (   -- ten theo ngon ngu
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  item_id INT UNSIGNED NOT NULL,
+  language_id INT UNSIGNED NOT NULL,
+  name VARCHAR(200) NOT NULL,
+  created_at DATETIME NOT NULL, created_by INT UNSIGNED NULL,
+  updated_at DATETIME NULL, updated_by INT UNSIGNED NULL,
+  deleted_at DATETIME NULL, deleted_by INT UNSIGNED NULL,
+  PRIMARY KEY (id), UNIQUE KEY uq_mdname (item_id, language_id),
+  CONSTRAINT fk_mdname_item FOREIGN KEY (item_id) REFERENCES sys_masterdata_items(id),
+  CONSTRAINT fk_mdname_lang FOREIGN KEY (language_id) REFERENCES sys_lang_languages(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS sys_masterdata_reltypes (     -- loai quan he giua hai danh muc
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  code VARCHAR(40) NOT NULL,
+  name VARCHAR(150) NOT NULL,
+  from_catalog_id INT UNSIGNED NOT NULL,
+  to_catalog_id INT UNSIGNED NOT NULL,
+  cardinality ENUM('1-1','n-1','1-n','n-n') NOT NULL DEFAULT 'n-1',
+  created_at DATETIME NOT NULL, created_by INT UNSIGNED NULL,
+  updated_at DATETIME NULL, updated_by INT UNSIGNED NULL,
+  deleted_at DATETIME NULL, deleted_by INT UNSIGNED NULL,
+  PRIMARY KEY (id), UNIQUE KEY uq_mdrt_code (code),
+  CONSTRAINT fk_mdrt_from FOREIGN KEY (from_catalog_id) REFERENCES sys_masterdata_catalogs(id),
+  CONSTRAINT fk_mdrt_to FOREIGN KEY (to_catalog_id) REFERENCES sys_masterdata_catalogs(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS sys_masterdata_relations (    -- cap muc co quan he
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  reltype_id INT UNSIGNED NOT NULL,
+  from_item_id INT UNSIGNED NOT NULL,
+  to_item_id INT UNSIGNED NOT NULL,
+  created_at DATETIME NOT NULL, created_by INT UNSIGNED NULL,
+  updated_at DATETIME NULL, updated_by INT UNSIGNED NULL,
+  deleted_at DATETIME NULL, deleted_by INT UNSIGNED NULL,
+  PRIMARY KEY (id), UNIQUE KEY uq_mdrel (reltype_id, from_item_id, to_item_id), KEY ix_mdrel_from (from_item_id), KEY ix_mdrel_to (to_item_id),
+  CONSTRAINT fk_mdrel_type FOREIGN KEY (reltype_id) REFERENCES sys_masterdata_reltypes(id),
+  CONSTRAINT fk_mdrel_from FOREIGN KEY (from_item_id) REFERENCES sys_masterdata_items(id),
+  CONSTRAINT fk_mdrel_to FOREIGN KEY (to_item_id) REFERENCES sys_masterdata_items(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS sys_masterdata_catalog_roles (  -- vai tro duoc sua muc cua loai (khong khai bao = theo quyen sys_masterdata.items)
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  catalog_id INT UNSIGNED NOT NULL,
+  role_id INT UNSIGNED NOT NULL,
+  created_at DATETIME NOT NULL, created_by INT UNSIGNED NULL,
+  updated_at DATETIME NULL, updated_by INT UNSIGNED NULL,
+  deleted_at DATETIME NULL, deleted_by INT UNSIGNED NULL,
+  PRIMARY KEY (id), UNIQUE KEY uq_mdcr (catalog_id, role_id),
+  CONSTRAINT fk_mdcr_cat FOREIGN KEY (catalog_id) REFERENCES sys_masterdata_catalogs(id),
+  CONSTRAINT fk_mdcr_role FOREIGN KEY (role_id) REFERENCES sys_acl_roles(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------
+-- com009 - Quan ly mau
+-- ---------------------------------------------------------------------
+DROP TABLE IF EXISTS com009modules, com009shares, com009contents, com009versions, com009templates;
+
+CREATE TABLE IF NOT EXISTS com009templates (     -- mau dung chung (bieu mau, in, hop dong, bao cao, email, thong bao, tai lieu, khung)
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  code VARCHAR(60) NOT NULL,
+  name VARCHAR(150) NOT NULL,
+  type ENUM('print','contract','report','email','notification','document','form','layout') NOT NULL,
+  category VARCHAR(60) NULL,
+  description VARCHAR(500) NULL,
+  module VARCHAR(20) NULL,                      -- module so huu; NULL = mau chung
+  doc_type VARCHAR(80) NULL,                    -- loai chung tu, vd bsn001.products
+  layout_id INT UNSIGNED NULL,                  -- khung bo cuc (mau loai layout)
+  paper ENUM('A4','A5','A3','Letter') NOT NULL DEFAULT 'A4',
+  orientation ENUM('portrait','landscape') NOT NULL DEFAULT 'portrait',
+  margin_mm TINYINT UNSIGNED NOT NULL DEFAULT 15,
+  node_id INT UNSIGNED NULL,                    -- don vi so huu; NULL = toan he thong
+  owner_id INT UNSIGNED NULL,
+  visibility ENUM('private','scope','all') NOT NULL DEFAULT 'scope',
+  is_default TINYINT(1) NOT NULL DEFAULT 0,
+  status ENUM('active','inactive') NOT NULL DEFAULT 'active',
+  current_version_id INT UNSIGNED NULL,         -- phien ban dang phat hanh
+  created_at DATETIME NOT NULL, created_by INT UNSIGNED NULL,
+  updated_at DATETIME NULL, updated_by INT UNSIGNED NULL,
+  deleted_at DATETIME NULL, deleted_by INT UNSIGNED NULL,
+  PRIMARY KEY (id), UNIQUE KEY uq_tpl_code (code), KEY ix_tpl_type (type, doc_type), KEY ix_tpl_node (node_id), KEY ix_tpl_module (module),
+  CONSTRAINT fk_tpl_layout FOREIGN KEY (layout_id) REFERENCES com009templates(id),
+  CONSTRAINT fk_tpl_node FOREIGN KEY (node_id) REFERENCES sys_org_nodes(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS com009versions (      -- phien ban; chi ban nhap duoc sua
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  template_id INT UNSIGNED NOT NULL,
+  version_no INT UNSIGNED NOT NULL,
+  status ENUM('draft','published','archived') NOT NULL DEFAULT 'draft',
+  change_note VARCHAR(500) NULL,
+  variables MEDIUMTEXT NULL,                    -- JSON khai bao bien
+  published_at DATETIME NULL, published_by INT UNSIGNED NULL,
+  created_at DATETIME NOT NULL, created_by INT UNSIGNED NULL,
+  updated_at DATETIME NULL, updated_by INT UNSIGNED NULL,
+  deleted_at DATETIME NULL, deleted_by INT UNSIGNED NULL,
+  PRIMARY KEY (id), UNIQUE KEY uq_tplv (template_id, version_no),
+  CONSTRAINT fk_tplv_tpl FOREIGN KEY (template_id) REFERENCES com009templates(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS com009contents (      -- noi dung theo ngon ngu
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  version_id INT UNSIGNED NOT NULL,
+  lang_code VARCHAR(10) NOT NULL,
+  subject VARCHAR(300) NULL,
+  body MEDIUMTEXT NOT NULL,
+  css TEXT NULL,
+  created_at DATETIME NOT NULL, created_by INT UNSIGNED NULL,
+  updated_at DATETIME NULL, updated_by INT UNSIGNED NULL,
+  deleted_at DATETIME NULL, deleted_by INT UNSIGNED NULL,
+  PRIMARY KEY (id), UNIQUE KEY uq_tplc (version_id, lang_code),
+  CONSTRAINT fk_tplc_ver FOREIGN KEY (version_id) REFERENCES com009versions(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS com009shares (        -- chia se mau cho nguoi dung / vai tro / don vi
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  template_id INT UNSIGNED NOT NULL,
+  subject_type ENUM('user','role','node') NOT NULL,
+  subject_id INT UNSIGNED NOT NULL,
+  can_use TINYINT(1) NOT NULL DEFAULT 1,
+  can_edit TINYINT(1) NOT NULL DEFAULT 0,
+  created_at DATETIME NOT NULL, created_by INT UNSIGNED NULL,
+  updated_at DATETIME NULL, updated_by INT UNSIGNED NULL,
+  deleted_at DATETIME NULL, deleted_by INT UNSIGNED NULL,
+  PRIMARY KEY (id), UNIQUE KEY uq_tpls (template_id, subject_type, subject_id),
+  CONSTRAINT fk_tpls_tpl FOREIGN KEY (template_id) REFERENCES com009templates(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS com009modules (       -- module nghiep vu khac duoc dung mau
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  template_id INT UNSIGNED NOT NULL,
+  module VARCHAR(20) NOT NULL,
+  created_at DATETIME NOT NULL, created_by INT UNSIGNED NULL,
+  updated_at DATETIME NULL, updated_by INT UNSIGNED NULL,
+  deleted_at DATETIME NULL, deleted_by INT UNSIGNED NULL,
+  PRIMARY KEY (id), UNIQUE KEY uq_tplm (template_id, module),
+  CONSTRAINT fk_tplm_tpl FOREIGN KEY (template_id) REFERENCES com009templates(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

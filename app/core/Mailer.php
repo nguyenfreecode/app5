@@ -7,7 +7,7 @@ use App\Core\Mail\Mail;
 
 /**
  * Tuong thich ban cu: gui 1 email van ban ngay lap tuc (dung cho dat lai mat khau).
- * Email di qua hang doi sys013 (co lich su) va duoc xu ly ngay; neu chua co tai khoan nao thi dung cau hinh mail trong config.php.
+ * Email di qua hang doi sys_email (co lich su) va duoc xu ly ngay; neu chua co tai khoan nao thi dung cau hinh mail trong config.php.
  */
 final class Mailer
 {
@@ -15,7 +15,7 @@ final class Mailer
     public static function send(string $to, string $subject, string $body, bool $secret = false): bool
     {
         try {
-            if (!Repo::val("SELECT COUNT(*) FROM sys013accounts WHERE status = 'active' AND deleted_at IS NULL")) {
+            if (!Repo::val("SELECT COUNT(*) FROM sys_email_accounts WHERE status = 'active' AND deleted_at IS NULL")) {
                 return self::legacy($to, $subject, $body);
             }
             $id = Mail::enqueue(['to_email' => $to, 'subject' => $subject, 'body_text' => $body, 'source' => 'system', 'max_attempts' => 1, 'secret' => $secret]);
@@ -24,16 +24,16 @@ final class Mailer
             }
             Mail::process(1, null, $id);
             if ($secret) { // con 'queued' (het han muc ngay) thi giu lai de gui sau
-                Repo::exec("UPDATE sys013messages SET body_text = '***', body_html = NULL WHERE id = ? AND status <> 'queued'", [$id]);
+                Repo::exec("UPDATE sys_email_messages SET body_text = '***', body_html = NULL WHERE id = ? AND status <> 'queued'", [$id]);
             }
-            return Repo::val('SELECT status FROM sys013messages WHERE id = ?', [$id]) === 'sent';
+            return Repo::val('SELECT status FROM sys_email_messages WHERE id = ?', [$id]) === 'sent';
         } catch (\Throwable $e) {
             @file_put_contents(BASE_PATH . '/storage/logs/app.log', '[' . date('Y-m-d H:i:s') . '] MAIL: ' . $e->getMessage() . "\n", FILE_APPEND);
             return false;
         }
     }
 
-    /** Cau hinh cu trong config.php (chi dung khi chua tao tai khoan o sys013). */
+    /** Cau hinh cu trong config.php (chi dung khi chua tao tai khoan o sys_email). */
     private static function legacy(string $to, string $subject, string $body): bool
     {
         $cfg = di('config')['mail'];

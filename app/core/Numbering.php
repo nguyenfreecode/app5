@@ -4,7 +4,7 @@ declare(strict_types=1);
 namespace App\Core;
 
 /**
- * Danh so chung tu (sys009). Module nghiep vu goi:
+ * Danh so chung tu (sys_sequence). Module nghiep vu goi:
  *   $code = Numbering::next('bsn001.orders', $nodeId);            // vd "PO-ABC-202612-00001"
  *   $code = Numbering::next('bsn001.orders', $nodeId, ['doc_id' => $id, 'date' => '2026-12-16']);
  * Goi trong cung giao dich voi viec tao chung tu: neu giao dich bi huy, so cung duoc tra lai (khong thung so).
@@ -15,9 +15,9 @@ final class Numbering
     /** Quy tac phu hop nhat: dang hoat dong, cung doc_type, pham vi bao trum node cua chung tu; node sau nhat thang, toan he thong thap nhat. */
     public static function resolve(string $docType, ?int $nodeId): ?array
     {
-        $path = $nodeId ? (string) Repo::val('SELECT path FROM sys002nodes WHERE id = ? AND deleted_at IS NULL', [$nodeId]) : '';
+        $path = $nodeId ? (string) Repo::val('SELECT path FROM sys_org_nodes WHERE id = ? AND deleted_at IS NULL', [$nodeId]) : '';
         return Repo::one(
-            "SELECT r.* FROM sys009rules r LEFT JOIN sys002nodes n ON n.id = r.node_id
+            "SELECT r.* FROM sys_sequence_rules r LEFT JOIN sys_org_nodes n ON n.id = r.node_id
               WHERE r.doc_type = ? AND r.status = 'active' AND r.deleted_at IS NULL
                 AND (r.node_id IS NULL OR (n.deleted_at IS NULL AND ? <> '' AND ? LIKE CONCAT(n.path, '%')))
               ORDER BY (r.node_id IS NULL), n.level DESC, r.id LIMIT 1", [$docType, $path, $path]);
@@ -42,7 +42,7 @@ final class Numbering
     /** Xem truoc (khong tang so). */
     public static function preview(array $rule, ?int $nodeId = null, ?string $date = null, ?int $seq = null): string
     {
-        $code = $nodeId ? Repo::val('SELECT code FROM sys002nodes WHERE id = ?', [$nodeId]) : null;
+        $code = $nodeId ? Repo::val('SELECT code FROM sys_org_nodes WHERE id = ?', [$nodeId]) : null;
         return self::format($rule, $seq ?? (int) $rule['start_no'], $date ?? date('Y-m-d'), $code ?: null);
     }
 
@@ -52,7 +52,7 @@ final class Numbering
      */
     public static function next(string $docType, ?int $nodeId = null, array $opt = []): string
     {
-        $rule = !empty($opt['rule_id']) ? Repo::find('sys009rules', (int) $opt['rule_id']) : self::resolve($docType, $nodeId);
+        $rule = !empty($opt['rule_id']) ? Repo::find('sys_sequence_rules', (int) $opt['rule_id']) : self::resolve($docType, $nodeId);
         if (!$rule || $rule['status'] !== 'active') {
             throw new \RuntimeException(t('nr.err.no_rule', ['doc' => $docType]));
         }
@@ -66,14 +66,14 @@ final class Numbering
             $period = self::periodKey($rule, $date);
             $now = Repo::now();
             // tang nguyen tu: dong dem bi khoa den het giao dich -> hai nguoi dung dong thoi khong the nhan cung so
-            Repo::exec('INSERT INTO sys009counters (rule_id, period_key, last_no, updated_at) VALUES (?, ?, ?, ?)
+            Repo::exec('INSERT INTO sys_sequence_counters (rule_id, period_key, last_no, updated_at) VALUES (?, ?, ?, ?)
                         ON DUPLICATE KEY UPDATE last_no = last_no + ?, updated_at = ?',
                 [$rule['id'], $period, (int) $rule['start_no'], $now, (int) $rule['step_no'], $now]);
-            $seq = (int) Repo::val('SELECT last_no FROM sys009counters WHERE rule_id = ? AND period_key = ?', [$rule['id'], $period]);
-            $nodeCode = $nodeId ? Repo::val('SELECT code FROM sys002nodes WHERE id = ?', [$nodeId]) : null;
+            $seq = (int) Repo::val('SELECT last_no FROM sys_sequence_counters WHERE rule_id = ? AND period_key = ?', [$rule['id'], $period]);
+            $nodeCode = $nodeId ? Repo::val('SELECT code FROM sys_org_nodes WHERE id = ?', [$nodeId]) : null;
             $code = self::format($rule, $seq, $date, $nodeCode ?: null);
             try {
-                Repo::insert('sys009issued', [
+                Repo::insert('sys_sequence_issued', [
                     'rule_id' => $rule['id'], 'code' => $code, 'seq_no' => $seq, 'period_key' => $period, 'node_id' => $nodeId,
                     'doc_type' => $opt['doc_type'] ?? $rule['doc_type'], 'doc_id' => $opt['doc_id'] ?? null,
                     'note' => isset($opt['note']) ? mb_substr((string) $opt['note'], 0, 250) : null,
@@ -124,11 +124,11 @@ final class Numbering
     /** Dat so se cap tiep theo cho mot ky (khong duoc thap hon so da cap). */
     public static function setNext(int $ruleId, string $period, int $next): ?string
     {
-        $rule = Repo::find('sys009rules', $ruleId);
+        $rule = Repo::find('sys_sequence_rules', $ruleId);
         if (!$rule) {
             return t('msg.not_found');
         }
-        $max = (int) Repo::val('SELECT COALESCE(MAX(seq_no), 0) FROM sys009issued WHERE rule_id = ? AND period_key = ?', [$ruleId, $period]);
+        $max = (int) Repo::val('SELECT COALESCE(MAX(seq_no), 0) FROM sys_sequence_issued WHERE rule_id = ? AND period_key = ?', [$ruleId, $period]);
         if ($next <= $max || $next < (int) $rule['start_no']) {
             return t('nr.err.next_too_low', ['min' => (string) max($max + 1, (int) $rule['start_no'])]);
         }
@@ -136,7 +136,7 @@ final class Numbering
             return t('nr.err.next_too_low', ['min' => (string) max($max + 1, (int) $rule['start_no'], (int) $rule['step_no'])]);
         }
         Repo::tx(function () use ($ruleId, $period, $next, $rule) {
-            Repo::exec('INSERT INTO sys009counters (rule_id, period_key, last_no, updated_at) VALUES (?, ?, ?, ?)
+            Repo::exec('INSERT INTO sys_sequence_counters (rule_id, period_key, last_no, updated_at) VALUES (?, ?, ?, ?)
                         ON DUPLICATE KEY UPDATE last_no = VALUES(last_no), updated_at = VALUES(updated_at)',
                 [$ruleId, $period, $next - (int) $rule['step_no'], Repo::now()]);
         });

@@ -1,6 +1,6 @@
 <?php
 // Nhom ung dung (menu "Ung dung" o header). Nhom cua module = 'group' trong modules.php, mac dinh la phan chu cua ma module
-// (sys001 -> sys, crm001 -> crm). Thu tu khai bao = thu tu hien thi. Them nhom moi: khai bao o day + khoa dich 'group.<ma>'.
+// (sys_lang -> sys, crm001 -> crm). Thu tu khai bao = thu tu hien thi. Them nhom moi: khai bao o day + khoa dich 'group.<ma>'.
 return [
     'bsn' => ['icon' => 'bi-briefcase', 'label' => 'group.bsn'],
     'crm' => ['icon' => 'bi-person-lines-fill', 'label' => 'group.crm'],

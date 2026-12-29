@@ -26,8 +26,8 @@ final class Svc
     /** Co can phe duyet cho san pham thuoc don vi nay khong? @return array{0:bool,1:?int} [can duyet, node cau hinh nguon (null = mac dinh)] */
     public static function requireApproval(int $nodeId): array
     {
-        $row = Repo::one('SELECT s.require_approval, s.node_id FROM bsn001node_settings s JOIN sys002nodes n ON n.id = s.node_id
-                          JOIN sys002nodes me ON me.id = ? AND me.path LIKE CONCAT(n.path, \'%\')
+        $row = Repo::one('SELECT s.require_approval, s.node_id FROM bsn001node_settings s JOIN sys_org_nodes n ON n.id = s.node_id
+                          JOIN sys_org_nodes me ON me.id = ? AND me.path LIKE CONCAT(n.path, \'%\')
                           ORDER BY LENGTH(n.path) DESC LIMIT 1', [$nodeId]);
         if ($row) {
             return [(bool) $row['require_approval'], (int) $row['node_id']];
@@ -69,14 +69,14 @@ final class Svc
     public static function request(int $productId): ?array
     {
         return Repo::one('SELECT r.*, p.code AS policy_code, p.name AS policy_name, w.code AS wf_code, w.name AS wf_name, w.version AS wf_version
-                            FROM sys007requests r LEFT JOIN sys007policies p ON p.id = r.policy_id
-                            LEFT JOIN sys006instances wi ON wi.id = r.workflow_instance_id LEFT JOIN sys006workflows w ON w.id = wi.workflow_id
+                            FROM sys_approval_requests r LEFT JOIN sys_approval_policies p ON p.id = r.policy_id
+                            LEFT JOIN sys_workflow_instances wi ON wi.id = r.workflow_instance_id LEFT JOIN sys_workflow_workflows w ON w.id = wi.workflow_id
                            WHERE r.doc_type = ? AND r.doc_id = ? ORDER BY r.id DESC LIMIT 1', [self::DOC, $productId]);
     }
 
     public static function instance(int $productId): ?array
     {
-        return Repo::one('SELECT i.*, w.code AS wf_code, w.name AS wf_name, w.version AS wf_version FROM sys006instances i JOIN sys006workflows w ON w.id = i.workflow_id
+        return Repo::one('SELECT i.*, w.code AS wf_code, w.name AS wf_name, w.version AS wf_version FROM sys_workflow_instances i JOIN sys_workflow_workflows w ON w.id = i.workflow_id
                            WHERE i.doc_type = ? AND i.doc_id = ? ORDER BY i.id DESC LIMIT 1', [self::DOC, $productId]);
     }
 

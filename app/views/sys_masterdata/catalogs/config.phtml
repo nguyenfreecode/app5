@@ -1,0 +1,40 @@
+<?php $canEdit = can('sys_masterdata.catalogs.edit'); $a = $edit ?? []; ?>
+<p><a class="btn btn-sm btn-outline-secondary" href="<?= url('sys_masterdata/catalogs') ?>"><i class="bi bi-arrow-left"></i> <?= e(t('common.back')) ?></a></p>
+<div class="card">
+  <div class="card-header"><h3 class="card-title"><?= e(t('mdm.attrs')) ?></h3></div>
+  <div class="card-body p-0 table-responsive"><table class="table table-striped mb-0">
+    <thead><tr><th><?= e(t('field.code')) ?></th><th><?= e(t('field.name')) ?></th><th><?= e(t('field.type')) ?></th><th><?= e(t('mdm.required')) ?></th><th><?= e(t('mdm.unique')) ?></th><th><?= e(t('field.sort')) ?></th><th></th></tr></thead>
+    <tbody>
+    <?php foreach ($attrs as $x): ?>
+      <tr><td><?= e($x['code']) ?></td><td><?= e($x['label']) ?></td><td><?= e(t('mdm.type.' . $x['data_type'])) ?></td>
+        <td><?= $x['is_required'] ? '<i class="bi bi-check-lg"></i>' : '' ?></td><td><?= $x['is_unique'] ? '<i class="bi bi-check-lg"></i>' : '' ?></td><td><?= (int) $x['sort_order'] ?></td>
+        <td class="text-end text-nowrap"><?php if ($canEdit): ?>
+          <a class="btn btn-sm btn-outline-primary" href="?attr=<?= (int) $x['id'] ?>"><i class="bi bi-pencil"></i></a>
+          <form method="post" action="<?= url('sys_masterdata/catalogs/attr-delete') ?>" class="d-inline" data-confirm="<?= e(t('msg.confirm_delete')) ?>"><?= csrf_field() ?><input type="hidden" name="catalog_id" value="<?= (int) $c['id'] ?>"><input type="hidden" name="id" value="<?= (int) $x['id'] ?>"><button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button></form>
+        <?php endif; ?></td></tr>
+    <?php endforeach; ?>
+    <?php if (!$attrs): ?><tr><td colspan="7" class="text-center text-muted"><?= e(t('common.no_data')) ?></td></tr><?php endif; ?>
+    </tbody></table></div>
+  <?php if ($canEdit): ?>
+  <div class="card-footer"><form method="post" action="<?= url('sys_masterdata/catalogs/attr-save') ?>" class="row g-2 align-items-end"><?= csrf_field() ?><input type="hidden" name="catalog_id" value="<?= (int) $c['id'] ?>">
+    <div class="col-md-2"><label class="form-label"><?= e(t('field.code')) ?></label><input class="form-control form-control-sm" name="code" maxlength="40" value="<?= e($a['code'] ?? '') ?>" <?= $a ? 'readonly' : '' ?> required></div>
+    <div class="col-md-3"><label class="form-label"><?= e(t('field.name')) ?></label><input class="form-control form-control-sm" name="label" maxlength="100" value="<?= e($a['label'] ?? '') ?>" required></div>
+    <div class="col-md-2"><label class="form-label"><?= e(t('field.type')) ?></label><select class="form-select form-select-sm" name="data_type"><?php foreach (['text', 'number', 'bool', 'date'] as $type): ?><option value="<?= $type ?>" <?= ($a['data_type'] ?? '') === $type ? 'selected' : '' ?>><?= e(t('mdm.type.' . $type)) ?></option><?php endforeach; ?></select></div>
+    <div class="col-md-1"><label class="form-label"><?= e(t('field.sort')) ?></label><input type="number" class="form-control form-control-sm" name="sort_order" value="<?= (int) ($a['sort_order'] ?? 0) ?>"></div>
+    <div class="col-auto"><div class="form-check"><input class="form-check-input" type="checkbox" name="is_required" value="1" id="a_req" <?= !empty($a['is_required']) ? 'checked' : '' ?>><label class="form-check-label" for="a_req"><?= e(t('mdm.required')) ?></label></div>
+      <div class="form-check"><input class="form-check-input" type="checkbox" name="is_unique" value="1" id="a_uni" <?= !empty($a['is_unique']) ? 'checked' : '' ?>><label class="form-check-label" for="a_uni"><?= e(t('mdm.unique')) ?></label></div></div>
+    <div class="col-auto"><button class="btn btn-sm btn-primary"><i class="bi bi-check-lg"></i> <?= e(t('common.save')) ?></button></div>
+  </form></div>
+  <?php endif; ?>
+</div>
+<div class="card">
+  <div class="card-header"><h3 class="card-title"><?= e(t('mdm.editors')) ?></h3></div>
+  <form method="post" action="<?= url('sys_masterdata/catalogs/roles-save') ?>"><?= csrf_field() ?><input type="hidden" name="catalog_id" value="<?= (int) $c['id'] ?>">
+    <div class="card-body"><p class="text-muted"><?= e(t('mdm.help.editors')) ?></p>
+      <?php foreach ($roles as $r): ?>
+        <div class="form-check form-check-inline"><input class="form-check-input" type="checkbox" name="roles[]" value="<?= (int) $r['id'] ?>" id="r<?= (int) $r['id'] ?>" <?= in_array((int) $r['id'], $picked, true) ? 'checked' : '' ?> <?= $canEdit ? '' : 'disabled' ?>><label class="form-check-label" for="r<?= (int) $r['id'] ?>"><?= e($r['code'] . ' · ' . $r['name']) ?></label></div>
+      <?php endforeach; ?>
+    </div>
+    <?php if ($canEdit): ?><div class="card-footer"><button class="btn btn-sm btn-primary"><i class="bi bi-check-lg"></i> <?= e(t('common.save')) ?></button></div><?php endif; ?>
+  </form>
+</div>

@@ -23,7 +23,7 @@ class ExportsController extends BaseController
     public function indexAction()
     {
         [$vw, $vb] = Jobs::visibleSql();
-        $pg = Repo::page('t.*, u.username, f.original_name AS res_name', 'com007jobs t LEFT JOIN sys003users u ON u.id = t.created_by LEFT JOIN com003files f ON f.id = t.result_file_id',
+        $pg = Repo::page('t.*, u.username, f.original_name AS res_name', 'com007jobs t LEFT JOIN sys_user_users u ON u.id = t.created_by LEFT JOIN com003files f ON f.id = t.result_file_id',
             ["t.kind = 'export'", 't.deleted_at IS NULL', $vw], $vb, 't.id DESC', $this->page());
         $this->render('com007/exports/index', ['title' => t('menu.exports'), 'pg' => $pg]);
     }

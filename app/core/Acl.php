@@ -41,9 +41,9 @@ final class Acl
     {
         $assign = Repo::all(
             'SELECT ur.role_id, ur.node_id, ur.include_children, r.is_super, n.id AS nid
-               FROM sys004user_roles ur
-               JOIN sys004roles r ON r.id = ur.role_id AND r.status = \'active\' AND r.deleted_at IS NULL
-          LEFT JOIN sys002nodes n ON n.id = ur.node_id AND n.deleted_at IS NULL
+               FROM sys_acl_user_roles ur
+               JOIN sys_acl_roles r ON r.id = ur.role_id AND r.status = \'active\' AND r.deleted_at IS NULL
+          LEFT JOIN sys_org_nodes n ON n.id = ur.node_id AND n.deleted_at IS NULL
               WHERE ur.user_id = ? AND ur.deleted_at IS NULL', [$uid]);
 
         $roleCache = [];
@@ -61,7 +61,7 @@ final class Acl
                 if ($global) {
                     $this->super = true;
                 }
-                $codes = array_column(Repo::all('SELECT code FROM sys004permissions WHERE deleted_at IS NULL'), 'code');
+                $codes = array_column(Repo::all('SELECT code FROM sys_acl_permissions WHERE deleted_at IS NULL'), 'code');
             }
             foreach ($codes as $code) {
                 $g = &$this->grants[$code];
@@ -107,7 +107,7 @@ final class Acl
         $super = false;
         $cur = $roleId;
         while ($cur && !in_array($cur, $ids, true)) {
-            $r = Repo::one('SELECT id, parent_id, is_super, status FROM sys004roles WHERE id = ? AND deleted_at IS NULL', [$cur]);
+            $r = Repo::one('SELECT id, parent_id, is_super, status FROM sys_acl_roles WHERE id = ? AND deleted_at IS NULL', [$cur]);
             if (!$r || $r['status'] !== 'active') {
                 break;
             }
@@ -119,7 +119,7 @@ final class Acl
             return [[], false];
         }
         [$ph, $bind] = Repo::in($ids);
-        $rows = Repo::all("SELECT DISTINCT p.code FROM sys004role_permissions rp JOIN sys004permissions p ON p.id = rp.permission_id AND p.deleted_at IS NULL WHERE rp.role_id IN ($ph)", $bind);
+        $rows = Repo::all("SELECT DISTINCT p.code FROM sys_acl_role_permissions rp JOIN sys_acl_permissions p ON p.id = rp.permission_id AND p.deleted_at IS NULL WHERE rp.role_id IN ($ph)", $bind);
         return [array_column($rows, 'code'), $super];
     }
 
@@ -128,7 +128,7 @@ final class Acl
     {
         [$codes, $super] = $this->roleChain($roleId);
         if ($super) {
-            $codes = array_column(Repo::all('SELECT code FROM sys004permissions WHERE deleted_at IS NULL'), 'code');
+            $codes = array_column(Repo::all('SELECT code FROM sys_acl_permissions WHERE deleted_at IS NULL'), 'code');
         }
         return [$codes, $super];
     }

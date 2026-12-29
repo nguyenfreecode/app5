@@ -43,7 +43,7 @@ function qr_code(string $text, int $size = 220): string
     return $html;
 }
 
-/** Kiem tra quyen o giao dien: can('sys003.users.add') */
+/** Kiem tra quyen o giao dien: can('sys_user.users.add') */
 function can(string $code): bool
 {
     return di('acl')->can($code);

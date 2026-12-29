@@ -112,7 +112,7 @@ Các PHP extensions cần thiết:
 - `pdo_mysql`
 - `zip` (phục vụ đọc/ghi XLSX)
 - `openssl` (mã hóa mật khẩu SMTP, API key và bí mật kết nối)
-- `curl` (bắt buộc cho SYS020; nên có cho COM006 khi gọi mô hình AI bên ngoài)
+- `curl` (bắt buộc cho SYS_INTEGRATION; nên có cho COM006 khi gọi mô hình AI bên ngoài)
 
 Công cụ dòng lệnh tùy chọn, chỉ cần khi COM006 đọc PDF hoặc ảnh (phải có trong `PATH` và PHP được phép dùng `proc_open`):
 
@@ -218,7 +218,7 @@ C:\xampp\mysql\bin\mysql -u root < database\schema.sql
 C:\xampp\mysql\bin\mysql -u root < database\seed.sql
 ```
 
-`schema.sql` và `seed.sql` đã bao gồm SYS001–SYS025 (trừ 008, 010, 011, 012, 016, 018, 019, 023), COM001–COM008 và BSN001, không cần chạy thêm các file `upgrade_*.sql`.
+`schema.sql` và `seed.sql` đã bao gồm SYS_LANG–SYS_MASTERDATA (trừ 008, 010, 011, 012, 016, 018, 019, 023), COM001–COM009 và BSN001, không cần chạy thêm các file `upgrade_*.sql`.
 
 **Cảnh báo:** `schema.sql` xóa và tạo lại các bảng (`DROP TABLE`). Chỉ dùng khi cài mới; với hệ thống đang có dữ liệu, xem mục 16.
 
@@ -254,6 +254,15 @@ Truy cập:
 
 ---
 
+### Bảo mật: đọc trước khi dùng thật
+
+- **`debug` đang bật** trong `app/config/config.php` để tiện phát triển. Trước khi đưa vào sử dụng thật, đặt `'debug' => false`; nếu không, trang lỗi sẽ lộ chi tiết hệ thống.
+- Đổi mật khẩu tài khoản mẫu, hoặc khóa những tài khoản không dùng. Dùng HTTPS với chứng chỉ hợp lệ, đặt `app_url` đúng địa chỉ và bật `hsts`.
+- **Xác thực hai lớp (TOTP) là bắt buộc** với tài khoản được truy cập từ Internet và tài khoản quản trị (super admin, hoặc có quyền quản lý tài khoản, vai trò, thiết lập hệ thống). Lần đăng nhập đầu, người dùng được đưa tới trang bật xác thực. Các tài khoản khác tự chọn.
+- Tài khoản được truy cập từ Internet: mật khẩu từ 12 ký tự, không dùng mật khẩu phổ biến; phiên đăng nhập tối đa 12 giờ. Ghi đè bằng khóa `internet_pw_min`, `internet_session_hours` trong `sys_security_settings`.
+- **Mã hóa bản sao lưu** (tùy chọn) bật tại màn hình Sao lưu. Mật khẩu lưu trong `storage/.backupkeys`; hãy ghi nhớ riêng, vì mở tệp zip trên máy khác phải có nó.
+- Nâng cấp hệ thống đang chạy: chạy thêm `database/upgrade_sys003_totp.sql` rồi `database/upgrade_security_2.sql`.
+
 ## 8. Tài khoản mẫu
 
 | Tài khoản | Mật khẩu | Vai trò | Ghi chú |
@@ -262,7 +271,7 @@ Truy cập:
 | `xyz.admin` | `XyzAdmin@123` | Quản trị công ty XYZ | Phân quyền theo node |
 | `manager.hcm` | `Manager@123` | Quản lý | Chi nhánh HCM, chỉ LAN |
 | `staff.it` | `Staff@123` | Nhân viên | Phòng CNTT, chỉ LAN |
-| `auditor` | `Auditor@123` | Kiểm toán nhật ký | Chỉ xem SYS005 |
+| `auditor` | `Auditor@123` | Kiểm toán nhật ký | Chỉ xem SYS_LOG |
 | `abc.admin` | `AbcAdmin@123` | Quản trị công ty ABC | Workflow/Approval demo |
 | `locked.user` | `Locked@123` | Tài khoản khóa | Minh họa tài khoản bị khóa |
 
@@ -326,14 +335,14 @@ app/
     Maint/
 
   modules/
-    sys001/
-    sys002/
-    sys003/
+    sys_lang/
+    sys_org/
+    sys_user/
     ...
-    sys025/
+    sys_maintenance/
     com001/
     ...
-    com008/
+    com009/
     bsn001/
 
   views/
@@ -352,6 +361,8 @@ database/
   upgrade_sys017_sys018.sql
   upgrade_sys019.sql
   upgrade_sys019_gemini.sql
+  upgrade_sys026.sql
+  upgrade_sys027.sql
   upgrade_sys020_sys025.sql
   upgrade_bsn001.sql
   upgrade_sys003_totp.sql
@@ -359,7 +370,28 @@ database/
   upgrade_com003_com004.sql
   upgrade_com005_com006.sql
   upgrade_com007_com008.sql
+  upgrade_com009.sql
+  upgrade_security_2.sql
   upgrade_menu_app_groups.sql
+  upgrade_sys_org.sql
+  upgrade_sys_user.sql
+  upgrade_sys_acl.sql
+  upgrade_sys_security.sql
+  upgrade_sys_workflow.sql
+  upgrade_sys_approval.sql
+  upgrade_sys_sequence.sql
+  upgrade_sys_lang.sql
+  upgrade_sys_email.sql
+  upgrade_sys_integration.sql
+  upgrade_sys_api.sql
+  upgrade_sys_scheduler.sql
+  upgrade_sys_monitor.sql
+  upgrade_sys_log.sql
+  upgrade_sys_cache.sql
+  upgrade_sys_backup.sql
+  upgrade_sys_masterdata.sql
+  upgrade_sys_maintenance.sql
+  upgrade_sys_config.sql
   *_schema.sql            (cấu trúc bảng tách riêng theo module)
 
 public/
@@ -382,59 +414,61 @@ storage/
 
 ## 10. Các module (SYS, COM, BSN)
 
-App5 hiện có 17 module hệ thống cung cấp nền tảng, 8 module dùng chung, và module nghiệp vụ đầu tiên BSN001 (Sản phẩm) làm mẫu tích hợp Workflow và Approval.
+App5 hiện có 19 module hệ thống cung cấp nền tảng, 9 module dùng chung, và module nghiệp vụ đầu tiên BSN001 (Sản phẩm) làm mẫu tích hợp Workflow và Approval.
 
 ### 10.1. Quản lý ngôn ngữ và tổ chức
 
 | Module | Tên | Bảng dữ liệu | Chức năng |
 |---|---|---|---|
-| SYS001 | Ngôn ngữ | `sys001languages`, `sys001keys`, `sys001translations` | Hỗ trợ đa ngôn ngữ (vi, en, zh-TW); ngôn ngữ mặc định và ngôn ngữ riêng từng người dùng; quản lý từ khóa, bản dịch; nhập/xuất JSON; định dạng ngày, số và tiền tệ theo ngôn ngữ. |
-| SYS002 | Cây tổ chức | `sys002nodes` | Quản lý Công ty → Chi nhánh → Bộ phận → Nhóm trong một bảng; quan hệ cha-con, mã, trạng thái, chuyển nhánh và tự cập nhật path/level. |
+| SYS_LANG | Ngôn ngữ | `sys_lang_languages`, `sys_lang_keys`, `sys_lang_translations` | Hỗ trợ đa ngôn ngữ (vi, en, zh-TW); ngôn ngữ mặc định và ngôn ngữ riêng từng người dùng; quản lý từ khóa, bản dịch; nhập/xuất JSON; định dạng ngày, số và tiền tệ theo ngôn ngữ. |
+| SYS_ORG | Cây tổ chức | `sys_org_nodes` | Quản lý Công ty → Chi nhánh → Bộ phận → Nhóm trong một bảng; quan hệ cha-con, mã, trạng thái, chuyển nhánh và tự cập nhật path/level. |
 
 ### 10.2. Quản lý người dùng, phân quyền và kiểm soát
 
 | Module | Tên | Bảng dữ liệu | Chức năng |
 |---|---|---|---|
-| SYS003 | Người dùng | `sys003users`, `sys003user_nodes`, `sys003sessions`, `sys003login_history`, `sys003password_resets`, `sys003recovery_codes`, `sys003settings` | Tạo, sửa, khóa, mở khóa; đăng nhập, đăng xuất; CAPTCHA; quên mật khẩu qua email; quản lý phiên đăng nhập có thời hạn và có thể thu hồi; kiểm soát LAN/Internet theo tài khoản; hồ sơ cá nhân, lịch sử đăng nhập; người dùng thuộc một hoặc nhiều node; xác thực hai lớp tùy chọn; tài khoản cấp mới phải đổi mật khẩu ở lần đăng nhập đầu. |
-| SYS004 | Phân quyền | `sys004roles`, `sys004permissions`, `sys004role_permissions`, `sys004user_roles` | Quản lý vai trò và kế thừa vai trò; quyền `module.chức_năng.thao_tác` (Xem/Thêm/Sửa/Xóa/Duyệt); ma trận quyền; gán nhiều vai trò theo phạm vi node; kiểm tra quyền tại Backend và Frontend. |
-| SYS005 | Nhật ký | `sys005operation_logs`, `sys005data_logs` | Operation Log và Data Change Log; lưu dữ liệu trước/sau dạng JSON; tìm kiếm, lọc, xuất CSV; trigger MariaDB hỗ trợ chặn UPDATE/DELETE. |
+| SYS_USER | Người dùng | `sys_user_users`, `sys_user_nodes`, `sys_user_sessions`, `sys_user_login_history`, `sys_user_password_resets`, `sys_user_recovery_codes`, `sys_user_settings` | Tạo, sửa, khóa, mở khóa; đăng nhập, đăng xuất; CAPTCHA; quên mật khẩu qua email; quản lý phiên đăng nhập có thời hạn và có thể thu hồi; kiểm soát LAN/Internet theo tài khoản; hồ sơ cá nhân, lịch sử đăng nhập; người dùng thuộc một hoặc nhiều node; xác thực hai lớp tùy chọn; tài khoản cấp mới phải đổi mật khẩu ở lần đăng nhập đầu. |
+| SYS_ACL | Phân quyền | `sys_acl_roles`, `sys_acl_permissions`, `sys_acl_role_permissions`, `sys_acl_user_roles` | Quản lý vai trò và kế thừa vai trò; quyền `module.chức_năng.thao_tác` (Xem/Thêm/Sửa/Xóa/Duyệt); ma trận quyền; gán nhiều vai trò theo phạm vi node; kiểm tra quyền tại Backend và Frontend. |
+| SYS_LOG | Nhật ký | `sys_log_operation_logs`, `sys_log_data_logs` | Operation Log và Data Change Log; lưu dữ liệu trước/sau dạng JSON; tìm kiếm, lọc, xuất CSV; trigger MariaDB hỗ trợ chặn UPDATE/DELETE. |
 
 ### 10.3. Workflow, Approval và Numbering
 
 | Module | Tên | Bảng dữ liệu | Chức năng |
 |---|---|---|---|
-| SYS006 | Quy trình (Workflow) | `sys006workflows`, `sys006steps`, `sys006transitions`, `sys006instances`, `sys006tasks`, `sys006arrivals`, `sys006history` | Thiết kế quy trình theo loại chứng từ và phạm vi đơn vị; hỗ trợ Bắt đầu, Công việc, Phê duyệt, Rẽ nhánh điều kiện, Tách song song, Hợp nhất, Kết thúc; chuyển tiếp có điều kiện; giao người xử lý theo người gửi/người dùng/vai trò/đơn vị; kiểm tra thiết kế trước khi kích hoạt; sao chép phiên bản; theo dõi lượt chạy, lịch sử và Công việc của tôi. |
-| SYS007 | Phê duyệt (Approval) | `sys007policies`, `sys007policy_levels`, `sys007requests`, `sys007request_levels`, `sys007history` | Chính sách theo loại chứng từ; nhiều cấp phê duyệt tuần tự; ngưỡng số tiền; người duyệt theo người dùng/vai trò/đơn vị; chế độ một người hoặc tất cả; Duyệt/Từ chối/Yêu cầu chỉnh sửa và gửi lại; hủy yêu cầu; chặn tự duyệt; hộp thư Chờ tôi duyệt và lịch sử đầy đủ. |
-| SYS009 | Đánh số (Numbering) | `sys009rules`, `sys009counters`, `sys009issued` | Quy tắc mã với tiền tố, hậu tố, `{NODE}`, ngày `YYYY/YY/MM/DD`, ký tự ngăn cách, độ dài số, số bắt đầu, bước tăng; đặt lại theo năm/tháng/ngày; phạm vi công ty/đơn vị; cấp số nguyên tử, duy nhất; xem bộ đếm, đặt số kế tiếp và lịch sử mã đã cấp. |
+| SYS_WORKFLOW | Quy trình (Workflow) | `sys_workflow_workflows`, `sys_workflow_steps`, `sys_workflow_transitions`, `sys_workflow_instances`, `sys_workflow_tasks`, `sys_workflow_arrivals`, `sys_workflow_history` | Thiết kế quy trình theo loại chứng từ và phạm vi đơn vị; hỗ trợ Bắt đầu, Công việc, Phê duyệt, Rẽ nhánh điều kiện, Tách song song, Hợp nhất, Kết thúc; chuyển tiếp có điều kiện; giao người xử lý theo người gửi/người dùng/vai trò/đơn vị; kiểm tra thiết kế trước khi kích hoạt; sao chép phiên bản; theo dõi lượt chạy, lịch sử và Công việc của tôi. |
+| SYS_APPROVAL | Phê duyệt (Approval) | `sys_approval_policies`, `sys_approval_policy_levels`, `sys_approval_requests`, `sys_approval_request_levels`, `sys_approval_history` | Chính sách theo loại chứng từ; nhiều cấp phê duyệt tuần tự; ngưỡng số tiền; người duyệt theo người dùng/vai trò/đơn vị; chế độ một người hoặc tất cả; Duyệt/Từ chối/Yêu cầu chỉnh sửa và gửi lại; hủy yêu cầu; chặn tự duyệt; hộp thư Chờ tôi duyệt và lịch sử đầy đủ. |
+| SYS_SEQUENCE | Đánh số (Numbering) | `sys_sequence_rules`, `sys_sequence_counters`, `sys_sequence_issued` | Quy tắc mã với tiền tố, hậu tố, `{NODE}`, ngày `YYYY/YY/MM/DD`, ký tự ngăn cách, độ dài số, số bắt đầu, bước tăng; đặt lại theo năm/tháng/ngày; phạm vi công ty/đơn vị; cấp số nguyên tử, duy nhất; xem bộ đếm, đặt số kế tiếp và lịch sử mã đã cấp. |
 
 ### 10.4. Email, sao lưu và giám sát
 
 | Module | Tên | Bảng dữ liệu | Chức năng |
 |---|---|---|---|
-| SYS013 | Email | `sys013accounts`, `sys013templates`, `sys013template_langs`, `sys013batches`, `sys013messages`, `sys013attempts`, `sys013settings` | Quản lý tài khoản SMTP; mã hóa mật khẩu AES-256-GCM; SSL/STARTTLS; hạn mức/ngày; kiểm tra kết nối; chế độ ghi nhật ký; mẫu email đa ngôn ngữ; hàng đợi gửi tự động, thử lại, gửi hàng loạt, hẹn giờ; lịch sử và chi tiết từng lần gửi; tích hợp Notification. |
-| SYS014 | Sao lưu & Phục hồi (Backup & Recovery) | `sys014schedules`, `sys014backups`, `sys014restores` | Sao lưu CSDL, tập tin hoặc toàn bộ thành ZIP; bao gồm `database.sql`, `files/`, `manifest.json` có SHA-256; sao lưu thủ công/theo lịch; giữ N bản gần nhất; kiểm tra toàn vẹn và kiểm tra sâu bằng CSDL tạm; tải lên/tải về; phục hồi có bản sao lưu an toàn, chế độ bảo trì và tự quay về nếu lỗi. Chỉ quản trị hệ thống toàn quyền được sử dụng. |
-| SYS015 | Giám sát (Monitoring) | `sys015settings`, `sys015metrics`, `sys015perf`, `sys015slow`, `sys015checks`, `sys015incidents` | Theo dõi CPU, RAM, ổ đĩa, CSDL, thư mục lưu trữ, lỗi ứng dụng, thời gian phản hồi theo module và request chậm; dashboard thời gian thực; các phép kiểm tra có ngưỡng cảnh báo/nghiêm trọng; tự mở và đóng sự cố; gửi thông báo và email; lưu lịch sử tài nguyên và sự cố. |
+| SYS_EMAIL | Email | `sys_email_accounts`, `sys_email_templates`, `sys_email_template_langs`, `sys_email_batches`, `sys_email_messages`, `sys_email_attempts`, `sys_email_settings` | Quản lý tài khoản SMTP; mã hóa mật khẩu AES-256-GCM; SSL/STARTTLS; hạn mức/ngày; kiểm tra kết nối; chế độ ghi nhật ký; mẫu email đa ngôn ngữ; hàng đợi gửi tự động, thử lại, gửi hàng loạt, hẹn giờ; lịch sử và chi tiết từng lần gửi; tích hợp Notification. |
+| SYS_BACKUP | Sao lưu & Phục hồi (Backup & Recovery) | `sys_backup_schedules`, `sys_backup_backups`, `sys_backup_restores` | Sao lưu CSDL, tập tin hoặc toàn bộ thành ZIP; bao gồm `database.sql`, `files/`, `manifest.json` có SHA-256; sao lưu thủ công/theo lịch; giữ N bản gần nhất; kiểm tra toàn vẹn và kiểm tra sâu bằng CSDL tạm; tải lên/tải về; phục hồi có bản sao lưu an toàn, chế độ bảo trì và tự quay về nếu lỗi. Chỉ quản trị hệ thống toàn quyền được sử dụng. |
+| SYS_MONITOR | Giám sát (Monitoring) | `sys_monitor_settings`, `sys_monitor_metrics`, `sys_monitor_perf`, `sys_monitor_slow`, `sys_monitor_checks`, `sys_monitor_incidents` | Theo dõi CPU, RAM, ổ đĩa, CSDL, thư mục lưu trữ, lỗi ứng dụng, thời gian phản hồi theo module và request chậm; dashboard thời gian thực; các phép kiểm tra có ngưỡng cảnh báo/nghiêm trọng; tự mở và đóng sự cố; gửi thông báo và email; lưu lịch sử tài nguyên và sự cố. |
 
 ### 10.5. Bộ nhớ đệm
 
 | Module | Tên | Bảng dữ liệu | Chức năng |
 |---|---|---|---|
-| SYS017 | Bộ nhớ đệm (Cache) | `sys017settings`, `sys017namespaces`, `sys017stats`, `sys017rules`, `sys017logs` | Cache tập trung trên tập tin, không cần Redis/Memcached; TTL theo namespace; bật/tắt và giới hạn số mục; giới hạn dung lượng toàn cục; tự xóa khi bảng nguồn thay đổi; xem/xóa từng mục; làm mới và dọn theo quy tắc; thống kê hit/miss; tích hợp cấu hình hệ thống, RBAC và báo cáo. |
+| SYS_CACHE | Bộ nhớ đệm (Cache) | `sys_cache_settings`, `sys_cache_namespaces`, `sys_cache_stats`, `sys_cache_rules`, `sys_cache_logs` | Cache tập trung trên tập tin, không cần Redis/Memcached; TTL theo namespace; bật/tắt và giới hạn số mục; giới hạn dung lượng toàn cục; tự xóa khi bảng nguồn thay đổi; xem/xóa từng mục; làm mới và dọn theo quy tắc; thống kê hit/miss; tích hợp cấu hình hệ thống, RBAC và báo cáo. |
 
 ### 10.6. Tích hợp, API và tác vụ tự động
 
 | Module | Tên | Bảng dữ liệu | Chức năng |
 |---|---|---|---|
-| SYS020 | Tích hợp (Integration) | `sys020settings`, `sys020connections`, `sys020jobs`, `sys020runs`, `sys020inbox` | Kết nối REST với xác thực Basic/Bearer/API key; kiểm tra kết nối; đồng bộ đẩy (push) từ nguồn dữ liệu báo cáo hoặc kéo (pull) về hộp dữ liệu nhận; ánh xạ trường; chạy thủ công hoặc định kỳ; tự thử lại với thời gian chờ tăng dần; lịch sử và cảnh báo khi thất bại. |
-| SYS021 | API | `sys021settings`, `sys021apis`, `sys021keys`, `sys021tokens`, `sys021logs` | Công bố API JSON chỉ đọc theo phiên bản; chọn trường được phép trả về; API key gắn với một người dùng và theo quyền của người đó; token ngắn hạn; giới hạn tần suất, hạn mức ngày, IP cho phép và ngày hết hạn theo key; nhật ký gọi API. |
-| SYS022 | Lập lịch (Scheduler) | `sys022settings`, `sys022tasks`, `sys022runs` | Lập lịch theo khoảng phút, ngày, tuần, tháng, một lần hoặc chạy thủ công; tham số tác vụ; thử lại với thời gian chờ tăng dần; lịch sử kết quả; cảnh báo quản trị khi thất bại. |
+| SYS_INTEGRATION | Tích hợp (Integration) | `sys_integration_settings`, `sys_integration_connections`, `sys_integration_jobs`, `sys_integration_runs`, `sys_integration_inbox` | Kết nối REST với xác thực Basic/Bearer/API key; kiểm tra kết nối; đồng bộ đẩy (push) từ nguồn dữ liệu báo cáo hoặc kéo (pull) về hộp dữ liệu nhận; ánh xạ trường; chạy thủ công hoặc định kỳ; tự thử lại với thời gian chờ tăng dần; lịch sử và cảnh báo khi thất bại. |
+| SYS_API | API | `sys_api_settings`, `sys_api_apis`, `sys_api_keys`, `sys_api_tokens`, `sys_api_logs` | Công bố API JSON chỉ đọc theo phiên bản; chọn trường được phép trả về; API key gắn với một người dùng và theo quyền của người đó; token ngắn hạn; giới hạn tần suất, hạn mức ngày, IP cho phép và ngày hết hạn theo key; nhật ký gọi API. |
+| SYS_SCHEDULER | Lập lịch (Scheduler) | `sys_scheduler_settings`, `sys_scheduler_tasks`, `sys_scheduler_runs` | Lập lịch theo khoảng phút, ngày, tuần, tháng, một lần hoặc chạy thủ công; tham số tác vụ; thử lại với thời gian chờ tăng dần; lịch sử kết quả; cảnh báo quản trị khi thất bại. |
 
 ### 10.7. Bảo mật và bảo trì
 
 | Module | Tên | Bảng dữ liệu | Chức năng |
 |---|---|---|---|
-| SYS024 | Bảo mật (Security) | `sys024settings`, `sys024iprules`, `sys024events`, `sys024pwhistory` | Độ phức tạp, thời hạn và lịch sử mật khẩu; giới hạn phiên đồng thời; danh sách IP cho phép/chặn theo CIDR; phát hiện đăng nhập sai dồn dập, IP lạ, ngoài giờ và xóa hàng loạt; xử lý sự kiện bảo mật; quản lý phiên; kiểm kê bí mật và xoay khóa mã hóa. |
-| SYS025 | Bảo trì (Maintenance) | `sys025settings`, `sys025windows`, `sys025logs` | Lịch bảo trì ở chế độ thông báo hoặc chặn truy cập; báo trước cho người dùng; kiểm tra sức khỏe hệ thống sau bảo trì bằng bộ kiểm tra của SYS015; dọn tập tin tạm và phiên cũ; lịch sử bảo trì và nâng cấp. |
+| SYS_SECURITY | Bảo mật (Security) | `sys_security_settings`, `sys_security_ip_rules`, `sys_security_events`, `sys_security_password_history` | Độ phức tạp, thời hạn và lịch sử mật khẩu; giới hạn phiên đồng thời; danh sách IP cho phép/chặn theo CIDR; phát hiện đăng nhập sai dồn dập, IP lạ, ngoài giờ và xóa hàng loạt; xử lý sự kiện bảo mật; quản lý phiên; kiểm kê bí mật và xoay khóa mã hóa. |
+| SYS_MAINTENANCE | Bảo trì (Maintenance) | `sys_maintenance_settings`, `sys_maintenance_windows`, `sys_maintenance_logs` | Lịch bảo trì ở chế độ thông báo hoặc chặn truy cập; báo trước cho người dùng; kiểm tra sức khỏe hệ thống sau bảo trì bằng bộ kiểm tra của SYS_MONITOR; dọn tập tin tạm và phiên cũ; lịch sử bảo trì và nâng cấp. |
+| SYS_CONFIG | Cấu hình hệ thống (System Configuration) | `sys_config_params`, `sys_config_values`, `sys_config_history` | Danh mục tham số chung và theo module; giá trị theo hệ thống, công ty, chi nhánh, người dùng; khóa giá trị ở cấp trên; thiết lập cá nhân; lịch sử và khôi phục từng mục hoặc cả đợt lưu; chỉnh tập trung các bảng `*settings` của module khác. |
+| SYS_MASTERDATA | Dữ liệu danh mục (Master Data Management) | `sys_masterdata_catalogs`, `sys_masterdata_attrs`, `sys_masterdata_items`, `sys_masterdata_item_names`, `sys_masterdata_reltypes`, `sys_masterdata_relations`, `sys_masterdata_catalog_roles` | Loại danh mục (phân loại, quy tắc mã, tự sinh mã, mức kiểm tra trùng tên, thuộc tính riêng, vai trò được sửa); mục danh mục dạng phẳng hoặc cây, tên đa ngôn ngữ; quan hệ giữa các danh mục; kiểm tra nhất quán và gộp mục trùng; xóa mềm, khôi phục, lịch sử thay đổi. Mẫu: quốc gia, 34 tỉnh thành, đơn vị tính, tiền tệ, ngành nghề. |
 
 ### 10.8. Module dùng chung
 
@@ -443,11 +477,12 @@ App5 hiện có 17 module hệ thống cung cấp nền tảng, 8 module dùng c
 | COM001 | Thông báo (Notification) | `com001notifications`, `com001recipients` | Chuông thông báo và hộp thư; chưa đọc/đã đọc, lọc, ẩn; gửi thủ công đến người dùng/vai trò/đơn vị (kèm đơn vị con)/toàn hệ thống; kiểm soát phạm vi; theo dõi tỷ lệ đã đọc; thu hồi và khôi phục; thông báo đa ngôn ngữ tự phát sinh từ Workflow, Approval và các chức năng hệ thống. |
 | COM002 | Tìm kiếm (Search) | `com002settings`, `com002sources`, `com002index`, `com002saved`, `com002logs` | Tìm kiếm tập trung nhiều module; chế độ thông minh/chính xác/chứa/nâng cao; không phân biệt dấu tiếng Việt; lọc theo loại/đơn vị/ngày; gợi ý khi gõ; lưu bộ lọc; nhật ký từ khóa không có kết quả; kết quả luôn tuân thủ quyền truy cập của người dùng; chỉ mục cập nhật qua cron hoặc từ module nghiệp vụ. |
 | COM003 | Tập tin (File) | `com003types`, `com003files`, `com003acl`, `com003access_logs` | Kho tập tin tập trung ngoài web root (`storage/files`), tên ngẫu nhiên; tải lên nhiều tập tin; tải về/xem trước; xóa mềm và khôi phục; quản lý loại tập tin, đuôi và dung lượng tối đa; chặn file thực thi, kiểm tra đuôi kép và MIME; chia sẻ theo người dùng/vai trò/đơn vị với quyền xem, tải, quản lý; nhật ký truy cập; tập tin đính kèm kế thừa quyền bản ghi cha. |
-| COM004 | Tài liệu (Document) | `com004categories`, `com004documents`, `com004versions`, `com004acl`, `com004history` | Danh mục dạng cây; soạn thảo trực tiếp hoặc đính kèm tập tin; mỗi lần lưu tạo phiên bản; xem lại và khôi phục bằng cách tạo phiên bản mới; quản lý lịch sử; tự cấp số bằng SYS009; phân loại công khai/nội bộ/mật; chia sẻ xem/sửa/chia sẻ/duyệt; luồng nháp → chờ duyệt → đã duyệt → lưu trữ; tìm kiếm và lọc. |
-| COM005 | Báo cáo (Report) | `com005settings`, `com005templates`, `com005access`, `com005runs` | Xây dựng mẫu báo cáo dùng chung; chọn nguồn dữ liệu, cột, bộ lọc, tham số, nhóm, thống kê, sắp xếp và biểu đồ; hỗ trợ dữ liệu tổng hợp xuyên module; không sử dụng SQL tự do; luôn áp dụng quyền xem của module nguồn; chia sẻ mẫu; xuất Excel/PDF/CSV/JSON; lịch sử chạy và cache kết quả qua SYS017. |
+| COM004 | Tài liệu (Document) | `com004categories`, `com004documents`, `com004versions`, `com004acl`, `com004history` | Danh mục dạng cây; soạn thảo trực tiếp hoặc đính kèm tập tin; mỗi lần lưu tạo phiên bản; xem lại và khôi phục bằng cách tạo phiên bản mới; quản lý lịch sử; tự cấp số bằng SYS_SEQUENCE; phân loại công khai/nội bộ/mật; chia sẻ xem/sửa/chia sẻ/duyệt; luồng nháp → chờ duyệt → đã duyệt → lưu trữ; tìm kiếm và lọc. |
+| COM005 | Báo cáo (Report) | `com005settings`, `com005templates`, `com005access`, `com005runs` | Xây dựng mẫu báo cáo dùng chung; chọn nguồn dữ liệu, cột, bộ lọc, tham số, nhóm, thống kê, sắp xếp và biểu đồ; hỗ trợ dữ liệu tổng hợp xuyên module; không sử dụng SQL tự do; luôn áp dụng quyền xem của module nguồn; chia sẻ mẫu; xuất Excel/PDF/CSV/JSON; lịch sử chạy và cache kết quả qua SYS_CACHE. |
 | COM006 | AI | `com006settings`, `com006models`, `com006model_roles`, `com006quotas`, `com006usage`, `com006conversations`, `com006messages`, `com006schemas`, `com006docs` | Hỏi đáp và tra cứu dữ liệu theo quyền người dùng; phân tích và dự báo chuỗi thời gian theo tháng; nhận diện loại tài liệu và trích xuất trường theo lược đồ (mẫu có sẵn: hóa đơn, hợp đồng, đơn đặt hàng); quản lý mô hình `builtin`, OpenAI và tương thích, Ollama, Anthropic, Google Gemini; giới hạn mô hình theo vai trò; hạn mức yêu cầu/ngày, token/tháng, chi phí/tháng; thống kê sử dụng và chi phí. |
 | COM007 | Nhập/Xuất (Import/Export) | `com007jobs`, `com007job_rows` | Nhập CSV/TSV/JSON/XLSX; chạy thử xác thực, báo lỗi từng dòng và xuất báo cáo lỗi; nhập trong giao dịch với chế độ chỉ thêm/chỉ cập nhật/thêm-hoặc-cập nhật; xử lý lỗi theo cấu hình; xuất CSV/TSV/XLSX/PDF/JSON theo phạm vi quyền; tập tin mẫu; lưu lịch sử và tập tin nguồn/kết quả qua COM003. |
 | COM008 | Trường tùy chỉnh (Custom Fields) | `com008fields`, `com008values` | Thêm trường mà không đổi cấu trúc bảng; các kiểu văn bản, văn bản dài, số, ngày, danh sách, hộp kiểm, email, điện thoại; bắt buộc, giá trị mặc định, thứ tự, gợi ý; điều kiện hiển thị `ma=giá trị` hoặc `ma!=giá trị`. |
+| COM009 | Quản lý mẫu (Template) | `com009templates`, `com009versions`, `com009contents`, `com009shares`, `com009modules` | Mẫu in chứng từ, hợp đồng, báo cáo, email, thông báo, tài liệu, biểu mẫu và khung bố cục; nội dung HTML/CSS đa ngôn ngữ; biến thay thế an toàn; bản nháp, phát hành, khôi phục phiên bản; phân quyền theo đơn vị; chia sẻ cho người dùng/vai trò/đơn vị và module nghiệp vụ; in/PDF, xuất HTML, Word, TXT. |
 
 ### 10.9. Module nghiệp vụ mẫu
 
@@ -460,8 +495,8 @@ App5 hiện có 17 module hệ thống cung cấp nền tảng, 8 module dùng c
 | Chế độ | Điều kiện | Kết quả |
 |---|---|---|
 | `none` | Đơn vị không cần phê duyệt | Sản phẩm được duyệt ngay |
-| `workflow` | Cần phê duyệt, bật "dùng quy trình" và có quy trình Active phù hợp | Chạy qua SYS006 |
-| `approval` | Cần phê duyệt, các trường hợp còn lại | Gửi thẳng đến SYS007 |
+| `workflow` | Cần phê duyệt, bật "dùng quy trình" và có quy trình Active phù hợp | Chạy qua SYS_WORKFLOW |
+| `approval` | Cần phê duyệt, các trường hợp còn lại | Gửi thẳng đến SYS_APPROVAL |
 
 - Cấu hình của đơn vị được kế thừa từ đơn vị cha gần nhất có thiết lập; nếu không có thì dùng giá trị mặc định của module.
 - Trạng thái: `draft`, `pending`, `approved`, `rejected`, `revision`, `cancelled`.
@@ -471,7 +506,7 @@ App5 hiện có 17 module hệ thống cung cấp nền tảng, 8 module dùng c
 
 Dữ liệu mẫu: chính sách `BSN001_PRODUCT` (Quản lý duyệt; giá từ 10 triệu thêm cấp Quản trị công ty), quy trình `WF_BSN001_PRODUCT` (Duyệt → Kiểm tra dữ liệu chuẩn → Kết thúc), sản phẩm `SP-001`, `SP-002`.
 
-BSN001 hiện chưa tích hợp đánh số (SYS009), tập tin đính kèm (COM003), nhập/xuất (COM007), tìm kiếm (COM002), báo cáo (COM005) và trường tùy chỉnh (COM008).
+BSN001 hiện chưa tích hợp đánh số (SYS_SEQUENCE), tập tin đính kèm (COM003), nhập/xuất (COM007), tìm kiếm (COM002), báo cáo (COM005) và trường tùy chỉnh (COM008).
 
 ---
 
@@ -642,8 +677,8 @@ Tập tin đính kèm chỉ được xem/tải khi người dùng có quyền xe
 - Quyền xem/sửa/chia sẻ/duyệt được kiểm tra theo từng tài liệu qua `Documents::perms($doc)`.
 - Thay đổi nội dung sử dụng `Documents::addVersion()`.
 - Khôi phục nội dung tạo phiên bản mới.
-- Phê duyệt tài liệu sử dụng quyền `com004.documents.approve`, không đi qua SYS007.
-- Có thể sử dụng SYS009 để tự động cấp số tài liệu theo loại `com004.documents`.
+- Phê duyệt tài liệu sử dụng quyền `com004.documents.approve`, không đi qua SYS_APPROVAL.
+- Có thể sử dụng SYS_SEQUENCE để tự động cấp số tài liệu theo loại `com004.documents`.
 
 ### 11.6. Import/Export
 
@@ -656,20 +691,20 @@ Tập tin đính kèm chỉ được xem/tải khi người dùng có quyền xe
 
 Dữ liệu nhập luôn đi qua `check()` để đảm bảo quyền và điều kiện nghiệp vụ.
 
-### 11.7. API (SYS021)
+### 11.7. API (SYS_API)
 
 Xác thực bằng header `Authorization: Bearer <key hoặc token>` hoặc `X-API-Key: <key>`.
 
 | Phương thức | Đường dẫn | Chức năng |
 |---|---|---|
-| GET | `/sys021/gateway` | Danh sách API mà key được dùng |
-| POST | `/sys021/gateway/token` | Đổi key lấy token ngắn hạn (mặc định 3600 giây) |
-| GET | `/sys021/gateway/data/{version}/{code}` | Đọc dữ liệu |
+| GET | `/sys_api/gateway` | Danh sách API mà key được dùng |
+| POST | `/sys_api/gateway/token` | Đổi key lấy token ngắn hạn (mặc định 3600 giây) |
+| GET | `/sys_api/gateway/data/{version}/{code}` | Đọc dữ liệu |
 
 Tham số đọc dữ liệu: `page`, `size`, `fields`, `sort` (thêm `-` phía trước để giảm dần), `filter[trường]=giá trị`.
 
 ```bash
-curl -H "X-API-Key: ak_..." "http://localhost/app5/sys021/gateway/data/v1/users?page=1&size=20&sort=-username"
+curl -H "X-API-Key: ak_..." "http://localhost/app5/sys_api/gateway/data/v1/users?page=1&size=20&sort=-username"
 ```
 
 - CSDL chỉ lưu SHA-256 của key, vì vậy phải lưu lại key ngay khi tạo.
@@ -677,14 +712,14 @@ curl -H "X-API-Key: ak_..." "http://localhost/app5/sys021/gateway/data/v1/users?
 - Lỗi có dạng `{"error":{"code":"...","status":401}}`; vượt giới hạn trả về 429 kèm `Retry-After`.
 - API mẫu: `users`, `nodes`, `documents` (phiên bản `v1`).
 
-### 11.8. Integration (SYS020)
+### 11.8. Integration (SYS_INTEGRATION)
 
 - **Push** lấy dữ liệu từ nguồn của COM005 theo quyền của người dùng được chọn (`run_as`), gửi theo lô dạng JSON.
-- **Pull** đọc mảng JSON (hoặc mảng trong `items`, `data`, `results`) và lưu vào `sys020inbox`. Dữ liệu kéo về không tự ghi vào bảng nghiệp vụ; module nghiệp vụ phải tự xử lý.
+- **Pull** đọc mảng JSON (hoặc mảng trong `items`, `data`, `results`) và lưu vào `sys_integration_inbox`. Dữ liệu kéo về không tự ghi vào bảng nghiệp vụ; module nghiệp vụ phải tự xử lý.
 - Ánh xạ trường (dùng cho push): mỗi dòng một cặp `trường_nguồn = trường_đích`.
 - Lỗi kết nối, HTTP 5xx, 408 và 429 được thử lại; các lỗi 4xx khác được coi là lỗi cấu hình và không thử lại.
 
-### 11.9. Scheduler (SYS022)
+### 11.9. Scheduler (SYS_SCHEDULER)
 
 Để thêm tác vụ, khai báo phương thức tĩnh nhận `array $params` và trả về chuỗi kết quả trong `app/config/scheduler.php`:
 
@@ -692,7 +727,7 @@ curl -H "X-API-Key: ak_..." "http://localhost/app5/sys021/gateway/data/v1/users?
 'bsn001.daily' => [\App\Modules\Bsn001\Jobs::class, 'daily', 'sch.h.bsn001_daily'],
 ```
 
-Phần tử thứ ba là khóa dịch. Sau đó tạo tác vụ trong SYS022; tham số có dạng `ten=gia tri`, phân cách bằng `;` hoặc xuống dòng. Ném exception để báo thất bại.
+Phần tử thứ ba là khóa dịch. Sau đó tạo tác vụ trong SYS_SCHEDULER; tham số có dạng `ten=gia tri`, phân cách bằng `;` hoặc xuống dòng. Ném exception để báo thất bại.
 
 ### 11.10. Custom Fields (COM008)
 
@@ -721,6 +756,67 @@ if ($model && $model['provider'] !== 'builtin') {
 - Dự báo dùng phương pháp thống kê (tuyến tính, trung bình trượt, Holt, mùa vụ), không cần mô hình ngoài.
 - Các mô hình ngoài trong dữ liệu mẫu đang tắt; cần nhập API key (nếu có), kiểm tra tên mô hình rồi bật.
 
+### 11.12. Cấu hình (SYS_CONFIG)
+
+Khai báo tham số ở **Cấu hình hệ thống → Danh mục tham số** (hoặc bằng SQL), rồi đọc trong mã:
+
+```php
+$max = (int) \App\Core\Config::get('bsn001.max_rows', '100');   // mã tham số, giá trị dự phòng
+```
+
+- Thứ tự ưu tiên: người dùng → chi nhánh → công ty → hệ thống → mặc định của tham số → giá trị dự phòng trong mã. Giá trị đã khóa ở cấp trên thì cấp dưới không ghi đè được.
+- Công ty và chi nhánh của người dùng lấy theo đơn vị chính, đi từ gốc cây tổ chức xuống. Phòng ban và nhóm không có cấu hình riêng.
+- Tham số tự thêm chỉ có tác dụng khi mã đọc nó. Có sẵn: `core.app_name`, `core.per_page`, `core.date_format`.
+- Cấu hình cũ của các module (`<module>settings`) chỉnh được ở cấp hệ thống; danh sách khai báo trong `app/config/sys_config_bridge.php`. Người sửa phải có thêm quyền toàn hệ thống của module gốc. Thay đổi làm ở màn hình cũ không vào lịch sử SYS_CONFIG. Địa chỉ hệ thống, danh mục thông báo email, email cảnh báo và đơn vị tiền AI vẫn chỉnh ở màn hình gốc.
+- Quyền `sys_config.*` mới chỉ super admin có; cấp cho vai trò khác ở SYS_ACL. Mục **Thiết lập của tôi** (menu tài khoản) chỉ cần đăng nhập.
+- Cài đặt có sẵn: chạy `database/upgrade_sys026.sql` (chạy lại được).
+
+### 11.13. Dữ liệu danh mục (SYS_MASTERDATA)
+
+Module nghiệp vụ đọc danh mục qua `\App\Core\MasterData` và **lưu mã** của mục (không lưu id):
+
+```php
+use App\Core\MasterData;
+
+MasterData::options('UNIT');                              // [mã => tên theo ngôn ngữ hiện tại], chỉ mục đang hoạt động
+MasterData::exists('UNIT', $code);                        // kiểm tra khi lưu
+MasterData::name('CURRENCY', 'VND');                      // hiển thị
+MasterData::get('CURRENCY', 'VND')['attrs']['decimals'];  // thuộc tính riêng
+MasterData::children('INDUSTRY', 'C');                    // mục con
+MasterData::related('PROVINCE_COUNTRY', 'VN-HN');         // mục được liên kết
+MasterData::related('PROVINCE_COUNTRY', 'VN', true);      // chiều ngược lại
+```
+
+- Khai báo cột đang dùng danh mục trong `app/config/sys_masterdata_usage.php` để chặn xóa/đổi mã/gộp mục đang dùng và để màn **Kiểm tra dữ liệu** đối chiếu giá trị lạ.
+- Danh mục dùng chung toàn hệ thống: sửa cần quyền phạm vi toàn hệ thống. Loại danh mục có chọn vai trò thì chỉ vai trò đó (gán trực tiếp) và super admin sửa được mục, quan hệ của loại đó.
+- Đọc danh mục bằng mã nguồn không cần quyền `sys_masterdata.*`. Dữ liệu được cache và tự làm mới khi thay đổi qua ứng dụng.
+- Nhập/xuất hàng loạt ở COM007 (khóa `LOẠI/MÃ`, ví dụ `UNIT/KG`; thuộc tính riêng và bản dịch chưa hỗ trợ). Báo cáo (COM005) và API (SYS_API) dùng nguồn dữ liệu `mdm_items`.
+- BSN001 gợi ý đơn vị tính từ danh mục `UNIT` (vẫn nhập tự do được).
+- Cài đặt có sẵn: chạy `database/upgrade_sys027.sql` (chạy lại được), rồi xóa `storage/cache/data/acl`. Quyền `sys_masterdata.*` mới chỉ super admin có.
+
+### 11.14. Mẫu dùng chung (COM009)
+
+Module nghiệp vụ gọi qua `\App\Core\Templates`; chỉ bản **đã phát hành** mới được dùng. Tham số `module` là bắt buộc: mẫu có module sở hữu chỉ dùng được bởi module đó và các module được chia sẻ.
+
+```php
+use App\Core\Templates;
+
+Templates::options('bsn001', 'print', 'bsn001.products', $nodeId);          // [mã => tên]
+$r = Templates::render('PRINT_PRODUCT', $vars, ['module' => 'bsn001', 'node_id' => $nodeId, 'lang' => 'vi']);
+// $r['subject'], $r['html'], $r['text'], $r['css'], $r['page'] (trang HTML hoàn chỉnh để in)
+Templates::email('EMAIL_ORDER_CONFIRM', [['email' => 'a@x.com', 'name' => 'A', 'lang' => 'vi']], $vars, ['module' => 'bsn001']);
+Templates::notify('NOTIFY_DUE', $userIds, $vars, ['module' => 'bsn001', 'link' => 'bsn001/products']);
+Templates::document('DOC_ANNOUNCEMENT', $vars, ['node_id' => $nodeId], ['module' => 'bsn001']);
+```
+
+- Mã để trống thì truyền `doc_type` và `type` để lấy mẫu mặc định (đơn vị gần nhất, rồi toàn hệ thống).
+- Module gọi phải tự kiểm tra quyền trên dữ liệu nghiệp vụ trước khi đưa vào `$vars`.
+- Cú pháp: `{{ten.con}}`, `{{tong|money}}` (`date`, `datetime`, `number`, `upper`, `lower`, `nl2br`), `{{#each dong}}…{{/each}}`, `{{#if co}}…{{else}}…{{/if}}`, `{{content}}` trong khung bố cục. Không chạy mã PHP; giá trị luôn được mã hóa; HTML/CSS được lọc theo danh sách trắng khi lưu và khi dựng.
+- PDF được tạo bằng hộp thoại in của trình duyệt. Tài liệu (COM004) chỉ nhận văn bản thường. Mẫu email SYS_EMAIL (thông báo hệ thống) giữ nguyên; COM009 có nút sao chép một lần sang mẫu riêng.
+- Thông tin mẫu (khổ giấy, khung, chia sẻ…) có hiệu lực ngay, không theo phiên bản.
+- Quyền `com009.templates.*` (`approve` = phát hành) mới chỉ super admin có; cấp cho vai trò khác ở SYS_ACL.
+- Cài đặt có sẵn: chạy `database/upgrade_com009.sql` (chạy lại được), rồi xóa `storage/cache/data/acl`.
+
 ---
 
 ## 12. Cron, Email, Backup, Security và Maintenance
@@ -744,15 +840,15 @@ Các tác vụ gồm:
 - Gộp thống kê và chạy quy tắc Cache.
 - Dọn lịch sử báo cáo.
 - Dọn lịch sử AI.
-- Chạy các tác vụ đến hạn của Scheduler (SYS022).
+- Chạy các tác vụ đến hạn của Scheduler (SYS_SCHEDULER).
 
-Tác vụ SYS022 có sẵn trong dữ liệu mẫu:
+Tác vụ SYS_SCHEDULER có sẵn trong dữ liệu mẫu:
 
 | Mã | Lịch | Chức năng |
 |---|---|---|
-| `INT_TICK` | Mỗi phút | Chạy tích hợp đến hạn (SYS020) |
-| `MAINT_TICK` | Mỗi phút | Cập nhật lịch bảo trì, gửi thông báo trước (SYS025) |
-| `SEC_SCAN` | 15 phút | Quét hành vi bất thường (SYS024) |
+| `INT_TICK` | Mỗi phút | Chạy tích hợp đến hạn (SYS_INTEGRATION) |
+| `MAINT_TICK` | Mỗi phút | Cập nhật lịch bảo trì, gửi thông báo trước (SYS_MAINTENANCE) |
+| `SEC_SCAN` | 15 phút | Quét hành vi bất thường (SYS_SECURITY) |
 | `API_PURGE`, `INT_PURGE`, `SCH_PURGE` | Hằng ngày, 02:00–02:20 | Dọn nhật ký và lịch sử |
 | `MAINT_CLEANUP` | Hằng ngày, 02:30 | Dọn dữ liệu tạm |
 
@@ -772,7 +868,7 @@ C:\xampp\php\php.exe C:\xampp\htdocs\app5\bin\cron.php
 * * * * * php /đường/dẫn/app5/bin/cron.php
 ```
 
-Không có cron thì email vẫn có thể gửi ngay sau mỗi yêu cầu nếu được bật trong SYS013, nhưng email hẹn giờ, thử lại và sao lưu theo lịch sẽ không hoạt động đúng theo thiết kế.
+Không có cron thì email vẫn có thể gửi ngay sau mỗi yêu cầu nếu được bật trong SYS_EMAIL, nhưng email hẹn giờ, thử lại và sao lưu theo lịch sẽ không hoạt động đúng theo thiết kế.
 
 ### 12.2. Email từ module nghiệp vụ
 
@@ -800,7 +896,7 @@ Mẫu email gắn với khóa thông báo (`event`) có thể tự động sử 
 
 ### 12.3. Cấu hình địa chỉ hệ thống
 
-Điền địa chỉ hệ thống trong SYS013, ví dụ:
+Điền địa chỉ hệ thống trong SYS_EMAIL, ví dụ:
 
 ```text
 http://erp.congty.local/app5
@@ -815,22 +911,22 @@ http://erp.congty.local/app5
 - Không sao lưu `config.php` và khóa `storage/.appkey`.
 - Phải tự lưu trữ hai thành phần này ở nơi an toàn.
 - Mất khóa `.appkey` sẽ phải nhập lại mật khẩu SMTP.
-- Khóa này cũng mã hóa API key của mô hình AI (COM006) và bí mật kết nối (SYS020); mất khóa thì phải nhập lại cả hai.
+- Khóa này cũng mã hóa API key của mô hình AI (COM006) và bí mật kết nối (SYS_INTEGRATION); mất khóa thì phải nhập lại cả hai.
 - Phục hồi cần quyền CREATE/DROP trên CSDL.
 - Kiểm tra sâu cần thêm quyền CREATE DATABASE.
-- Phục hồi chỉ ghi đè các bảng có trong bản sao lưu; các bảng `sys014*` không bị ảnh hưởng.
+- Phục hồi chỉ ghi đè các bảng có trong bản sao lưu; các bảng `sys_backup*` không bị ảnh hưởng.
 
-### 12.5. Xoay khóa mã hóa (SYS024)
+### 12.5. Xoay khóa mã hóa (SYS_SECURITY)
 
-- Chức năng xoay khóa mã hóa lại bí mật của SYS013, COM006, SYS020 bằng khóa mới và giữ khóa cũ tại `storage/.appkey.bak.<thời gian>`.
+- Chức năng xoay khóa mã hóa lại bí mật của SYS_EMAIL, COM006, SYS_INTEGRATION bằng khóa mới và giữ khóa cũ tại `storage/.appkey.bak.<thời gian>`.
 - Sao lưu CSDL trước khi xoay khóa và lưu lại `storage/.appkey` mới ở nơi an toàn.
 - Bí mật trong bản sao lưu CSDL tạo trước khi xoay chỉ giải mã được bằng khóa cũ; giữ khóa cũ chừng nào còn cần các bản đó.
 - Không đưa `storage/.appkey` và các file `.appkey.bak.*` lên Git (`.gitignore` đã loại trừ các file này).
 
-### 12.6. Chế độ bảo trì (SYS025)
+### 12.6. Chế độ bảo trì (SYS_MAINTENANCE)
 
 - Chế độ `block` trả về HTTP 503 cho người dùng đã đăng nhập, trừ quản trị hệ thống toàn quyền.
-- Cổng API không bị chặn bởi chế độ này; tắt API trong cài đặt SYS021 nếu cần.
+- Cổng API không bị chặn bởi chế độ này; tắt API trong cài đặt SYS_API nếu cần.
 - Việc chặn áp dụng theo thời gian đã đặt (có thể trễ khoảng 30 giây do cache); thông báo trước và kiểm tra sau bảo trì cần cron.
 
 ---
@@ -850,6 +946,8 @@ app/modules/bsn001/
 Khai báo module trong `Bootstrap::$modules` và `app/config/modules.php`.
 
 ### Bước 2. Quy ước bảng dữ liệu
+
+Bảng mới đặt tên `<mã module>_<thành phần>`, có `_` ở giữa: `sys_org_nodes` (không phải `sys_orgnodes`), `com010_items` (không phải `com010items`). Các bảng cũ như `sys_acl_roles` giữ nguyên tên.
 
 Bảng nghiệp vụ cần có:
 
@@ -916,7 +1014,7 @@ App5 sử dụng cấu trúc menu bên trái gồm 3 cấp:
 
 Nhóm menu mặc định được xác định từ tiền tố mã module:
 
-- `sys001`, `sys002`...: Nhóm Hệ thống (`sys`).
+- `sys_lang`, `sys_org`, `sys_user`...: Nhóm Hệ thống (`sys`).
 - `com001`, `com002`...: Nhóm Dùng chung (`com`).
 - `bsn001`, `bsn002`...: Nhóm Nghiệp vụ (`bsn`).
 
@@ -965,7 +1063,7 @@ Các cơ chế bảo mật đã được triển khai:
 - CAPTCHA sử dụng một lần.
 - CSRF cho mọi yêu cầu POST.
 - Xuất CSV có cơ chế chống CSV Injection.
-- Phiên đăng nhập lưu trong database (`sys003sessions`), có thể thu hồi.
+- Phiên đăng nhập lưu trong database (`sys_user_sessions`), có thể thu hồi.
 - Đổi hoặc đặt lại mật khẩu sẽ thu hồi các phiên khác.
 - Chống leo thang đặc quyền: chỉ cấp được quyền/vai trò mà người dùng đang có; không sửa, khóa, xóa hay đặt lại mật khẩu của người có quyền cao hơn mình; API key và tác vụ tích hợp chỉ chạy dưới tên người mình quản lý được.
 - Cấu hình dùng chung toàn hệ thống chỉ sửa được khi quyền có phạm vi toàn hệ thống.
@@ -978,11 +1076,11 @@ Các cơ chế bảo mật đã được triển khai:
 - Sao lưu và phục hồi chỉ dành cho quản trị toàn quyền.
 - Kiểm tra chống zip-slip khi phục hồi dữ liệu.
 
-Bổ sung từ COM006 và SYS020–SYS024:
+Bổ sung từ COM006 và SYS_INTEGRATION–SYS_SECURITY:
 
 - API key của mô hình AI và bí mật kết nối tích hợp cũng được mã hóa AES-256-GCM.
 - Key và token của cổng API chỉ lưu dạng SHA-256; quyền theo người dùng gắn với key.
-- Chính sách mật khẩu, giới hạn phiên, danh sách IP và cảnh báo hành vi bất thường cấu hình tại SYS024. Địa chỉ loopback luôn được phép để tránh tự khóa máy chủ.
+- Chính sách mật khẩu, giới hạn phiên, danh sách IP và cảnh báo hành vi bất thường cấu hình tại SYS_SECURITY. Địa chỉ loopback luôn được phép để tránh tự khóa máy chủ.
 - Chatbot che email và số điện thoại trong câu hỏi hiện tại và dữ liệu ngữ cảnh trước khi gửi đến mô hình ngoài (`mask_pii`, mặc định bật). Lịch sử hội thoại gửi kèm và văn bản tài liệu cần trích xuất chưa được che; với tài liệu nhạy cảm nên dùng engine nội bộ hoặc mô hình trong LAN.
 - Kết nối AI và tích hợp chỉ cho phép HTTP/HTTPS, không theo chuyển hướng và chặn địa chỉ link-local/metadata.
 
@@ -1000,7 +1098,7 @@ Khi chưa bật SMTP, nội dung email được ghi vào:
 storage/logs/mail.log
 ```
 
-Có thể cấu hình SMTP nội bộ trong SYS013 hoặc `app/config/config.php` theo cơ chế dự phòng.
+Có thể cấu hình SMTP nội bộ trong SYS_EMAIL hoặc `app/config/config.php` theo cơ chế dự phòng.
 
 **Lưu ý:** Các cơ chế trên không thay thế việc kiểm thử bảo mật tổng thể trước khi đưa hệ thống vào vận hành thực tế.
 
@@ -1041,6 +1139,44 @@ database/upgrade_menu_app_groups.sql
 
 `upgrade_com007_com008.sql` (chạy sau cùng) chuyển SYS012 thành COM007 và SYS023 thành COM008. Sau đó không chạy lại phần tương ứng trong `upgrade_sys010_sys012.sql` và `upgrade_sys020_sys025.sql`.
 
+`upgrade_sys_org.sql` đổi mã SYS002 thành SYS_ORG và bảng `sys002nodes` thành `sys_org_nodes`. **Chạy sau cùng**, sau mọi file nâng cấp khác (kể cả `upgrade_security_2`, `upgrade_sys026`, `upgrade_sys027`, `upgrade_com009`); sau đó không chạy lại các file cũ có tạo khóa ngoại tới `sys002nodes`. Chạy xong cần xóa cache như dưới đây.
+
+`upgrade_sys_user.sql` đổi mã SYS003 thành SYS_USER và các bảng `sys003*` thành `sys_user_*`. Chạy sau cùng, cùng đợt với `upgrade_sys_org.sql`; sau đó không chạy lại các file nâng cấp cũ còn trỏ tới `sys003*`. Chạy xong cần xóa cache.
+
+`upgrade_sys_acl.sql` đổi mã SYS004 thành SYS_ACL và các bảng `sys004*` thành `sys_acl_*`. Chạy sau cùng, theo thứ tự `upgrade_sys_org` → `upgrade_sys_user` → `upgrade_sys_acl`; sau đó không chạy lại các file cũ còn trỏ tới `sys004*`. Chạy xong cần xóa cache.
+
+`upgrade_sys_security.sql` đổi mã SYS024 thành SYS_SECURITY và các bảng `sys024*` thành `sys_security_*`. Chạy sau `upgrade_sys_acl.sql`. Chạy xong cần xóa cache.
+
+`upgrade_sys_workflow.sql` đổi mã SYS006 thành SYS_WORKFLOW và các bảng `sys006*` thành `sys_workflow_*`. Chạy sau `upgrade_sys_security.sql`. Chạy xong cần xóa cache.
+
+`upgrade_sys_approval.sql` đổi mã SYS007 thành SYS_APPROVAL và các bảng `sys007*` thành `sys_approval_*`. Chạy sau `upgrade_sys_workflow.sql`. Chạy xong cần xóa cache.
+
+`upgrade_sys_sequence.sql` đổi mã SYS009 thành SYS_SEQUENCE và các bảng `sys009*` thành `sys_sequence_*`. Chạy sau `upgrade_sys_approval.sql`. Chạy xong cần xóa cache.
+
+`upgrade_sys_lang.sql` đổi mã SYS001 thành SYS_LANG và các bảng `sys001*` thành `sys_lang_*`. Chạy sau cùng, sau `upgrade_sys_sequence.sql`; sau đó không chạy lại các file nâng cấp cũ còn ghi vào `sys001keys`. Chạy xong cần xóa cache.
+
+`upgrade_sys_email.sql` đổi mã SYS013 thành SYS_EMAIL và các bảng `sys013*` thành `sys_email_*`. Chạy sau `upgrade_sys_lang.sql`. Chạy xong cần xóa cache.
+
+`upgrade_sys_integration.sql` đổi mã SYS020 thành SYS_INTEGRATION và các bảng `sys020*` thành `sys_integration_*`. Chạy sau `upgrade_sys_email.sql`. Chạy xong cần xóa cache.
+
+`upgrade_sys_api.sql` đổi mã SYS021 thành SYS_API và các bảng `sys021*` thành `sys_api_*`. Chạy sau `upgrade_sys_integration.sql`, rồi xóa cache. **Địa chỉ cổng API đổi từ `/sys021/gateway` thành `/sys_api/gateway`**, các hệ thống đang gọi API phải sửa theo.
+
+`upgrade_sys_scheduler.sql` đổi mã SYS022 thành SYS_SCHEDULER và các bảng `sys022*` thành `sys_scheduler_*`. Chạy sau `upgrade_sys_api.sql`, rồi xóa cache. Nên dừng cron trong lúc nâng cấp.
+
+`upgrade_sys_monitor.sql` đổi mã SYS015 thành SYS_MONITOR và các bảng `sys015*` thành `sys_monitor_*`. Chạy sau `upgrade_sys_scheduler.sql`, rồi xóa cache. Sau file này không chạy lại các file đổi tên trước còn cập nhật `sys015perf`.
+
+`upgrade_sys_log.sql` đổi mã SYS005 thành SYS_LOG và hai bảng nhật ký `sys005*` thành `sys_log_*`, giữ nguyên nội dung nhật ký. Chạy sau `upgrade_sys_monitor.sql`, rồi xóa cache.
+
+`upgrade_sys_cache.sql` đổi mã SYS017 thành SYS_CACHE và các bảng `sys017*` thành `sys_cache_*`. Chạy sau `upgrade_sys_log.sql`, rồi xóa cache.
+
+`upgrade_sys_backup.sql` đổi mã SYS014 thành SYS_BACKUP và các bảng `sys014*` thành `sys_backup_*`. Chạy sau `upgrade_sys_cache.sql`, rồi xóa cache. **Các bản sao lưu tạo trước khi đổi tên bảng chứa tên bảng cũ, không phục hồi thẳng vào hệ thống mới được.** Sau khi nâng cấp hãy tạo ngay một bản sao lưu mới.
+
+`upgrade_sys_masterdata.sql` đổi mã SYS027 thành SYS_MASTERDATA và các bảng `sys027*` thành `sys_masterdata_*`. Chạy sau `upgrade_sys_backup.sql` (và sau `upgrade_sys027.sql`), rồi xóa cache.
+
+`upgrade_sys_maintenance.sql` đổi mã SYS025 thành SYS_MAINTENANCE và các bảng `sys025*` thành `sys_maintenance_*`. Chạy sau `upgrade_sys_masterdata.sql`, rồi xóa cache.
+
+`upgrade_sys_config.sql` đổi mã SYS026 thành SYS_CONFIG và các bảng `sys026*` thành `sys_config_*`. Chạy sau `upgrade_sys_maintenance.sql` (và sau `upgrade_sys026.sql`), rồi xóa cache.
+
 **Sau khi chạy các file `upgrade_com*`:** xóa cache (các file `*.cache` trong `storage/cache/data` và `storage/cache/lang_*.php`), nếu không người dùng có thể gặp lỗi 403 do cache quyền cũ.
 
 Các file nâng cấp được thiết kế để có thể chạy lại an toàn. Phần dữ liệu mẫu ở cuối file là tùy chọn.
@@ -1061,8 +1197,8 @@ Nếu giao diện chưa hiện bản dịch mới sau khi import, xóa `storage/
 - Cache lưu trên tập tin tại `storage/cache/data`, không yêu cầu Redis hoặc Memcached.
 - Trên Windows, Monitoring lấy CPU/RAM qua PowerShell/WMI và cần bật `shell_exec` cho chức năng này.
 - Các tác vụ định kỳ yêu cầu cấu hình cron mỗi phút.
-- API (SYS021) chỉ đọc, tối đa 5.000 dòng đầu mỗi truy vấn.
-- Tích hợp (SYS020) giới hạn số dòng mỗi lần chạy theo cài đặt `max_rows` (dữ liệu mẫu: 500) và phản hồi tối đa 4 MB.
+- API (SYS_API) chỉ đọc, tối đa 5.000 dòng đầu mỗi truy vấn.
+- Tích hợp (SYS_INTEGRATION) giới hạn số dòng mỗi lần chạy theo cài đặt `max_rows` (dữ liệu mẫu: 500) và phản hồi tối đa 4 MB.
 - AI đọc tối đa 30 trang đầu của PDF có văn bản và OCR 3 trang đầu của PDF quét; văn bản tối đa 200.000 ký tự.
 - `bin/auto_cron.bat` chạy `bin/cron.php` lặp lại mỗi 60 giây, dùng thay cho Task Scheduler khi thử nghiệm. File tự nhận thư mục cài đặt và cần `php` có trong `PATH`.
 

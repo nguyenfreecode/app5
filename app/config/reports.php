@@ -9,10 +9,10 @@
  * Module nghiep vu moi: them 1 dataset (nho dung quy tac xem cua module) la bao cao duoc phan quyen dung nhu cac module khac.
  */
 $ym = fn(string $col) => "DATE_FORMAT($col, '%Y-%m')";
-$nodeJoin = ' LEFT JOIN sys002nodes n ON n.id = t.node_id';
+$nodeJoin = ' LEFT JOIN sys_org_nodes n ON n.id = t.node_id';
 return [
     'users' => [
-        'label' => 'rpt.ds.users', 'icon' => 'bi-person-badge', 'perm' => 'sys003.users.view', 'from' => 'sys003users t', 'where' => 't.deleted_at IS NULL', 'visible' => 'users', 'order' => 't.id DESC',
+        'label' => 'rpt.ds.users', 'icon' => 'bi-person-badge', 'perm' => 'sys_user.users.view', 'from' => 'sys_user_users t', 'where' => 't.deleted_at IS NULL', 'visible' => 'users', 'order' => 't.id DESC',
         'fields' => [
             'username' => ['rpt.f.username', 't.username', 'text'],
             'full_name' => ['rpt.f.full_name', 't.full_name', 'text'],
@@ -25,7 +25,7 @@ return [
         ],
     ],
     'nodes' => [
-        'label' => 'rpt.ds.nodes', 'icon' => 'bi-building', 'perm' => 'sys002.nodes.view', 'from' => 'sys002nodes t', 'where' => 't.deleted_at IS NULL', 'visible' => 'nodes', 'order' => 't.path',
+        'label' => 'rpt.ds.nodes', 'icon' => 'bi-building', 'perm' => 'sys_org.nodes.view', 'from' => 'sys_org_nodes t', 'where' => 't.deleted_at IS NULL', 'visible' => 'nodes', 'order' => 't.path',
         'fields' => [
             'code' => ['rpt.f.code', 't.code', 'text'],
             'name' => ['rpt.f.name', 't.name', 'text'],
@@ -35,8 +35,20 @@ return [
             'created_ym' => ['rpt.f.created_ym', $ym('t.created_at'), 'text'],
         ],
     ],
+    'mdm_items' => [
+        'label' => 'rpt.ds.mdm_items', 'icon' => 'bi-collection', 'perm' => 'sys_masterdata.items.view',
+        'from' => 'sys_masterdata_items t JOIN sys_masterdata_catalogs c ON c.id = t.catalog_id AND c.deleted_at IS NULL LEFT JOIN sys_masterdata_items p ON p.id = t.parent_id',
+        'where' => 't.deleted_at IS NULL', 'visible' => fn(int $uid) => ['1=1', []], 'order' => 'c.code, t.sort_order, t.code',
+        'fields' => [
+            'catalog' => ['rpt.f.catalog', 'c.code', 'text'],
+            'code' => ['rpt.f.code', 't.code', 'text'],
+            'name' => ['rpt.f.name', 't.name', 'text'],
+            'parent_code' => ['rpt.f.parent_code', 'p.code', 'text'],
+            'status' => ['rpt.f.status', 't.status', 'enum', ['active', 'inactive']],
+        ],
+    ],
     'documents' => [
-        'label' => 'rpt.ds.documents', 'icon' => 'bi-journal-text', 'perm' => '', 'from' => 'com004documents t' . $nodeJoin . ' LEFT JOIN sys003users o ON o.id = t.owner_id', 'where' => 't.deleted_at IS NULL', 'visible' => 'documents', 'order' => 't.id DESC',
+        'label' => 'rpt.ds.documents', 'icon' => 'bi-journal-text', 'perm' => '', 'from' => 'com004documents t' . $nodeJoin . ' LEFT JOIN sys_user_users o ON o.id = t.owner_id', 'where' => 't.deleted_at IS NULL', 'visible' => 'documents', 'order' => 't.id DESC',
         'fields' => [
             'doc_no' => ['rpt.f.doc_no', 't.doc_no', 'text'],
             'title' => ['rpt.f.title', 't.title', 'text'],
@@ -51,7 +63,7 @@ return [
         ],
     ],
     'files' => [
-        'label' => 'rpt.ds.files', 'icon' => 'bi-paperclip', 'perm' => '', 'from' => 'com003files t' . $nodeJoin . ' LEFT JOIN sys003users o ON o.id = t.owner_id', 'where' => 't.deleted_at IS NULL', 'visible' => 'files', 'order' => 't.id DESC',
+        'label' => 'rpt.ds.files', 'icon' => 'bi-paperclip', 'perm' => '', 'from' => 'com003files t' . $nodeJoin . ' LEFT JOIN sys_user_users o ON o.id = t.owner_id', 'where' => 't.deleted_at IS NULL', 'visible' => 'files', 'order' => 't.id DESC',
         'fields' => [
             'original_name' => ['rpt.f.file_name', 't.original_name', 'text'],
             'ext' => ['rpt.f.ext', 't.ext', 'text'],
@@ -66,7 +78,7 @@ return [
         ],
     ],
     'requests' => [
-        'label' => 'rpt.ds.requests', 'icon' => 'bi-check2-square', 'perm' => '', 'from' => 'sys007requests t' . $nodeJoin . ' LEFT JOIN sys003users r ON r.id = t.requester_id', 'where' => '1=1', 'visible' => 'requests', 'order' => 't.id DESC',
+        'label' => 'rpt.ds.requests', 'icon' => 'bi-check2-square', 'perm' => '', 'from' => 'sys_approval_requests t' . $nodeJoin . ' LEFT JOIN sys_user_users r ON r.id = t.requester_id', 'where' => '1=1', 'visible' => 'requests', 'order' => 't.id DESC',
         'fields' => [
             'doc_type' => ['rpt.f.doc_type', 't.doc_type', 'text'],
             'title' => ['rpt.f.title', 't.title', 'text'],
@@ -80,7 +92,7 @@ return [
         ],
     ],
     'instances' => [
-        'label' => 'rpt.ds.instances', 'icon' => 'bi-bezier2', 'perm' => '', 'from' => 'sys006instances t' . $nodeJoin, 'where' => '1=1', 'visible' => 'instances', 'order' => 't.id DESC',
+        'label' => 'rpt.ds.instances', 'icon' => 'bi-bezier2', 'perm' => '', 'from' => 'sys_workflow_instances t' . $nodeJoin, 'where' => '1=1', 'visible' => 'instances', 'order' => 't.id DESC',
         'fields' => [
             'doc_type' => ['rpt.f.doc_type', 't.doc_type', 'text'],
             'title' => ['rpt.f.title', 't.title', 'text'],
@@ -92,7 +104,7 @@ return [
         ],
     ],
     'issued' => [
-        'label' => 'rpt.ds.issued', 'icon' => 'bi-hash', 'perm' => 'sys009.issued.view', 'from' => 'sys009issued t' . $nodeJoin . ' LEFT JOIN sys003users u ON u.id = t.issued_by', 'where' => '1=1', 'visible' => 'issued', 'order' => 't.id DESC',
+        'label' => 'rpt.ds.issued', 'icon' => 'bi-hash', 'perm' => 'sys_sequence.issued.view', 'from' => 'sys_sequence_issued t' . $nodeJoin . ' LEFT JOIN sys_user_users u ON u.id = t.issued_by', 'where' => '1=1', 'visible' => 'issued', 'order' => 't.id DESC',
         'fields' => [
             'code' => ['rpt.f.code', 't.code', 'text'],
             'doc_type' => ['rpt.f.doc_type', 't.doc_type', 'text'],
@@ -104,7 +116,7 @@ return [
         ],
     ],
     'oplogs' => [
-        'label' => 'rpt.ds.oplogs', 'icon' => 'bi-activity', 'perm' => 'sys005.operations.view', 'from' => 'sys005operation_logs t', 'where' => '1=1', 'visible' => fn(int $uid) => ['1=1', []], 'order' => 't.id DESC',
+        'label' => 'rpt.ds.oplogs', 'icon' => 'bi-activity', 'perm' => 'sys_log.operations.view', 'from' => 'sys_log_operation_logs t', 'where' => '1=1', 'visible' => fn(int $uid) => ['1=1', []], 'order' => 't.id DESC',
         'fields' => [
             'username' => ['rpt.f.username', 't.username', 'text'],
             'module' => ['rpt.f.module', 't.module', 'text'],
@@ -117,7 +129,7 @@ return [
         ],
     ],
     'incidents' => [
-        'label' => 'rpt.ds.incidents', 'icon' => 'bi-exclamation-octagon', 'perm' => 'sys015.incidents.view', 'from' => 'sys015incidents t', 'where' => 't.deleted_at IS NULL', 'visible' => fn(int $uid) => ['1=1', []], 'order' => 't.id DESC',
+        'label' => 'rpt.ds.incidents', 'icon' => 'bi-exclamation-octagon', 'perm' => 'sys_monitor.incidents.view', 'from' => 'sys_monitor_incidents t', 'where' => 't.deleted_at IS NULL', 'visible' => fn(int $uid) => ['1=1', []], 'order' => 't.id DESC',
         'fields' => [
             'check_code' => ['rpt.f.check', 't.check_code', 'text'],
             'severity' => ['rpt.f.severity', 't.severity', 'enum', ['warning', 'critical']],
@@ -133,11 +145,11 @@ return [
         'label' => 'rpt.ds.overview', 'icon' => 'bi-diagram-3', 'perm' => '', 'where' => '1=1', 'order' => 't.created_at DESC',
         'from' => function (int $uid): array {
             $parts = [
-                'requests' => ['sys007requests', 't.status', 't.created_at', 't.node_id', ''],
-                'instances' => ['sys006instances', 't.status', 't.created_at', 't.node_id', ''],
+                'requests' => ['sys_approval_requests', 't.status', 't.created_at', 't.node_id', ''],
+                'instances' => ['sys_workflow_instances', 't.status', 't.created_at', 't.node_id', ''],
                 'documents' => ['com004documents', 't.status', 't.created_at', 't.node_id', 't.deleted_at IS NULL'],
                 'files' => ['com003files', "t.visibility", 't.created_at', 't.node_id', 't.deleted_at IS NULL'],
-                'issued' => ['sys009issued', "'issued'", 't.issued_at', 't.node_id', ''],
+                'issued' => ['sys_sequence_issued', "'issued'", 't.issued_at', 't.node_id', ''],
             ];
             $search = \App\Core\Search\Search::config();
             $sql = [];
@@ -154,7 +166,7 @@ return [
             if (!$sql) {
                 $sql[] = "SELECT 'none' AS entity, 0 AS rid, '' AS status, NULL AS created_at, NULL AS node_id FROM DUAL WHERE 1=0";
             }
-            return ['(' . implode(' UNION ALL ', $sql) . ') t LEFT JOIN sys002nodes n ON n.id = t.node_id', $bind];
+            return ['(' . implode(' UNION ALL ', $sql) . ') t LEFT JOIN sys_org_nodes n ON n.id = t.node_id', $bind];
         },
         'visible' => fn(int $uid) => ['1=1', []],
         'fields' => [

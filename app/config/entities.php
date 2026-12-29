@@ -7,7 +7,8 @@ declare(strict_types=1);
  *   'bsn001.products' => \App\Modules\Bsn001\Io\ProductsEntity::class,
  */
 return [
-    'sys002.nodes' => \App\Core\Io\NodesEntity::class,
-    'sys003.users' => \App\Core\Io\UsersEntity::class,
-    'sys009.rules' => \App\Core\Io\RulesEntity::class,
+    'sys_org.nodes' => \App\Core\Io\NodesEntity::class,
+    'sys_user.users' => \App\Core\Io\UsersEntity::class,
+    'sys_sequence.rules' => \App\Core\Io\RulesEntity::class,
+    'sys_masterdata.items' => \App\Core\Io\CatalogItemsEntity::class,
 ];

@@ -1,0 +1,50 @@
+<div class="card">
+  <div class="card-header"><h3 class="card-title"><?= e(t('mdm.reltypes')) ?></h3></div>
+  <div class="card-body p-0 table-responsive"><table class="table table-hover mb-0">
+    <thead><tr><th><?= e(t('field.code')) ?></th><th><?= e(t('field.name')) ?></th><th><?= e(t('mdm.from')) ?></th><th><?= e(t('mdm.to')) ?></th><th><?= e(t('mdm.cardinality')) ?></th><th><?= e(t('mdm.pairs')) ?></th><th style="width:1%"></th></tr></thead>
+    <tbody>
+    <?php foreach ($types as $r): ?>
+      <tr class="<?= $type && $type['id'] === $r['id'] ? 'table-active' : '' ?>"><td><a href="?type=<?= (int) $r['id'] ?>"><?= e($r['code']) ?></a></td><td><?= e($r['name']) ?></td><td><?= e($r['from_name']) ?></td><td><?= e($r['to_name']) ?></td><td><?= e(t('mdm.card.' . $r['cardinality'])) ?></td><td><?= (int) $r['n'] ?></td>
+        <td><?php if (can('sys_masterdata.relations.delete') && !(int) $r['n']): ?><form method="post" action="<?= url('sys_masterdata/relations/type-delete') ?>" data-confirm="<?= e(t('msg.confirm_delete')) ?>"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $r['id'] ?>"><button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button></form><?php endif; ?></td></tr>
+    <?php endforeach; ?>
+    <?php if (!$types): ?><tr><td colspan="7" class="text-center text-muted"><?= e(t('common.no_data')) ?></td></tr><?php endif; ?>
+    </tbody></table></div>
+  <?php if (can('sys_masterdata.relations.add')): ?>
+  <div class="card-footer"><form method="post" action="<?= url('sys_masterdata/relations/type-save') ?>" class="row g-2"><?= csrf_field() ?>
+    <div class="col-md-2"><input class="form-control form-control-sm" name="code" maxlength="40" placeholder="<?= e(t('field.code')) ?>" required></div>
+    <div class="col-md-3"><input class="form-control form-control-sm" name="name" maxlength="150" placeholder="<?= e(t('field.name')) ?>" required></div>
+    <?php foreach (['from_catalog_id' => 'mdm.from', 'to_catalog_id' => 'mdm.to'] as $n => $label): ?>
+      <div class="col-md-2"><select class="form-select form-select-sm" name="<?= $n ?>" required><option value=""><?= e(t($label)) ?></option><?php foreach ($catalogs as $c): ?><option value="<?= (int) $c['id'] ?>"><?= e($c['code'] . ' · ' . $c['name']) ?></option><?php endforeach; ?></select></div>
+    <?php endforeach; ?>
+    <div class="col-md-2"><select class="form-select form-select-sm" name="cardinality"><?php foreach (\App\Modules\Sys_masterdata\Svc::CARDS as $card): ?><option value="<?= $card ?>"><?= e(t('mdm.card.' . $card)) ?></option><?php endforeach; ?></select></div>
+    <div class="col-auto"><button class="btn btn-sm btn-primary"><i class="bi bi-plus-lg"></i> <?= e(t('common.add')) ?></button></div>
+  </form></div>
+  <?php endif; ?>
+</div>
+<?php if ($type): ?>
+<div class="card">
+  <div class="card-header"><form method="get" class="row g-2"><input type="hidden" name="type" value="<?= (int) $type['id'] ?>">
+    <div class="col-auto"><strong><?= e($type['name']) ?></strong></div>
+    <div class="col-auto ms-auto"><input type="search" class="form-control form-control-sm" name="q" value="<?= e($q) ?>" placeholder="<?= e(t('common.search')) ?>"></div>
+    <div class="col-auto"><button class="btn btn-sm btn-outline-primary"><i class="bi bi-search"></i></button></div>
+  </form></div>
+  <?php if ($canEdit && can('sys_masterdata.relations.add')): ?>
+  <div class="card-body border-bottom"><form method="post" action="<?= url('sys_masterdata/relations/add') ?>" class="row g-2"><?= csrf_field() ?><input type="hidden" name="type_id" value="<?= (int) $type['id'] ?>">
+    <?php foreach (['from_item_id' => [$fromItems, $type['from_name']], 'to_item_id' => [$toItems, $type['to_name']]] as $n => [$opts, $label]): ?>
+      <div class="col-md-5"><select class="form-select form-select-sm" name="<?= $n ?>" required><option value=""><?= e($label) ?></option><?php foreach ($opts as $oid => $ol): ?><option value="<?= (int) $oid ?>"><?= e($ol) ?></option><?php endforeach; ?></select></div>
+    <?php endforeach; ?>
+    <div class="col-auto"><button class="btn btn-sm btn-primary"><i class="bi bi-link-45deg"></i> <?= e(t('common.add')) ?></button></div>
+  </form></div>
+  <?php endif; ?>
+  <div class="card-body p-0 table-responsive"><table class="table table-striped mb-0">
+    <thead><tr><th><?= e($type['from_name']) ?></th><th><?= e($type['to_name']) ?></th><th style="width:1%"></th></tr></thead>
+    <tbody>
+    <?php foreach ($pg['rows'] as $r): ?>
+      <tr><td><?= e($r['from_code'] . ' · ' . $r['from_name']) ?></td><td><?= e($r['to_code'] . ' · ' . $r['to_name']) ?></td>
+        <td><?php if ($canEdit && can('sys_masterdata.relations.delete')): ?><form method="post" action="<?= url('sys_masterdata/relations/delete') ?>" data-confirm="<?= e(t('msg.confirm_delete')) ?>"><?= csrf_field() ?><input type="hidden" name="type_id" value="<?= (int) $type['id'] ?>"><input type="hidden" name="id" value="<?= (int) $r['id'] ?>"><button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button></form><?php endif; ?></td></tr>
+    <?php endforeach; ?>
+    <?php if (!$pg['rows']): ?><tr><td colspan="3" class="text-center text-muted"><?= e(t('common.no_data')) ?></td></tr><?php endif; ?>
+    </tbody></table></div>
+  <div class="card-footer"><?php $this->partial('partials/pager', ['pg' => $pg]); ?></div>
+</div>
+<?php endif; ?>

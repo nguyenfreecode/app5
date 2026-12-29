@@ -19,6 +19,24 @@ final class Totp
         return !empty($user['totp_enabled_at']);
     }
 
+    /** Bat buoc voi tai khoan duoc truy cap tu Internet va moi tai khoan quan tri (super, quan ly tai khoan / vai tro / thiet lap). */
+    public static function required(array $user): bool
+    {
+        if ((int) $user['allow_internet']) {
+            return true;
+        }
+        $acl = di('acl');
+        if ($acl->isSuper()) {
+            return true;
+        }
+        foreach (['sys_user.users.add', 'sys_user.users.edit', 'sys_user.settings.edit', 'sys_acl.roles.edit', 'sys_acl.userroles.edit'] as $code) {
+            if ($acl->can($code)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** Khoa 160 bit dang Base32 (32 ky tu). */
     public static function newSecret(): string
     {
@@ -88,35 +106,35 @@ final class Totp
             $last = $user['totp_last_step'] === null ? null : (int) $user['totp_last_step'];
             $step = self::match(Secret::decrypt($user['totp_secret_enc']), $input, $last);
             // dieu kien trong UPDATE: hai yeu cau song song khong dung chung duoc mot ma
-            return $step !== null && Repo::affected('UPDATE sys003users SET totp_last_step = ? WHERE id = ? AND (totp_last_step IS NULL OR totp_last_step < ?)', [$step, $user['id'], $step]) === 1;
+            return $step !== null && Repo::affected('UPDATE sys_user_users SET totp_last_step = ? WHERE id = ? AND (totp_last_step IS NULL OR totp_last_step < ?)', [$step, $user['id'], $step]) === 1;
         }
-        return $input !== '' && Repo::affected('UPDATE sys003recovery_codes SET used_at = ? WHERE user_id = ? AND code_hash = ? AND used_at IS NULL',
+        return $input !== '' && Repo::affected('UPDATE sys_user_recovery_codes SET used_at = ? WHERE user_id = ? AND code_hash = ? AND used_at IS NULL',
             [Repo::now(), $user['id'], self::hashRecovery($input)]) === 1;
     }
 
     /** @return string[] ma du phong moi (chi hien mot lan, CSDL chi luu ban bam) */
     public static function newRecoveryCodes(int $uid): array
     {
-        Repo::exec('DELETE FROM sys003recovery_codes WHERE user_id = ?', [$uid]);
+        Repo::exec('DELETE FROM sys_user_recovery_codes WHERE user_id = ?', [$uid]);
         $codes = [];
         for ($i = 0; $i < self::RECOVERY_COUNT; $i++) {
             $c = bin2hex(random_bytes(6));
             $codes[] = substr($c, 0, 4) . '-' . substr($c, 4, 4) . '-' . substr($c, 8, 4);
-            Repo::exec('INSERT INTO sys003recovery_codes (user_id, code_hash, created_at) VALUES (?,?,?)', [$uid, self::hashRecovery($c), Repo::now()]);
+            Repo::exec('INSERT INTO sys_user_recovery_codes (user_id, code_hash, created_at) VALUES (?,?,?)', [$uid, self::hashRecovery($c), Repo::now()]);
         }
         return $codes;
     }
 
     public static function codesLeft(int $uid): int
     {
-        return (int) Repo::val('SELECT COUNT(*) FROM sys003recovery_codes WHERE user_id = ? AND used_at IS NULL', [$uid]);
+        return (int) Repo::val('SELECT COUNT(*) FROM sys_user_recovery_codes WHERE user_id = ? AND used_at IS NULL', [$uid]);
     }
 
     /** @return string[] ma du phong */
     public static function enable(int $uid, string $secret, int $step): array
     {
         return Repo::tx(function () use ($uid, $secret, $step) {
-            Repo::update('sys003users', $uid, ['totp_secret_enc' => Secret::encrypt($secret), 'totp_enabled_at' => Repo::now(), 'totp_last_step' => $step]);
+            Repo::update('sys_user_users', $uid, ['totp_secret_enc' => Secret::encrypt($secret), 'totp_enabled_at' => Repo::now(), 'totp_last_step' => $step]);
             return self::newRecoveryCodes($uid);
         });
     }
@@ -124,8 +142,8 @@ final class Totp
     public static function disable(int $uid): void
     {
         Repo::tx(function () use ($uid) {
-            Repo::update('sys003users', $uid, ['totp_secret_enc' => null, 'totp_enabled_at' => null, 'totp_last_step' => null]);
-            Repo::exec('DELETE FROM sys003recovery_codes WHERE user_id = ?', [$uid]);
+            Repo::update('sys_user_users', $uid, ['totp_secret_enc' => null, 'totp_enabled_at' => null, 'totp_last_step' => null]);
+            Repo::exec('DELETE FROM sys_user_recovery_codes WHERE user_id = ?', [$uid]);
         });
     }
 }

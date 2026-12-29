@@ -1,5 +1,5 @@
 <?php
-// Tac vu he thong cho phep lap lich (sys022): ma => [lop, phuong thuc, nhan dich]. Phuong thuc nhan mang tham so, tra ve chuoi ket qua.
+// Tac vu he thong cho phep lap lich (sys_scheduler): ma => [lop, phuong thuc, nhan dich]. Phuong thuc nhan mang tham so, tra ve chuoi ket qua.
 use App\Core\Scheduler\Handlers as H;
 
 return [

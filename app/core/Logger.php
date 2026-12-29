@@ -5,7 +5,7 @@ namespace App\Core;
 
 use Phalcon\Di\Di;
 
-/** Ghi Operation Log va Data Change Log vao sys005 (chi INSERT). */
+/** Ghi Operation Log va Data Change Log vao sys_log (chi INSERT). */
 final class Logger
 {
     private static ?int $opId = null;
@@ -36,7 +36,7 @@ final class Logger
                 'user_agent'     => mb_substr((string) ($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 255),
                 'created_at'     => Repo::now(),
             ];
-            self::$opId = Repo::insert('sys005operation_logs', $row, false, false);
+            self::$opId = Repo::insert('sys_log_operation_logs', $row, false, false);
             return self::$opId;
         } catch (\Throwable $e) {
             self::fallback($e);
@@ -46,7 +46,7 @@ final class Logger
 
     public static function data(string $table, $recordId, string $action, ?array $old, ?array $new): void
     {
-        if (str_starts_with($table, 'sys005')) {
+        if (str_starts_with($table, 'sys_log')) {
             return;
         }
         try {
@@ -65,7 +65,7 @@ final class Logger
                 }
             }
             $user = Di::getDefault()->getShared('auth')->user();
-            Repo::insert('sys005data_logs', [
+            Repo::insert('sys_log_data_logs', [
                 'operation_log_id' => self::$opId,
                 'table_name'       => $table,
                 'record_id'        => (string) $recordId,

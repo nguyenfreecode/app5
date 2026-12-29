@@ -9,7 +9,7 @@ use App\Core\Notify;
 use App\Core\Repo;
 
 /**
- * Giam sat he thong (sys015): thu thap CPU/RAM/o dia/CSDL/ung dung, do thoi gian phan hoi tung module,
+ * Giam sat he thong (sys_monitor): thu thap CPU/RAM/o dia/CSDL/ung dung, do thoi gian phan hoi tung module,
  * danh gia nguong -> su co (mo/leo thang/tu dong dong) + thong bao. Chay moi phut tu bin/cron.php (tick) va khi xem bang dieu khien.
  */
 final class Monitor
@@ -35,7 +35,7 @@ final class Monitor
     public static function setting(string $k, string $d = ''): string
     {
         if (!array_key_exists($k, self::$cache)) {
-            $v = Repo::val('SELECT setting_value FROM sys015settings WHERE setting_key = ?', [$k]);
+            $v = Repo::val('SELECT setting_value FROM sys_monitor_settings WHERE setting_key = ?', [$k]);
             self::$cache[$k] = $v === null || $v === false ? null : (string) $v;
         }
         return self::$cache[$k] ?? $d;
@@ -43,7 +43,7 @@ final class Monitor
 
     public static function saveSetting(string $k, string $v): void
     {
-        Repo::exec('INSERT INTO sys015settings (setting_key, setting_value) VALUES (?, ?) ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)', [$k, $v]);
+        Repo::exec('INSERT INTO sys_monitor_settings (setting_key, setting_value) VALUES (?, ?) ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)', [$k, $v]);
         self::$cache[$k] = $v;
     }
 
@@ -186,7 +186,7 @@ final class Monitor
     /** Thoi gian phan hoi trung binh + so loi trong N phut. @return array{req:int,avg:?float,err:int} */
     public static function perfWindow(int $minutes = 5): array
     {
-        $r = Repo::one('SELECT COALESCE(SUM(requests),0) req, COALESCE(SUM(total_ms),0) ms, COALESCE(SUM(errors),0) err FROM sys015perf WHERE bucket >= ?', [date('Y-m-d H:i:00', time() - $minutes * 60)]);
+        $r = Repo::one('SELECT COALESCE(SUM(requests),0) req, COALESCE(SUM(total_ms),0) ms, COALESCE(SUM(errors),0) err FROM sys_monitor_perf WHERE bucket >= ?', [date('Y-m-d H:i:00', time() - $minutes * 60)]);
         return ['req' => (int) $r['req'], 'avg' => $r['req'] ? round($r['ms'] / $r['req'], 1) : null, 'err' => (int) $r['err']];
     }
 
@@ -236,7 +236,7 @@ final class Monitor
     public static function seedChecks(): void
     {
         foreach (self::CHECKS as $code => [$cat, $unit, $w, $c, $en]) {
-            Repo::exec('INSERT IGNORE INTO sys015checks (code, category, unit, warn_value, crit_value, enabled, created_at) VALUES (?,?,?,?,?,?,?)', [$code, $cat, $unit, $w, $c, $en, Repo::now()]);
+            Repo::exec('INSERT IGNORE INTO sys_monitor_checks (code, category, unit, warn_value, crit_value, enabled, created_at) VALUES (?,?,?,?,?,?,?)', [$code, $cat, $unit, $w, $c, $en, Repo::now()]);
         }
     }
 
@@ -269,10 +269,10 @@ final class Monitor
                 $w = self::perfWindow(5);
                 return [(float) $w['err'], 'mon.m.resp_err', ['n' => $w['err']]];
             case 'mail_queue':
-                $n = (int) Repo::val("SELECT COUNT(*) FROM sys013messages WHERE deleted_at IS NULL AND (status = 'failed' OR (status = 'queued' AND next_attempt_at < ? ))", [date('Y-m-d H:i:s', time() - 900)]);
+                $n = (int) Repo::val("SELECT COUNT(*) FROM sys_email_messages WHERE deleted_at IS NULL AND (status = 'failed' OR (status = 'queued' AND next_attempt_at < ? ))", [date('Y-m-d H:i:s', time() - 900)]);
                 return [(float) $n, 'mon.m.mail', ['n' => $n]];
             case 'backup_age':
-                $t = Repo::val("SELECT MAX(finished_at) FROM sys014backups WHERE status = 'completed' AND deleted_at IS NULL");
+                $t = Repo::val("SELECT MAX(finished_at) FROM sys_backup_backups WHERE status = 'completed' AND deleted_at IS NULL");
                 $h = $t ? round((time() - strtotime((string) $t)) / 3600, 1) : 9999.0;
                 return [$h, 'mon.m.backup', ['v' => $t ? $h : '∞']];
             case 'cron_heartbeat':
@@ -294,19 +294,19 @@ final class Monitor
         self::seedChecks();
         $confirm = max(1, (int) self::setting('confirm_samples', '2'));
         $out = [];
-        foreach (Repo::all('SELECT * FROM sys015checks WHERE deleted_at IS NULL') as $c) {
+        foreach (Repo::all('SELECT * FROM sys_monitor_checks WHERE deleted_at IS NULL') as $c) {
             if (!isset(self::CHECKS[$c['code']])) {
                 continue;
             }
             if (!(int) $c['enabled']) {
-                Repo::exec("UPDATE sys015checks SET last_level = 'unknown', breach_count = 0 WHERE id = ?", [$c['id']]);
+                Repo::exec("UPDATE sys_monitor_checks SET last_level = 'unknown', breach_count = 0 WHERE id = ?", [$c['id']]);
                 continue;
             }
             [$v, $key, $params] = self::measure($c['code'], $snap);
             $msg = $v === null ? '' : t($key, $params);
             $lvl = $v === null ? 'unknown' : self::level($v, $c);
             $br = $lvl === 'ok' || $lvl === 'unknown' ? 0 : (int) $c['breach_count'] + 1;
-            Repo::exec('UPDATE sys015checks SET last_level = ?, last_val = ?, last_message = ?, last_checked_at = ?, breach_count = ? WHERE id = ?', [$lvl, $v, mb_substr($msg, 0, 290), Repo::now(), $br, $c['id']]);
+            Repo::exec('UPDATE sys_monitor_checks SET last_level = ?, last_val = ?, last_message = ?, last_checked_at = ?, breach_count = ? WHERE id = ?', [$lvl, $v, mb_substr($msg, 0, 290), Repo::now(), $br, $c['id']]);
             $out[$c['code']] = ['level' => $lvl, 'value' => $v, 'message' => $msg];
             if ($lvl !== 'unknown') {
                 self::incident($c, $lvl, $v, $msg, $br >= $confirm, $notify);
@@ -317,11 +317,11 @@ final class Monitor
 
     private static function incident(array $c, string $lvl, ?float $v, string $msg, bool $confirmed, bool $notify): void
     {
-        $open = Repo::one("SELECT * FROM sys015incidents WHERE check_code = ? AND status <> 'resolved' AND deleted_at IS NULL ORDER BY id DESC LIMIT 1", [$c['code']]);
+        $open = Repo::one("SELECT * FROM sys_monitor_incidents WHERE check_code = ? AND status <> 'resolved' AND deleted_at IS NULL ORDER BY id DESC LIMIT 1", [$c['code']]);
         $now = Repo::now();
         if ($lvl === 'ok') {
             if ($open) {
-                Repo::exec("UPDATE sys015incidents SET status = 'resolved', resolved_at = ?, auto_resolved = 1, last_seen_at = ? WHERE id = ?", [$now, $now, $open['id']]);
+                Repo::exec("UPDATE sys_monitor_incidents SET status = 'resolved', resolved_at = ?, auto_resolved = 1, last_seen_at = ? WHERE id = ?", [$now, $now, $open['id']]);
                 if ($notify && (int) self::setting('notify_resolved', '0')) {
                     self::alert($c['code'], 'resolved', $msg, true);
                 }
@@ -330,13 +330,13 @@ final class Monitor
         }
         if (!$open) {
             if ($confirmed) {
-                Repo::insert('sys015incidents', ['check_code' => $c['code'], 'severity' => $lvl, 'status' => 'open', 'message' => mb_substr($msg, 0, 290), 'value' => $v, 'peak_value' => $v, 'opened_at' => $now, 'last_seen_at' => $now], false, false);
+                Repo::insert('sys_monitor_incidents', ['check_code' => $c['code'], 'severity' => $lvl, 'status' => 'open', 'message' => mb_substr($msg, 0, 290), 'value' => $v, 'peak_value' => $v, 'opened_at' => $now, 'last_seen_at' => $now], false, false);
                 $notify && self::alert($c['code'], $lvl, $msg);
             }
             return;
         }
         $esc = $open['severity'] === 'warning' && $lvl === 'critical';
-        Repo::exec('UPDATE sys015incidents SET severity = ?, message = ?, value = ?, peak_value = GREATEST(COALESCE(peak_value, 0), ?), last_seen_at = ? WHERE id = ?', [$esc ? 'critical' : $open['severity'], mb_substr($msg, 0, 290), $v, $v ?? 0, $now, $open['id']]);
+        Repo::exec('UPDATE sys_monitor_incidents SET severity = ?, message = ?, value = ?, peak_value = GREATEST(COALESCE(peak_value, 0), ?), last_seen_at = ? WHERE id = ?', [$esc ? 'critical' : $open['severity'], mb_substr($msg, 0, 290), $v, $v ?? 0, $now, $open['id']]);
         if ($esc && $notify) {
             self::alert($c['code'], 'critical', $msg);
         }
@@ -348,11 +348,11 @@ final class Monitor
         try {
             $title = t('mon.chk.' . $code);
             Notify::event(Backup::superAdmins(), 'mon.n_incident', ['level' => t('mon.lv.' . $level), 'check' => $title, 'msg' => $msg],
-                ['category' => 'system', 'level' => $level === 'critical' ? 'danger' : ($level === 'warning' ? 'warning' : 'success'), 'link' => 'sys015/incidents']);
+                ['category' => 'system', 'level' => $level === 'critical' ? 'danger' : ($level === 'warning' ? 'warning' : 'success'), 'link' => 'sys_monitor/incidents']);
             $to = Mail::emails(self::setting('alert_emails', ''));
             if ($to && !$resolved || ($to && $resolved)) {
                 Mail::fromTemplate('GENERIC', array_map(fn($e) => ['email' => $e, 'name' => null, 'lang' => 'vi'], $to),
-                    ['title' => '[' . strtoupper($level) . '] ' . $title, 'body' => $msg, 'link' => Mail::appUrl() . '/sys015/incidents'], ['source' => 'monitor']);
+                    ['title' => '[' . strtoupper($level) . '] ' . $title, 'body' => $msg, 'link' => Mail::appUrl() . '/sys_monitor/incidents'], ['source' => 'monitor']);
             }
         } catch (\Throwable $e) {
             error_log('monitor alert: ' . $e->getMessage());
@@ -370,19 +370,19 @@ final class Monitor
         self::saveSetting('last_tick', (string) time());
         $s = self::snapshot();
         $interval = max(1, (int) self::setting('sample_minutes', '1'));
-        $last = Repo::val('SELECT MAX(sampled_at) FROM sys015metrics');
+        $last = Repo::val('SELECT MAX(sampled_at) FROM sys_monitor_metrics');
         if (!$last || time() - strtotime((string) $last) >= $interval * 60 - 5) {
-            Repo::exec('INSERT INTO sys015metrics (sampled_at, cpu_pct, load1, mem_total, mem_used, disk_total, disk_free, db_ms, db_threads, db_max_conn, db_size, php_mem, req_count, avg_ms, err_count) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+            Repo::exec('INSERT INTO sys_monitor_metrics (sampled_at, cpu_pct, load1, mem_total, mem_used, disk_total, disk_free, db_ms, db_threads, db_max_conn, db_size, php_mem, req_count, avg_ms, err_count) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
                 [$s['at'], $s['cpu'], $s['load1'], $s['mem_total'], $s['mem_used'], $s['disk_total'], $s['disk_free'], $s['db']['ms'], $s['db']['threads'], $s['db']['max'], $s['db']['size'], $s['php_mem'], $s['req'], $s['avg_ms'], $s['err']]);
         }
         self::evaluate($s);
         if (date('i') === '07') { // moi gio 1 lan
             $d = max(1, (int) self::setting('retention_days', '14'));
             $cut = date('Y-m-d H:i:s', time() - $d * 86400);
-            Repo::exec('DELETE FROM sys015metrics WHERE sampled_at < ?', [$cut]);
-            Repo::exec('DELETE FROM sys015perf WHERE bucket < ?', [$cut]);
-            Repo::exec('DELETE FROM sys015slow WHERE occurred_at < ?', [$cut]);
-            Repo::exec("DELETE FROM sys015incidents WHERE status = 'resolved' AND resolved_at < ?", [date('Y-m-d H:i:s', time() - 365 * 86400)]);
+            Repo::exec('DELETE FROM sys_monitor_metrics WHERE sampled_at < ?', [$cut]);
+            Repo::exec('DELETE FROM sys_monitor_perf WHERE bucket < ?', [$cut]);
+            Repo::exec('DELETE FROM sys_monitor_slow WHERE occurred_at < ?', [$cut]);
+            Repo::exec("DELETE FROM sys_monitor_incidents WHERE status = 'resolved' AND resolved_at < ?", [date('Y-m-d H:i:s', time() - 365 * 86400)]);
         }
         return 'ok';
     }
@@ -391,12 +391,12 @@ final class Monitor
     /** Goi sau khi tra phan hoi cho nguoi dung (khong lam cham ho). */
     public static function record(string $module, string $path, string $method, int $status, float $ms, int $mem): void
     {
-        if (!(int) self::setting('perf_enabled', '1') || $path === 'sys015/live') {
+        if (!(int) self::setting('perf_enabled', '1') || $path === 'sys_monitor/live') {
             return;
         }
-        $module = preg_match('/^[a-z0-9]{3,20}$/', $module) ? $module : 'other';
+        $module = preg_match('/^[a-z0-9_]{3,20}$/', $module) ? $module : 'other';
         $b = date('Y-m-d H:i:00');
-        Repo::exec('INSERT INTO sys015perf (bucket, module, requests, total_ms, max_ms, errors, total_mem) VALUES (?,?,1,?,?,?,?)
+        Repo::exec('INSERT INTO sys_monitor_perf (bucket, module, requests, total_ms, max_ms, errors, total_mem) VALUES (?,?,1,?,?,?,?)
             ON DUPLICATE KEY UPDATE requests = requests + 1, total_ms = total_ms + VALUES(total_ms), max_ms = GREATEST(max_ms, VALUES(max_ms)), errors = errors + VALUES(errors), total_mem = total_mem + VALUES(total_mem)',
             [$b, $module, (int) round($ms), (int) round($ms), $status >= 500 ? 1 : 0, $mem]);
         if ($ms >= max(100, (int) self::setting('slow_ms', '1500'))) {
@@ -405,7 +405,7 @@ final class Monitor
                 $uid = di('auth')->id();
             } catch (\Throwable $e) {
             }
-            Repo::exec('INSERT INTO sys015slow (occurred_at, module, method, path, status_code, duration_ms, mem_bytes, user_id) VALUES (?,?,?,?,?,?,?,?)',
+            Repo::exec('INSERT INTO sys_monitor_slow (occurred_at, module, method, path, status_code, duration_ms, mem_bytes, user_id) VALUES (?,?,?,?,?,?,?,?)',
                 [Repo::now(), $module, substr($method, 0, 8), mb_substr($path, 0, 250), $status, (int) round($ms), $mem, $uid]);
         }
     }

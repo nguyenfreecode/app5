@@ -6,7 +6,7 @@ namespace App\Core\Cache;
 use App\Core\Repo;
 
 /**
- * Bo nho dem tap trung (sys017). Luu tren tep (storage/cache/data/<ns>/xx/<sha1>.cache), khong can dich vu ngoai.
+ * Bo nho dem tap trung (sys_cache). Luu tren tep (storage/cache/data/<ns>/xx/<sha1>.cache), khong can dich vu ngoai.
  * Chinh sach (TTL, bat/tat, gioi han) doc tu tep policy.json - khong truy van CSDL tren duong xu ly yeu cau.
  * Thong ke cong don trong tep va chi ghi vao CSDL khi cron (hoac khi xem trang thong ke).
  *   Cache::remember('ns', 'khoa', fn() => ..., ttl?)   Cache::forget('ns','khoa')   Cache::flush('ns')
@@ -54,7 +54,7 @@ final class Cache
     public static function setting(string $key, string $default = ''): string
     {
         try {
-            $v = Repo::val('SELECT setting_value FROM sys017settings WHERE setting_key = ?', [$key]);
+            $v = Repo::val('SELECT setting_value FROM sys_cache_settings WHERE setting_key = ?', [$key]);
             return $v === null ? $default : (string) $v;
         } catch (\Throwable $e) {
             return $default;
@@ -63,7 +63,7 @@ final class Cache
 
     public static function saveSetting(string $key, string $val): void
     {
-        Repo::exec('INSERT INTO sys017settings (setting_key, setting_value) VALUES (?, ?) ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)', [$key, $val]);
+        Repo::exec('INSERT INTO sys_cache_settings (setting_key, setting_value) VALUES (?, ?) ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)', [$key, $val]);
     }
 
     /** Doc cau hinh tu CSDL va ghi lai tep policy.json (goi sau moi lan sua cau hinh). */
@@ -75,7 +75,7 @@ final class Cache
             $p['default_ttl'] = max(0, (int) self::setting('default_ttl', '300'));
             $p['max_mb'] = max(0, (int) self::setting('max_mb', '200'));
             $p['stats'] = (int) self::setting('stats_enabled', '1');
-            foreach (Repo::all('SELECT code, ttl_seconds, enabled, max_entries FROM sys017namespaces WHERE deleted_at IS NULL') as $r) {
+            foreach (Repo::all('SELECT code, ttl_seconds, enabled, max_entries FROM sys_cache_namespaces WHERE deleted_at IS NULL') as $r) {
                 $p['ns'][$r['code']] = ['ttl' => (int) $r['ttl_seconds'], 'on' => (int) $r['enabled'], 'max' => (int) $r['max_entries']];
             }
         } catch (\Throwable $e) {
@@ -248,7 +248,7 @@ final class Cache
         }
         if ($trigger !== 'table') {
             try {
-                Repo::exec('UPDATE sys017namespaces SET last_flushed_at = ? WHERE code = ?', [date('Y-m-d H:i:s'), $ns]);
+                Repo::exec('UPDATE sys_cache_namespaces SET last_flushed_at = ? WHERE code = ?', [date('Y-m-d H:i:s'), $ns]);
             } catch (\Throwable $e) {
             }
         }
@@ -296,7 +296,7 @@ final class Cache
     {
         try {
             self::$busy = true;
-            Repo::exec('INSERT INTO sys017logs (action, ns, entries, bytes, trigger_type, user_id, detail, created_at) VALUES (?,?,?,?,?,?,?,?)',
+            Repo::exec('INSERT INTO sys_cache_logs (action, ns, entries, bytes, trigger_type, user_id, detail, created_at) VALUES (?,?,?,?,?,?,?,?)',
                 [$action, $ns, $entries, $bytes, $trigger, $uid, $detail ? mb_substr($detail, 0, 300) : null, date('Y-m-d H:i:s')]);
         } catch (\Throwable $e) {
         } finally {
@@ -510,7 +510,7 @@ final class Cache
             try {
                 foreach ($cur as $bucket => $nss) {
                     foreach ($nss as $ns => $c) {
-                        Repo::exec('INSERT INTO sys017stats (bucket, ns, hits, misses, writes, forgets, saved_ms) VALUES (?,?,?,?,?,?,?)
+                        Repo::exec('INSERT INTO sys_cache_stats (bucket, ns, hits, misses, writes, forgets, saved_ms) VALUES (?,?,?,?,?,?,?)
                             ON DUPLICATE KEY UPDATE hits = hits + VALUES(hits), misses = misses + VALUES(misses), writes = writes + VALUES(writes), forgets = forgets + VALUES(forgets), saved_ms = saved_ms + VALUES(saved_ms)',
                             [$bucket, $ns, $c['h'], $c['m'], $c['w'], $c['f'], $c['s']]);
                     }
@@ -528,8 +528,8 @@ final class Cache
     {
         try {
             foreach (self::registry() as $code => $c) {
-                if (!Repo::val('SELECT COUNT(*) FROM sys017namespaces WHERE code = ?', [$code])) {
-                    Repo::exec('INSERT INTO sys017namespaces (code, builtin, ttl_seconds, enabled, created_at) VALUES (?,1,?,1,?)', [$code, (int) ($c['ttl'] ?? 300), date('Y-m-d H:i:s')]);
+                if (!Repo::val('SELECT COUNT(*) FROM sys_cache_namespaces WHERE code = ?', [$code])) {
+                    Repo::exec('INSERT INTO sys_cache_namespaces (code, builtin, ttl_seconds, enabled, created_at) VALUES (?,1,?,1,?)', [$code, (int) ($c['ttl'] ?? 300), date('Y-m-d H:i:s')]);
                 }
             }
         } catch (\Throwable $e) {
@@ -541,7 +541,7 @@ final class Cache
     {
         self::flushStats();
         $out = [];
-        $due = Repo::all('SELECT * FROM sys017rules WHERE enabled = 1 AND deleted_at IS NULL AND (last_run_at IS NULL OR last_run_at <= DATE_SUB(NOW(), INTERVAL every_minutes MINUTE))');
+        $due = Repo::all('SELECT * FROM sys_cache_rules WHERE enabled = 1 AND deleted_at IS NULL AND (last_run_at IS NULL OR last_run_at <= DATE_SUB(NOW(), INTERVAL every_minutes MINUTE))');
         foreach ($due as $r) {
             $res = self::runRule($r, 'auto');
             $out[] = $r['id'] . ':' . $res;
@@ -549,8 +549,8 @@ final class Cache
         $m = (int) date('i');
         if ($m === 11) {
             $keep = max(1, (int) self::setting('stats_days', '30'));
-            Repo::exec('DELETE FROM sys017stats WHERE bucket < DATE_SUB(NOW(), INTERVAL ? DAY)', [$keep]);
-            Repo::exec('DELETE FROM sys017logs WHERE created_at < DATE_SUB(NOW(), INTERVAL ? DAY)', [max(1, (int) self::setting('log_days', '90'))]);
+            Repo::exec('DELETE FROM sys_cache_stats WHERE bucket < DATE_SUB(NOW(), INTERVAL ? DAY)', [$keep]);
+            Repo::exec('DELETE FROM sys_cache_logs WHERE created_at < DATE_SUB(NOW(), INTERVAL ? DAY)', [max(1, (int) self::setting('log_days', '90'))]);
         }
         return $out ? implode(' ', $out) : 'idle';
     }
@@ -577,7 +577,7 @@ final class Cache
         } catch (\Throwable $e) {
             $res = 'error: ' . mb_substr($e->getMessage(), 0, 120);
         }
-        Repo::exec('UPDATE sys017rules SET last_run_at = ?, last_result = ? WHERE id = ?', [date('Y-m-d H:i:s'), $res, $r['id']]);
+        Repo::exec('UPDATE sys_cache_rules SET last_run_at = ?, last_result = ? WHERE id = ?', [date('Y-m-d H:i:s'), $res, $r['id']]);
         return $res;
     }
 }

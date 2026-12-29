@@ -33,8 +33,8 @@ class SearchController extends BaseController
         if ($res && $q !== '' && $p['page'] <= 1) {
             Search::log($this->uid(), $q, $p['mode'], $ents, $res['total'], $res['ms']);
         }
-        [$sw, $sb] = di('acl')->scopeSql('sys002.nodes.view', 'n.id');
-        $nodes = Repo::all("SELECT n.id, n.code, n.name FROM sys002nodes n WHERE n.deleted_at IS NULL AND $sw ORDER BY n.path", $sb);
+        [$sw, $sb] = di('acl')->scopeSql('sys_org.nodes.view', 'n.id');
+        $nodes = Repo::all("SELECT n.id, n.code, n.name FROM sys_org_nodes n WHERE n.deleted_at IS NULL AND $sw ORDER BY n.path", $sb);
         $this->render('com002/search/index', ['title' => t('menu.search_page'), 'q' => $q, 'p' => $p, 'res' => $res, 'allowed' => Search::allowed(), 'nodes' => $nodes, 'big' => $big,
             'saved' => Repo::all('SELECT id, name, query_string FROM com002saved WHERE user_id = ? AND deleted_at IS NULL ORDER BY name LIMIT 20', [$this->uid()]), 'canSave' => can('com002.saved.add'),
             'qs' => (string) $_SERVER['QUERY_STRING']]);

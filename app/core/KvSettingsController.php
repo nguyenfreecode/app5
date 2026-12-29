@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace App\Core;
 
-/** Trang cau hinh dang khoa-gia tri (bang <module>settings). Controller con khai bao $mod va $defs. */
+/** Trang cau hinh dang khoa-gia tri (bang <module>_settings; module ma so: <module>settings). Controller con khai bao $mod va $defs. */
 abstract class KvSettingsController extends BaseController
 {
     protected string $permFunc = 'settings';
@@ -14,9 +14,15 @@ abstract class KvSettingsController extends BaseController
     /** key => [type bool|int|text|select, min|options, max, default, labelKey(optional)] */
     protected array $defs = [];
 
+    /** Bang cau hinh cua module: sys_<ten> -> sys_<ten>_settings; ma cu (sys_api) -> sys_api_settings. */
+    private function table(): string
+    {
+        return $this->mod . (str_starts_with($this->mod, 'sys_') ? '_settings' : 'settings');
+    }
+
     protected function values(): array
     {
-        $db = array_column(Repo::all("SELECT setting_key, setting_value FROM {$this->mod}settings"), 'setting_value', 'setting_key');
+        $db = array_column(Repo::all("SELECT setting_key, setting_value FROM {$this->table()}"), 'setting_value', 'setting_key');
         $v = [];
         foreach ($this->defs as $k => $d) {
             $v[$k] = (string) ($db[$k] ?? $d[3]);
@@ -47,7 +53,7 @@ abstract class KvSettingsController extends BaseController
                 case 'select': $val = in_array((string) $raw, array_map('strval', array_keys($d[1])), true) ? (string) $raw : (string) $d[3]; break;
                 default: $val = mb_substr(trim((string) $raw), 0, 250);
             }
-            Repo::exec("INSERT INTO {$this->mod}settings (setting_key, setting_value) VALUES (?,?) ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)", [$k, $val]);
+            Repo::exec("INSERT INTO {$this->table()} (setting_key, setting_value) VALUES (?,?) ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)", [$k, $val]);
         }
         $this->afterSave();
         $this->flash('success', t('msg.saved'));
